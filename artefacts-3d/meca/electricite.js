@@ -160,10 +160,10 @@ const disjoncteur = (L, { w = 10.5, h = 17, d = 7.2, levier = true } = {}) => { 
   L.boite(-a, a, -b + c, b - c, 0, d - 1.1, T.noir, 0.35).boite(-a + 0.5, a - 0.5, -b * 0.5, b * 0.52, d - 1.1, d, T.boitier, 0.3);
   for (const s of [-1, 1]) { L.boite(-a, a, s > 0 ? b - c : -b, s > 0 ? b : -b + c, 0, 0.9, T.noir); for (let i = -1; i < 2; i++) cosse(L, i * p, s * (b + 0.1), s, p * 0.33); for (const x of [-a + 0.12, -p / 2, p / 2, a - 0.12]) L.boite(x - 0.12, x + 0.12, s > 0 ? b - c : -b - 0.5, s > 0 ? b + 0.5 : -b + c, 0, d * 0.56, T.noir); }
   for (let i = -1; i < 2; i++) for (let j = 0; j < 4; j++) L.plat(i * p - p * 0.32, i * p + p * 0.32, b - c - 0.5 - j * 0.36, b - c - 0.32 - j * 0.36, d - 1.09, T.vide);
-  L.plat(-a + 1, a - 1, -b * 0.46, -b * 0.28, d + 0.01, T.clair); for (const x of [-1, 0, 1]) { L.rond(x * p * 0.8, -b * 0.56 - 0.5, 0.34, d - 1.1, d - 0.85, T.beige, 10); L.plat(x * p * 0.8 - 0.05, x * p * 0.8 + 0.05, -b * 0.56 - 0.75, -b * 0.56 - 0.4, d - 0.84, T.vide); }
+   for (const x of [-1, 0, 1]) { L.rond(x * p * 0.8, -b * 0.56 - 0.5, 0.34, d - 1.1, d - 0.85, T.beige, 10); L.plat(x * p * 0.8 - 0.05, x * p * 0.8 + 0.05, -b * 0.56 - 0.75, -b * 0.56 - 0.4, d - 0.84, T.vide); }
   L.boite(-1.15, 1.15, -1.9, 2.3, d, d + 0.25, T.vide);
-  if (levier) L.boite(-0.85, 0.85, 0.5, 1.9, d, d + 2.2, T.clair, 0.2); else L.boite(-2.7, 2.7, -2.8, 3.1, d + 0.2, d + 1.5, T.zingue, 0.15).rond(0, 0, 1.5, d + 1.5, d + 2.2, T.noir, 18, 0.12);
-  return { w, h, d, n: 3, e: p, z: 2.3, et: [0, -b * 0.37, d + 0.03, w * 0.62, 1.5] };
+  if (levier) L.boite(-0.85, 0.85, 0.5, 1.9, d, d + 2.2, T.clair, 0.2); else L.boite(-2.7, 2.7, -2.2, 2.9, d + 0.2, d + 1.5, T.zingue, 0.15).rond(0, 0, 1.5, d + 1.5, d + 2.2, T.noir, 18, 0.12);
+  return { w, h, d, n: 3, e: p, z: 2.3, et: [0, -b * 0.4, d + 0.03, w * 0.66, 1.6] };
 };
 const modulaire = (L, n, haut, x0 = 0) => { for (let i = 0; i < n; i++) { const x = x0 + (i - (n - 1) / 2) * 1.78; haut(x); } };
 export const APPAREILS = {
@@ -187,12 +187,13 @@ export const APPAREILS = {
       L.boite(-9.4, 9.4, -b + 3.9, 2.2, d - 0.1, d + 0.03, T.vide); for (const [x0, x1, y0, y1] of [[-9.8, 9.8, 2.2, 2.6], [-9.8, 9.8, -b + 3.5, -b + 3.9], [-9.8, -9.4, -b + 3.5, 2.6], [9.4, 9.8, -b + 3.5, 2.6]]) L.boite(x0, x1, y0, y1, d, d + 0.35, T.zingue);
       for (let i = -1; i < 2; i++) { const x = i * 6.1; L.boite(x - 1.2, x + 1.2, -b + 4, 2.1, d, d + 0.3, T.cuivre, 0.1); if (puces) for (const s of [-1, 1]) L.rond(x, -4 + s * 2.75, 1.9, d + 0.3, d + 1, T.blanc, 20, 0.2).rond(x, -4 + s * 2.75, 1.25, d + 1, d + 1.15, T.ledJaune, 16); }
     }
-    return { w: 22.4, h: 27.7, d: 16, n: 3, e: 6.4, z: 8.85, et: [0, 10.1 - 1.6 * 0, d + 0.52, 5, 1.1], exploit: 9.1 };
+    return { w: 22.4, h: 27.7, d: 16, n: 3, e: 6.4, z: 8.85, et: [-7, 7.9, d + 0.52, 5.6, 2.2] };
   },
-  cont: (L, { w = 5.5, h = 11.5 } = {}) => { // contacteur à trois pôles ; son témoin de position est une pièce mobile
+  cont: (L, { w = 5.5, h = 11.5, pont = false } = {}) => { // contacteur à trois pôles ; son témoin de position est une pièce mobile
     const a = w / 2, b = h / 2, p = w / 3;
     L.boite(-a, a, -b, b, 0, 5, T.noir, 0.2).boite(-a + 0.2, a - 0.2, -b + 2.1, b - 2.1, 5, 8.6, T.boitier, 0.3).boite(-a + 0.5, a - 0.5, -b + 2.6, -b + 3.9, 8.6, 8.75, T.clair);
     for (const s of [-1, 1]) for (let i = -1; i < 2; i++) { L.vis(i * p, s * (b - 1.05), 5, 0.5, T.laiton); if (i < 1) L.boite((i + 0.5) * p - 0.07, (i + 0.5) * p + 0.07, s > 0 ? b - 2.1 : -b, s > 0 ? b : -b + 2.1, 5, 5.9, T.noir); }
+    if (pont) { L.boite(-p - 0.5, p + 0.5, b + 0.1, b + 0.8, 4, 4.5, T.cuivre, 0.06); for (let i = -1; i < 2; i++) L.boite(i * p - 0.3, i * p + 0.3, b - 1.6, b + 0.2, 4.9, 5.4, T.cuivre).boite(i * p - 0.3, i * p + 0.3, b + 0.1, b + 0.4, 4.2, 5.4, T.cuivre); }
     L.boite(-1.3, 1.3, -0.4, 2.6, 8.6, 8.7, T.vide); for (const [x, y] of [[-a + 0.75, b - 2.9], [a - 0.75, b - 2.9]]) L.vis(x, y, 8.6, 0.28);
     return { w, h, d: 9.5, n: 3, e: p, z: 3.2, et: [0, -b + 3.25, 8.77, w - 1.2, 1.2], nez: 8.1 };
   },
@@ -208,7 +209,7 @@ export const APPAREILS = {
     L.boite(-a, a, -b, b, 0.8, 2.6, T.noir, 0.12).boite(-a, a, b - 1.25, b, 2.6, 3.3, T.noir, 0.1).boite(-a, a, -b, -b + 2, 2.6, 3.3, T.noir, 0.1); for (const s of [-1, 1]) for (const x of [-a * 0.52, a * 0.52]) L.vis(x, s * (b - 0.62), 3.3, 0.28);
     L.boite(-c, c, y0, y1, 2.6, 2.9, T.boitier); for (const x of [-c, c]) for (const y of [y0, y1]) L.boite(x - 0.05, x + 0.05, y - 0.05, y + 0.05, 2.9, 6.6, T.blanc); for (const y of [y0, y1]) L.boite(-c, c, y - 0.06, y + 0.06, 6.5, 6.62, T.blanc); for (const x of [-c, c]) L.boite(x - 0.06, x + 0.06, y0, y1, 6.5, 6.62, T.blanc);
     L.cyl([0, -1.35, 4.2], [0, 0.35, 4.2], Math.min(0.85, a * 0.62), T.cuivre, 14).cyl([0, -1.5, 4.2], [0, -1.35, 4.2], a * 0.72, T.blanc, 14).cyl([0, 0.35, 4.2], [0, 0.5, 4.2], a * 0.72, T.blanc, 14).boite(-0.3, 0.3, 0.5, 0.72, 2.9, 4.5, T.acier).boite(-0.28, 0.28, 1.9, 2.3, 2.9, 5, T.cuivre).rond(0, 1.9, 0.2, 5, 5.15, T.zingue, 8);
-    L.boite(a * 0.2, a * 0.78, -1.62, -1.2, 6.5, 6.75, T.ledVert); return { w, h, d: 7, n: 2, e: w * 0.5, z: 2, et: [0, -b + 1.45, 3.32, w - 0.2, 0.95], armature: true };
+    L.boite(a * 0.2, a * 0.78, -1.62, -1.2, 6.5, 6.75, T.ledVert); return { w, h, d: 7, n: 2, e: w * 0.5, z: 2, et: [0, -b + 1.1, 3.32, w - 0.1, 1.7], armature: true };
   },
   min: (L) => { // minuterie sur rail
     L.boite(-1.1, 1.1, -4.4, 4.4, 0.8, 4.6, T.clair, 0.1).boite(-1.1, 1.1, -2.5, 2.5, 4.6, 6.6, T.clair, 0.12).rond(0, 1.35, 0.72, 6.6, 7, T.blanc, 16, 0.08).plat(-0.06, 0.06, 1.35, 2, 7.01, T.vide).rond(0, -0.2, 0.55, 6.6, 7, T.blanc, 14, 0.08).plat(-0.05, 0.05, -0.2, 0.3, 7.01, T.vide).boite(-0.8, -0.3, -1, -0.75, 6.6, 6.75, T.ledVert);
@@ -248,30 +249,41 @@ export const APPAREILS = {
   },
   plc: (L, { w = 15, h = 17 } = {}) => { // automate : boîtier d'aluminium nervuré et connecteurs
     const a = w / 2, b = h / 2; L.boite(-a, a, -b, b, 0, 3.4, T.boitier, 0.3).boite(-a + 0.8, a - 0.8, -b + 4, b - 0.8, 3.4, 4.2, T.noir, 0.2); for (let i = 0; i < 6; i++) L.boite(-a + 1.6, a - 1.6, b - 4.2 - i * 0.9, b - 3.8 - i * 0.9, 4.2, 4.6, T.boitier); for (const s of [-1, 1]) { L.boite(s * w * 0.25 - w * 0.2, s * w * 0.25 + w * 0.2, -b + 0.4, -b + 3.4, 3.4, 5.4, T.noir, 0.2); for (let i = 0; i < 2; i++) for (let j = 0; j < 6; j++) L.plat(s * w * 0.25 - w * 0.16 + j * w * 0.058, s * w * 0.25 - w * 0.16 + j * w * 0.058 + 0.4, -b + 1 + i * 1, -b + 1.4 + i * 1, 5.41, T.laiton); }
-    for (let i = 0; i < 8; i++) L.boite(-a + 1.4 + i * 1, -a + 1.9 + i * 1, b - 1.9, b - 1.5, 4.2, 4.35, i < 4 ? T.ledVert : T.ledJaune); return { w, h, d: 5.4, n: 10, e: w / 12, z: 4.4, bas: true, et: [0, b - 2.95, 4.22, w * 0.5, 1.4] };
+    for (let i = 0; i < 8; i++) L.boite(-a + 1.4 + i * 1, -a + 1.9 + i * 1, b - 1.9, b - 1.5, 4.2, 4.35, i < 4 ? T.ledVert : T.ledJaune); return { w, h, d: 5.4, n: 10, e: w / 12, z: 4.4, bas: true, et: [0, b - 2.95, 4.62, Math.min(w - 1.8, 7), 1.6] };
   },
   radio: (L, { w = 11, h = 16 } = {}) => { const a = w / 2, b = h / 2; L.boite(-a, a, -b, b, 0, 6.2, T.gris, 0.5).boite(-a + 0.9, a - 0.9, -b + 3, b - 1.4, 6.2, 6.6, T.boitier, 0.2).cyl([-a + 1.6, b, 3.2], [-a + 1.6, b + 1, 3.2], 0.55, T.laiton, 10).cyl([-a + 1.6, b + 1, 3.2], [-a + 1.6, b + 4.6, 3.2], 0.36, T.noir, 8, 0.1); for (let i = 0; i < 4; i++) L.boite(-a + 1.6 + i * 1.1, -a + 2.1 + i * 1.1, b - 2.6, b - 2.2, 6.6, 6.72, T.ledVert); for (let i = 0; i < 3; i++) L.cyl([(i - 1) * 3, -b - 0.7, 3], [(i - 1) * 3, -b, 3], 0.9, T.noir, 12); return { w, h, d: 6.7, n: 3, e: 3, z: 3, bas: true, et: [0, 0.4, 6.62, w - 2.4, 1.8] }; },
   born: (L, { n = 22 } = {}) => { // bornes numérotées sur rail ; les deux dernières, vert et jaune, sont à la terre
     const e = 0.62, a = (n * e) / 2; for (const s of [-1, 1]) L.boite(s * (a + 0.4) - 0.4, s * (a + 0.4) + 0.4, -1.7, 1.7, 0.8, 4, T.boitier, 0.1);
     for (let i = 0; i < n; i++) { const x = -a + (i + 0.5) * e, t = i > n - 3 ? T.vert : i % 6 === 5 ? T.gris : T.beige; L.boite(x - 0.28, x + 0.28, -2.6, 2.6, 0.8, 3, t).boite(x - 0.28, x + 0.28, -1.3, 1.3, 3, 4.5, t, 0.06).plat(x - 0.2, x + 0.2, 0.55, 1.1, 4.51, T.blanc); for (const s of [-1, 1]) L.rond(x, s * 1.95, 0.2, 3, 3.1, T.zingue, 6); } return { w: n * e + 1.6, h: 5.2, d: 4.5, n, e, z: 2.2, et: [0, -0.5, 4.53, Math.min(6, n * e), 0.95] };
   },
+  col: (L, { h = 30, e = 1 } = {}) => { // colonne de bornes à étage, fils à gauche et à droite
+    const n = Math.floor((h - 1.4) / e), b = (n * e) / 2; L.boite(-1.75, 1.75, -h / 2, h / 2, 0, 0.8, T.zingue); for (const s of [-1, 1]) L.boite(-2.2, 2.2, s * (b + 0.35) - 0.35, s * (b + 0.35) + 0.35, 0.8, 4.4, T.boitier);
+    for (let i = 0; i < n; i++) { const y = b - (i + 0.5) * e, t = i % 7 === 6 ? T.gris : i > n - 3 ? T.vert : T.beige; L.boite(-3.6, 3.6, y - e * 0.45, y + e * 0.45, 0.8, 2.8, t).boite(-2, 2, y - e * 0.45, y + e * 0.45, 2.8, 4.4, t).plat(-0.9, 0.9, y - e * 0.28, y + e * 0.28, 4.41, T.blanc); for (const x of [-2.8, 2.8]) L.plat(x - 0.28, x + 0.28, y - 0.2, y + 0.2, 2.82, T.sombre); }
+    return { w: 7.4, h, d: 4.5, n, e, z: 2.2, lat: 3.6, et: [0, h / 2 + 1, 1, 7, 1.6] };
+  },
+  fb: (L) => { L.boite(-3.5, 3.5, -0.68, 0.68, 0.8, 2.9, T.beige).boite(-1.7, 1.9, -0.68, 0.68, 2.9, 5.2, T.boitier, 0.12).boite(-1.4, -1, -0.25, 0.25, 5.2, 5.35, T.ledVert); for (const x of [-2.7, 2.7]) L.vis(x, 0, 2.9, 0.3); return { w: 7, h: 1.4, d: 5.4, n: 1, e: 1, z: 2.1, lat: 3.5, et: [0.5, 0, 5.22, 2.4, 1.1] }; }, // borne à fusible
+  tc1: (L, { haut = 3 } = {}) => { L.geo(revol([[-1.2, 1], [-1.2, 2], [-0.9, 2.3], [0.9, 2.3], [1.2, 2], [1.2, 1]], M.noir, { n: 24 }).geometry, T.boitier, new THREE.Matrix4().makeRotationZ(Math.PI / 2).setPosition(0, 0, haut)); L.boite(1.9, 4.5, -1.1, 1.1, haut - 1.4, haut + 1.6, T.clair, 0.12).vis(2.7, 0.75, haut + 1.6, 0.22).vis(3.7, 0.75, haut + 1.6, 0.22).boite(2.9, 3.5, -0.5, 0.5, 0, haut - 1.4, T.zingue).boite(2.4, 4, -0.9, 0.9, 0, 0.3, T.zingue); return { w: 6.8, h: 2.6, d: haut + 2.3, n: 2, e: 0.9, z: haut, x: 3.2, et: [3.2, -0.25, haut + 1.62, 2.4, 1.1] }; }, // transformateur de courant, un seul fil
+  res: (L) => { L.boite(-2.3, 2.3, -2.6, 2.6, 0, 0.5, T.carte, 0.1).cyl([-2, 0.6, 1.4], [2, 0.6, 1.4], 0.09, T.acier, 6).cyl([-1, 0.6, 1.4], [1, 0.6, 1.4], 0.5, T.beige, 14, 0.15); [T.cuivre, T.rouge, T.cuivre].forEach((t, i) => L.cyl([-0.6 + i * 0.45, 0.6, 1.4], [-0.42 + i * 0.45, 0.6, 1.4], 0.52, t, 14)); for (const s of [-1, 1]) L.boite(s * 1.85 - 0.3, s * 1.85 + 0.3, 0.25, 0.95, 0.5, 1.5, T.laiton).vis(s * 1.85, 0.6, 1.5, 0.26); return { w: 4.6, h: 5.2, d: 2, n: 2, e: 3.7, z: 1.3, et: [0, -1.65, 0.52, 4.3, 1.25] }; }, // résistance de bout de ligne
+  chauf: (L, { w = 9, h = 7 } = {}) => { const a = w / 2, b = h / 2; L.boite(-a, a, -b, b, 0, 1.2, T.boitier, 0.15); for (let i = 0; i < 9; i++) L.boite(-a + 0.4 + i * (w - 1.1) / 8, -a + 0.7 + i * (w - 1.1) / 8, -b + 1.9, b - 0.3, 1.2, 4.4, T.alu); L.boite(-a + 0.3, a - 0.3, -b + 0.1, -b + 1.8, 1.2, 3, T.noir, 0.1); for (const x of [-1, 1]) L.vis(x, -b + 0.5, 3, 0.25); return { w, h, d: 4.4, n: 2, e: 2, z: 2.4, et: [0, -b + 1.25, 3.02, w - 1.6, 1] }; }, // élément chauffant à ailettes
+  clav: (L, { w = 7, h = 11 } = {}) => { const a = w / 2, b = h / 2; L.boite(-a, a, -b, b, -0.3, 0.8, T.boitier, 0.4).plat(-a + 1, a - 1, b - 3.6, b - 1.6, 0.81, T.ecran); for (let i = 0; i < 8; i++) L.rond(-1.7 + (i % 3) * 1.7, 0.6 - Math.floor(i / 3) * 1.35, 0.5, 0.8, 1.05, i === 2 ? T.vert : i === 5 ? T.rouge : T.clair, 10); return { w, h, d: 1, n: 2, e: 1, z: -1.2, dos: true, et: [0, -b + 1, 0.82, w - 1.2, 1.3] }; }, // clavier du démarreur, sur la porte
   repart: (L, { w = 7.5, h = 8 } = {}) => { const a = w / 2, b = h / 2; L.boite(-a, a, -b, b, 0, 2.2, T.noir, 0.15); for (let i = -1; i < 2; i++) { const x = (i * w) / 3.1; L.boite(x - 0.85, x + 0.85, -b + 0.5, b - 0.5, 2.2, 3.4, T.laiton, 0.1).chc(x, b - 1.3, 3.4, 0.5); for (let j = 0; j < 3; j++) L.vis(x, -b + 1 + j * 1.15, 3.4, 0.34); if (i < 1) L.boite(x + w / 6.2 - 0.1, x + w / 6.2 + 0.1, -b, b, 2.2, 4.6, T.noir); } return { w, h, d: 4.6, n: 3, e: w / 3.1, z: 2.8, et: [0, 1, 3.72, w * 0.55, 1.2] }; },
   prise: (L) => { // prise protégée : deux sorties, touches d'essai et de réarmement
-    L.boite(-3.5, 3.5, -5.7, 5.7, 0, 0.5, T.blanc, 0.15).boite(-1.7, 1.7, -3.4, 3.4, 0.5, 1.1, T.clair, 0.2); for (const s of [-1, 1]) { L.plat(-0.75, -0.55, s * 2.25 - 0.2, s * 2.25 + 0.6, 1.12, T.vide).plat(0.5, 0.7, s * 2.25 - 0.2, s * 2.25 + 0.6, 1.12, T.vide).rond(0, s * 2.25 - 0.75, 0.24, 1.1, 1.12, T.vide, 8).vis(0, s * 4.7, 0.5, 0.25); } L.boite(-0.9, 0.9, 0.12, 0.62, 1.1, 1.4, T.noir, 0.05).boite(-0.9, 0.9, -0.62, -0.12, 1.1, 1.4, T.rouge, 0.05).boite(1.15, 1.4, -0.15, 0.1, 1.1, 1.2, T.ledVert);
-    return { w: 7, h: 11.4, d: 1.4, n: 2, e: 2, z: -2, dos: true, et: [0, -6.5, 0.05, 6.5, 1.3] };
+    L.boite(-3.5, 3.5, -5.7, 5.7, 0, 0.5, T.blanc, 0.15).boite(-1.7, 1.7, -3.4, 3.4, 0.5, 1.1, T.clair, 0.2); for (const s of [-1, 1]) L.plat(-0.75, -0.55, s * 2.25 - 0.2, s * 2.25 + 0.6, 1.12, T.vide).plat(0.5, 0.7, s * 2.25 - 0.2, s * 2.25 + 0.6, 1.12, T.vide).rond(0, s * 2.25 - 0.75, 0.24, 1.1, 1.12, T.vide, 8); L.vis(0, 4.7, 0.5, 0.25); L.boite(-0.9, 0.9, 0.12, 0.62, 1.1, 1.4, T.noir, 0.05).boite(-0.9, 0.9, -0.62, -0.12, 1.1, 1.4, T.rouge, 0.05).boite(1.15, 1.4, -0.15, 0.1, 1.1, 1.2, T.ledVert);
+    return { w: 7, h: 11.4, d: 1.4, n: 2, e: 2, z: -2, dos: true, et: [0, -4.6, 0.52, 6, 1.35] };
   },
   boite: (L, { w = 12, h = 11 } = {}) => { const a = w / 2, b = h / 2; L.boite(-a, a, -b, b, 0, 6.5, T.tole, 0.4).boite(-a + 0.25, a - 0.25, -b + 0.25, b - 0.25, 6.5, 7.1, T.tole, 0.25).boite(a - 2.2, a - 1.5, b - 2, b - 1.6, 7.1, 7.25, T.ledVert); for (const x of [-a + 1, a - 1]) for (const y of [-b + 1, b - 1]) L.vis(x, y, 7.1, 0.36); return { w, h, d: 7.1, n: 3, e: 2.5, z: 3.2, et: [0, 0, 7.12, w * 0.72, 2] }; },
   // ---- sur la porte : z = 0 est la face de la tôle, le bloc de contacts est derrière
-  pb: (L, { bloc = true } = {}) => { L.rond(0, 0, 1.45, 0, 0.45, T.zingue, 20, 0.12).rond(0, 0, 1.18, 0.45, 0.6, T.noir, 18); if (bloc) L.boite(-1.3, 1.3, -2.2, 2.2, -5, -1, T.boitier, 0, T.boitier).boite(-0.9, 0.9, -1.2, 1.2, -1, -0.2, T.gris); return { w: 3, h: 4.4, d: 0.6, n: 2, e: 1.2, z: -3.4, dos: true, et: [0, -2.35, 0.06, 5, 1.05] }; },
-  led: (L, { t = T.ledVert } = {}) => { APPAREILS.pb(L); L.rond(0, 0, 1.12, 0.45, 1.35, t, 18, 0.35); return { w: 3, h: 4.4, d: 1.4, n: 2, e: 1.2, z: -3.4, dos: true, et: [0, -2.35, 0.06, 5, 1.05] }; },
-  au: (L) => { L.rond(0, 0, 3.1, 0, 0.12, T.jaune, 30).rond(0, 0, 1.45, 0.12, 0.6, T.zingue, 20, 0.1).boite(-1.5, 1.5, -2.4, 2.4, -6, -1, T.boitier).boite(-0.9, 0.9, -1.3, 1.3, -1, -0.2, T.gris); return { w: 6.2, h: 6.2, d: 4, n: 4, e: 0.9, z: -4, dos: true, et: [0, -4, 0.06, 6, 1.15] }; },
-  sel: (L, { a = -40 } = {}) => { APPAREILS.pb(L); L.pose(0, 0, 0, 0, 0, a, () => L.rond(0, 0, 1.1, 0.45, 0.9, T.noir, 16).boite(-0.35, 0.35, -1.05, 1.05, 0.9, 2, T.noir, 0.15).plat(-0.1, 0.1, 0.2, 1, 2.01, T.blanc)); return { w: 3, h: 4.4, d: 2, n: 2, e: 1.2, z: -3.4, dos: true, et: [0, -2.35, 0.06, 5, 1.05] }; },
-  pot: (L) => { APPAREILS.pb(L); for (let i = 0; i < 9; i++) { const g = (225 - i * 33.75) * RAD; L.pose(1.85 * Math.cos(g), 1.85 * Math.sin(g), 0, 0, 0, (225 - i * 33.75), () => L.plat(-0.2, 0.2, -0.05, 0.05, 0.03, T.vide)); } L.rond(0, 0, 1.05, 0.45, 1.9, T.noir, 14, 0.15).plat(-0.07, 0.07, 0.1, 0.95, 1.91, T.blanc); return { w: 3.6, h: 4.4, d: 2, n: 3, e: 0.9, z: -3.4, dos: true, et: [0, -2.45, 0.06, 5, 1.05] }; },
-  sirene: (L) => { L.rond(0, 0, 1.6, 0, 0.5, T.noir, 20, 0.15).boite(-1.4, 1.4, -1.6, 1.6, -4, -0.4, T.boitier); for (let i = 0; i < 4; i++) L.plat(-0.9, 0.9, 0.55 - i * 0.4, 0.72 - i * 0.4, 0.51, T.gris); return { w: 3.2, h: 3.2, d: 0.6, n: 2, e: 1.2, z: -3, dos: true, et: [0, -2.35, 0.06, 5, 1.05] }; },
+  pb: (L, { bloc = true, le = 7 } = {}) => { L.rond(0, 0, 1.45, 0, 0.45, T.zingue, 20, 0.12).rond(0, 0, 1.18, 0.45, 0.6, T.noir, 18); if (bloc) L.boite(-1.3, 1.3, -2.2, 2.2, -5, -1, T.boitier, 0, T.boitier).boite(-0.9, 0.9, -1.2, 1.2, -1, -0.2, T.gris); return { w: 3, h: 4.4, d: 0.6, n: 2, e: 1.2, z: -3.4, dos: true, et: [0, -2.95, 0.06, le, 2.1] }; },
+  led: (L, { t = T.ledVert, le = 7 } = {}) => { APPAREILS.pb(L); L.rond(0, 0, 1.12, 0.45, 1.35, t, 18, 0.35); return { w: 3, h: 4.4, d: 1.4, n: 2, e: 1.2, z: -3.4, dos: true, et: [0, -2.95, 0.06, le, 2.1] }; },
+  au: (L) => { L.rond(0, 0, 3.1, 0, 0.12, T.jaune, 30).rond(0, 0, 1.45, 0.12, 0.6, T.zingue, 20, 0.1).boite(-1.5, 1.5, -2.4, 2.4, -6, -1, T.boitier).boite(-0.9, 0.9, -1.3, 1.3, -1, -0.2, T.gris); return { w: 6.2, h: 6.2, d: 4, n: 4, e: 0.9, z: -4, dos: true, et: [0, -4.45, 0.06, 7, 2.1] }; },
+  dpb: (L, { le = 7 } = {}) => { L.rond(0, 0, 1.25, 0, 0.5, T.zingue, 6, 0.1).rond(0, 0, 0.95, 0.5, 1.5, T.noir, 14, 0.25).rond(0, 0, 0.5, 1.5, 1.52, T.blanc, 10).boite(-0.9, 0.9, -1.9, 1.9, -4.2, -0.2, T.boitier); return { w: 3, h: 4.4, d: 1.5, n: 2, e: 1, z: -3.6, dos: true, et: [0, -2.95, 0.06, le, 2.1] }; }, // petit disjoncteur à poussoir, sous son capuchon étanche
+  sel: (L, { a = -40, le = 7 } = {}) => { APPAREILS.pb(L); L.pose(0, 0, 0, 0, 0, a, () => L.rond(0, 0, 1.1, 0.45, 0.9, T.noir, 16).boite(-0.35, 0.35, -1.05, 1.05, 0.9, 2, T.noir, 0.15).plat(-0.1, 0.1, 0.2, 1, 2.01, T.blanc)); return { w: 3, h: 4.4, d: 2, n: 2, e: 1.2, z: -3.4, dos: true, et: [0, -2.95, 0.06, le, 2.1] }; },
+  pot: (L) => { APPAREILS.pb(L); for (let i = 0; i < 9; i++) { const g = (225 - i * 33.75) * RAD; L.pose(1.85 * Math.cos(g), 1.85 * Math.sin(g), 0, 0, 0, (225 - i * 33.75), () => L.plat(-0.2, 0.2, -0.05, 0.05, 0.03, T.vide)); } L.rond(0, 0, 1.05, 0.45, 1.9, T.noir, 14, 0.15).plat(-0.07, 0.07, 0.1, 0.95, 1.91, T.blanc); return { w: 3.6, h: 4.4, d: 2, n: 3, e: 0.9, z: -3.4, dos: true, et: [0, -3.2, 0.06, 7, 2.1] }; },
+  sirene: (L) => { L.rond(0, 0, 1.6, 0, 0.5, T.noir, 20, 0.15).boite(-1.4, 1.4, -1.6, 1.6, -4, -0.4, T.boitier); for (let i = 0; i < 4; i++) L.plat(-0.9, 0.9, 0.55 - i * 0.4, 0.72 - i * 0.4, 0.51, T.gris); return { w: 3.2, h: 3.2, d: 0.6, n: 2, e: 1.2, z: -3, dos: true, et: [0, -2.75, 0.06, 7, 1.5] }; },
   // ---- appareils du chantier, hors du coffret
-  moteur: (L) => { // moteur fermé ventilé, ailettes, boîte à bornes ; l'arbre et le ventilateur tournent
-    const ax = new THREE.Matrix4().makeTranslation(0, 0, 8); L.geo(revol([[-9.5, 0], [-9.5, 6.4], [9.5, 6.4], [9.5, 0]], M.gris, { n: 28 }).geometry, T.gris, ax); for (let i = 0; i < 26; i++) L.pose(0, 0, 8, i * (360 / 26), 0, 0, () => L.boite(-9, 9, 6.3, 7.4, -0.14, 0.14, T.gris, 0, T.gris, true)); for (const s of [-1, 1]) L.geo(revol([[s * 9.5, 1.6], [s * 9.5, 7.2], [s * 10.6, 6.6], [s * 11.4, 3], [s * 11.4, 1.6]].map(([x, r]) => [x, r]), M.gris, { n: 28 }).geometry, T.gris, ax);
-    L.geo(revol([[-14.6, 1.2], [-14.6, 5.6], [-13.8, 6.9], [-9.8, 7.1], [-9.8, 6.9], [-13.7, 6.6], [-14.3, 5.5], [-14.3, 1.2]], M.noir, { n: 28 }).geometry, T.boitier, ax); L.boite(-3.5, 3.5, 7.2, 11.4, 4.4, 11.6, T.boitier, 0.35).vis(-2.6, 10.4, 11.6, 0.35).vis(2.6, 10.4, 11.6, 0.35); for (const s of [-1, 1]) L.boite(s * 7 - 1.8, s * 7 + 1.8, -9.6, -5, 2, 14, T.gris, 0.2); L.boite(-9.6, 9.6, -10.6, -9.6, 1, 15, T.sombre, 0.1);
+  moteur: (L, { chaud = false } = {}) => { // moteur fermé ventilé, ailettes, boîte à bornes ; l'arbre et le ventilateur tournent. chaud : carcasse rougie, pour montrer la surcharge
+    const gris = chaud ? [0xd4532e, 0.2] : T.gris, ax = new THREE.Matrix4().makeTranslation(0, 0, 8); L.geo(revol([[-9.5, 0], [-9.5, 6.4], [9.5, 6.4], [9.5, 0]], M.gris, { n: 28 }).geometry, gris, ax); for (let i = 0; i < 26; i++) L.pose(0, 0, 8, i * (360 / 26), 0, 0, () => L.boite(-9, 9, 6.3, 7.4, -0.14, 0.14, gris, 0, gris, true)); for (const s of [-1, 1]) L.geo(revol([[s * 9.5, 1.6], [s * 9.5, 7.2], [s * 10.6, 6.6], [s * 11.4, 3], [s * 11.4, 1.6]].map(([x, r]) => [x, r]), M.gris, { n: 28 }).geometry, gris, ax);
+    L.geo(revol([[-14.6, 1.2], [-14.6, 5.6], [-13.8, 6.9], [-9.8, 7.1], [-9.8, 6.9], [-13.7, 6.6], [-14.3, 5.5], [-14.3, 1.2]], M.noir, { n: 28 }).geometry, T.boitier, ax); L.boite(-3.5, 3.5, 7.2, 11.4, 4.4, 11.6, T.boitier, 0.35).vis(-2.6, 10.4, 11.6, 0.35).vis(2.6, 10.4, 11.6, 0.35); for (const s of [-1, 1]) L.boite(s * 7 - 1.8, s * 7 + 1.8, -9.6, -5, 2, 14, gris, 0.2); L.boite(-9.6, 9.6, -10.6, -9.6, 1, 15, T.sombre, 0.1);
     return { w: 30, h: 22, d: 16, n: 3, e: 1.6, z: 8, x: -3.5, y: 9.4, et: [0, -2, 15.5, 9, 3] };
   },
   valve: (L) => { // section de distributeur coupée : deux bobines, un tiroir, deux orifices ; le tiroir est une pièce mobile
@@ -281,10 +293,11 @@ export const APPAREILS = {
   capteur: (L) => { L.cyl([-3.4, 0, 3], [2, 0, 3], 1.3, T.acier, 18, 0.15).cyl([2, 0, 3], [4.4, 0, 3], 1.05, T.laiton, 16).cyl([-4.6, 0, 3], [-3.4, 0, 3], 1, T.noir, 14).boite(-0.8, 0.8, -1.9, 1.9, 2, 4, T.zingue, 0.2).boite(-2.6, -2.1, 0.9, 1.25, 3.6, 4.35, T.ledVert); return { w: 9, h: 4, d: 4.4, n: 1, e: 1, z: 3, x: -4.6, y: 0, et: [-0.2, -3, 3, 7, 1.5] }; },
   lampe: (L) => { L.rond(0, 0, 4.2, 0, 4.4, T.boitier, 26, 0.5); for (let i = 0; i < 7; i++) { const g = (i / 6) * TAU, r = i < 6 ? 2.3 : 0; L.rond(r * Math.cos(g), r * Math.sin(g), 0.95, 4.4, 4.7, T.ledJaune, 12, 0.15); } L.boite(-0.5, 0.5, -6.2, -4, 0.6, 2, T.zingue); return { w: 8.4, h: 10, d: 4.7, n: 1, e: 1, z: 2, et: [0, -7.1, 2, 8, 1.7] }; },
   ecran: (L) => { L.boite(-8, 8, -6.5, 6.5, 0, 3.4, T.boitier, 0.5).plat(-6.2, 6.2, -2.4, 5.2, 3.41, T.ecran); for (let i = 0; i < 6; i++) L.boite(-6.2 + i * 2.2, -4.7 + i * 2.2, -4.9, -3.6, 3.4, 3.8, T.gris, 0.15); return { w: 16, h: 13, d: 3.8, n: 2, e: 3, z: 1.6, et: [0, -5.75, 3.43, 8, 1.3] }; },
+  plaqueG: (L) => { L.boite(-7.2, 7.2, -10, 10, 0, 0.4, T.zingue, 0.1); for (let i = 0; i < 10; i++) { const x = -4.2 + (i % 2) * 5.8 + (Math.floor(i / 2) % 2) * 2.9, y = 4.4 - Math.floor(i / 2) * 2.9; L.cyl([x, y, 0.4], [x, y, 2], 1.25, T.zingue, 6, 0.1).cyl([x, y, 2], [x, y, 5.5], 0.75, T.noir, 10); } return { w: 14.4, h: 20, d: 5.5, n: 1, e: 1, z: 3, et: [0, 8.6, 0.42, 9, 1.4] }; }, // plaque de presse-étoupes
   ventil: (L) => { L.geo(revol([[-0.5, 7.2], [-0.5, 8], [2.6, 8], [2.6, 7.2]], M.noir, { n: 36 }).geometry, T.noir, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, 0, 1)); for (const r of [2.4, 4, 5.6]) L.geo(revol([[0, r], [0, r + 0.16], [0.16, r + 0.16], [0.16, r]], M.noir, { n: 30 }).geometry, T.gris, new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, 0, 3.5)); for (let i = 0; i < 4; i++) L.pose(0, 0, 0, 0, 0, i * 45, () => L.boite(-7.4, 7.4, -0.09, 0.09, 3.5, 3.66, T.gris)); for (const s of [-1, 1]) for (const q of [-1, 1]) L.boite(s * 6.9 - 0.9, s * 6.9 + 0.9, q * 6.9 - 0.9, q * 6.9 + 0.9, 0.4, 1, T.noir, 0.1); return { w: 16, h: 16, d: 3.7, n: 1, e: 1, z: 2, et: [0, -9.2, 2, 9, 1.7] }; },
   batterie: (L) => { L.boite(-9, 9, -5.5, 5, 0, 9, T.noir, 0.5).boite(-9, 9, 3.4, 5, 9, 9.3, T.boitier, 0.1); for (const s of [-1, 1]) L.cyl([s * 6, 5, 4.5], [s * 6, 6.4, 4.5], 0.8, T.acier, 12).boite(s * 6 - 1.2, s * 6 + 1.2, 5.3, 6.1, 3.4, 5.6, s > 0 ? T.rouge : T.sombre, 0.15); L.plat(-5, 5, -2.6, 2.2, 9.01, T.beige).boite(5.8, 6.6, -3.6, -3, 9, 9.15, T.ledVert); return { w: 18, h: 13, d: 9.3, n: 2, e: 12, z: 4.5, et: [0, -0.2, 9.03, 8, 2.4] }; },
   corde: (L) => { // interrupteur à câble : on tire la corde, le contact s'ouvre ; réarmement à la main
-    L.boite(-2.1, 2.1, -4.6, 3.4, 0, 4.2, T.jaune, 0.3).boite(-1.3, 1.3, 1.2, 2.8, 4.2, 5, T.sombre, 0.2).rond(0, -0.6, 0.9, 4.2, 5, T.sarcelle, 16, 0.12).boite(0.9, 1.5, -2.2, -1.8, 4.2, 4.35, T.ledRouge).cyl([2.1, 1.9, 2.2], [4, 1.9, 2.2], 0.9, T.zingue, 12).cyl([0, -5.6, 2.1], [0, -4.6, 2.1], 1, T.noir, 12); const q = L.fil([[5, 1.9, 2.2], [13, 1.9, 2.2]], 0.24, T.rouge, { n: 8 }); L.cyl([4, 1.9, 2.2], [5.2, 1.9, 2.2], 0.42, T.acier, 8); return { w: 17, h: 10, d: 5, n: 1, e: 1, z: 2.1, x: 0, y: -5.6, et: [0, -3.5, 4.22, 4, 1.3], q }; },
+    L.boite(-2.1, 2.1, -4.6, 3.4, 0, 4.2, T.jaune, 0.3).boite(-1.3, 1.3, 1.2, 2.8, 4.2, 5, T.sombre, 0.2).rond(0, -0.6, 0.9, 4.2, 5, T.sarcelle, 16, 0.12).boite(0.9, 1.5, -2.2, -1.8, 4.2, 4.35, T.ledRouge).cyl([2.1, 1.9, 2.2], [4, 1.9, 2.2], 0.9, T.zingue, 12).cyl([0, -5.6, 2.1], [0, -4.6, 2.1], 1, T.noir, 12); L.cyl([4, 1.9, 2.2], [5.2, 1.9, 2.2], 0.42, T.acier, 8); return { w: 17, h: 10, d: 5, n: 1, e: 1, z: 2.1, x: 0, y: -5.6, et: [0, -3.5, 4.22, 4, 1.5] }; },
   auc: (L) => { L.boite(-4, 4, -4, 4, 0, 5.4, T.jaune, 0.5).rond(0, 0, 1.45, 5.4, 6, T.zingue, 20, 0.1).cyl([0, -5, 2.6], [0, -4, 2.6], 1, T.noir, 12); return { w: 8, h: 10, d: 9, n: 1, e: 1, z: 2.6, x: 0, y: -5, et: [0, -3.1, 5.42, 6, 1.2], saillie: 5.4 }; },
 };
 /** Parties mobiles ou allumées des appareils, tracées à part : lot → lot. */
@@ -330,10 +343,10 @@ export const rail = (L, x0, x1, y) => L.boite(x0, x1, y - 1.35, y + 1.35, 0, 0.1
 /** Barre de terre en cuivre, sur ses deux plots, avec n vis. */
 export const barreTerre = (L, x, y, l, n) => { for (const s of [-1, 1]) L.boite(x + s * (l / 2 - 0.9) - 0.5, x + s * (l / 2 - 0.9) + 0.5, y - 0.9, y + 0.9, 0, 1.2, T.zingue); L.boite(x - l / 2, x + l / 2, y - 0.9, y + 0.9, 1.2, 1.9, T.cuivre, 0.08); for (let i = 0; i < n; i++) L.vis(x + ((i + 0.5) / n - 0.5) * (l - 1), y, 1.9, 0.42, T.laiton); return L; };
 /** Plus court chemin dans les goulottes G, d'une borne A à une borne B : { x, y, s } (s : 1, sort vers le haut ; -1, vers le bas). Rend la suite des goulottes, ou null. */
-export function reseau(G) {
+export function reseau(G, haut = 1e3) {
   const D = G.map(([a, b, c, d]) => ({ h: b === d, x0: Math.min(a, c), x1: Math.max(a, c), y0: Math.min(b, d), y1: Math.max(b, d) })), noeuds = [];
   D.forEach((p, i) => D.forEach((q, j) => { if (p.h && !q.h && q.x0 > p.x0 - 2 && q.x0 < p.x1 + 2 && p.y0 > q.y0 - 2 && p.y0 < q.y1 + 2) noeuds.push({ x: q.x0, y: p.y0, d: [i, j] }); }));
-  const entrees = ({ x, y, s, voie }) => voie != null ? [{ x: D[voie].x0, y, d: [voie], c: 0 }] : D.map((d, i) => ({ d, i })).filter(({ d }) => d.h && x > d.x0 - 1.6 && x < d.x1 + 1.6 && (d.y0 - y) * s > -0.4).sort((p, q) => Math.abs(p.d.y0 - y) - Math.abs(q.d.y0 - y)).slice(0, 1).map(({ d, i }) => ({ x, y: d.y0, d: [i], c: Math.abs(d.y0 - y) }));
+  const entrees = ({ x, y, s, voie }) => voie != null ? [{ x: D[voie].h ? x : D[voie].x0, y: D[voie].h ? D[voie].y0 : y, d: [voie], c: D[voie].h ? Math.abs(D[voie].y0 - y) : Math.abs(D[voie].x0 - x) }] : D.map((d, i) => ({ d, i })).filter(({ d }) => d.h && (d.y0 > haut) === (y > haut) && x > d.x0 - 1.6 && x < d.x1 + 1.6 && (d.y0 - y) * s > -0.4).sort((p, q) => Math.abs(p.d.y0 - y) - Math.abs(q.d.y0 - y)).slice(0, 1).map(({ d, i }) => ({ x, y: d.y0, d: [i], c: Math.abs(d.y0 - y) }));
   return (A, B) => {
     const a = entrees(A)[0], b = entrees(B)[0]; if (!a || !b) return null;
     const N = [a, ...noeuds, b], cout = N.map(() => 1e9), de = N.map(() => -1), fait = N.map(() => false); cout[0] = a.c;
@@ -346,21 +359,24 @@ export function reseau(G) {
   };
 }
 /** Câbleur d'un coffret : donne à chaque borne sa place et à chaque fil son rang dans les goulottes. poses : repère → { x, y, z0, q } (q : ce que rend l'appareil),
- *  ou { voie, avant } : un fil qui arrive en l'air (points avant) à la goulotte verticale de rang voie. */
-export function cableur(G, poses, { larg = 3 } = {}) {
-  const route = reseau(G), pris = new Map(), rangs = G.map(() => 0);
-  const bout = (rep, s) => { // borne suivante d'une rangée : du milieu vers les bords
+ *  ou { voie, avant } : un fil qui arrive en l'air (points avant) à la goulotte de rang voie. haut : au-dessus, c'est la porte ; on n'y va que par une goulotte verticale. */
+export function cableur(G, poses, { larg = 3, haut } = {}) {
+  const route = reseau(G, haut), pris = new Map(), rangs = G.map(() => 0), D = G.map(([a, b, c, d]) => ({ h: b === d, x0: Math.min(a, c), y0: Math.min(b, d), y1: Math.max(b, d) }));
+  const lat = (p, s) => { const x = p.x + s * p.q.lat; let v = -1; D.forEach((d, i) => { if (!d.h && (d.x0 - x) * s > -0.5 && p.y > d.y0 - 3 && p.y < d.y1 + 3 && (v < 0 || Math.abs(d.x0 - x) < Math.abs(D[v].x0 - x))) v = i; }); return v; }; // goulotte verticale la plus proche, de ce côté
+  const bout = (rep, s, yd) => { // borne suivante d'une rangée : du milieu vers les bords
     const p = poses.get(rep), { q } = p; if (p.avant) return { x: p.avant.at(-1)[0], y: p.avant.at(-1)[1], pts: p.avant };
-    const k = `${rep}${s}`, i = pris.get(k) || 0; pris.set(k, i + 1); const j = i % q.n, r = (j % 2 ? 1 : -1) * Math.ceil(j / 2), x = p.x + (q.x ?? 0) + (r + (q.n % 2 ? 0 : 0.5)) * q.e, y = p.y + (q.y ?? s * (q.h / 2 - 0.35)), z = (p.z0 || 0) + q.z;
-    return { x, y, pts: [[x, y, z], [x, y + s * (q.dos ? 0.6 : 1), z]] };
+    const k = `${rep}${s}`, i = pris.get(k) || 0; pris.set(k, i + 1);
+    if (q.lat) { const j = q.n > 1 ? (i * 5 + 2) % q.n : 0, y = p.y + (q.n / 2 - j - 0.5) * q.e, x = p.x + s * (q.lat - 0.6), z = (p.z0 || 0) + q.z; return { x: x + s * 1.5, y, pts: [[x, y, z], [x + s * 1.5, y, z]] }; }
+    const j = i % q.n, r = (j % 2 ? 1 : -1) * Math.ceil(j / 2), x = p.x + (q.x ?? 0) + (r + (q.n % 2 ? 0 : 0.5)) * q.e, g = q.dos ? Math.sign(yd - p.y) || -1 : s, y = p.y + (q.y ?? (q.dos ? g * 1.7 : s * (q.h / 2 - 0.35))), z = (p.z0 || 0) + q.z;
+    return { x, y, pts: [[x, y, z], [x, y + g * 1, z]] };
   };
-  const libre = (rep, s) => { const p = poses.get(rep); return p.avant ? { x: p.avant.at(-1)[0], y: p.avant.at(-1)[1], voie: p.voie } : { x: p.x + (p.q.x ?? 0), y: p.y + (p.q.y ?? (s * p.q.h) / 2), s: p.q.dos ? 0 : s }; };
-  const cotes = (rep, s) => { const p = poses.get(rep); if (!p) throw new Error(`Composant inconnu : ${rep}`); return s ? [s] : p.avant ? [1] : p.q.bas || p.q.dos ? [-1] : [1, -1]; };
+  const libre = (rep, s) => { const p = poses.get(rep); return p.avant ? { x: p.avant.at(-1)[0], y: p.avant.at(-1)[1], voie: p.voie } : p.q.lat ? { x: p.x + s * p.q.lat, y: p.y, voie: lat(p, s) } : { x: p.x + (p.q.x ?? 0), y: p.y + (p.q.dos ? 0 : p.q.y ?? (s * p.q.h) / 2), s: p.q.dos ? 0 : s }; };
+  const cotes = (rep, s) => { const p = poses.get(rep); if (!p) throw new Error(`Composant inconnu : ${rep}`); return p.avant ? [1] : p.q.lat ? [1, -1].filter((c) => (!s || c === s) && lat(p, c) >= 0) : s ? [s] : p.q.bas || p.q.dos ? [-1] : [1, -1]; };
   /** Fil de a vers b : ses points, en cm. sa, sb : rangée de bornes imposée (1 : du haut, -1 : du bas). */
   return (a, b, sa = 0, sb = 0) => {
     let mieux = null; for (const u of cotes(a, sa)) for (const v of cotes(b, sb)) { const r = route(libre(a, u), libre(b, v)); if (r && (!mieux || r.cout < mieux.cout)) mieux = { ...r, u, v }; }
     if (!mieux) throw new Error(`Aucune goulotte entre ${a} et ${b}`);
-    const A = bout(a, mieux.u), B = bout(b, mieux.v), n = Math.floor((larg - 0.9) / 0.34), pts = [...A.pts]; let x = A.x, y = A.y, z = 1, d = null;
+    const yd = (i) => (mieux.D[i].h ? mieux.D[i].y0 : 0), A = bout(a, mieux.u, yd(mieux.voies[0])), B = bout(b, mieux.v, yd(mieux.voies.at(-1))), n = Math.floor((larg - 0.9) / 0.34), pts = [...A.pts]; let x = A.x, y = A.y, z = 1, d = null;
     for (const i of mieux.voies) { d = mieux.D[i]; const k = rangs[i]++, c = k % n, e = (c % 2 ? 1 : -1) * Math.ceil(c / 2) * 0.34; z = 0.6 + (Math.floor(k / n) % 9) * 0.36; if (d.h) y = d.y0 + e; else x = d.x0 + e; pts.push([x, y, z]); }
     pts.push(d.h ? [B.x, y, z] : [x, B.y, z], ...[...B.pts].reverse()); return pts;
   };
@@ -377,9 +393,11 @@ export function planche(textes) {
 }
 /** Porte de démonstration : la tôle en verre, son pli et ses charnières restent ; on voit les blocs de contacts et les fils derrière. */
 export const VITRE = new THREE.MeshStandardMaterial({ color: 0xbfd3df, roughness: 0.25, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false });
-export function porte(l, h, { charnieres = -1 } = {}) {
+export function porte(l, h, { charnieres = -1, battants = 1, fond = null, dessus = null } = {}) {
   const a = l / 2, b = h / 2, L = lot(); for (const [x0, x1, y0, y1] of [[-a, a, b - 0.9, b], [-a, a, -b, -b + 0.9], [-a, -a + 0.9, -b + 0.9, b - 0.9], [a - 0.9, a, -b + 0.9, b - 0.9]]) L.boite(x0, x1, y0, y1, -1.6, 0, T.tole, 0.12, T.tole, true);
   for (const s of [-1, 1]) L.cyl([charnieres * (a + 0.35), s * b * 0.62 - 2.2, -1], [charnieres * (a + 0.35), s * b * 0.62 + 2.2, -1], 0.5, T.zingue, 10, 0.1);
+  if (battants > 1) { L.boite(-0.95, -0.1, -b + 0.9, b - 0.9, -1.6, 0, T.tole, 0.12, T.tole, true).boite(0.1, 0.95, -b + 0.9, b - 0.9, -1.6, 0, T.tole, 0.12, T.tole, true); for (const s of [-1, 1]) L.cyl([-charnieres * (a + 0.35), s * b * 0.62 - 2.2, -1], [-charnieres * (a + 0.35), s * b * 0.62 + 2.2, -1], 0.5, T.zingue, 10, 0.1); }
+  if (fond != null) L.boite(-a, a, -b, b, fond - 0.25, fond, T.platine); dessus?.(L);
   const v = maille(new THREE.PlaneGeometry((l - 1.6) * 0.01, (h - 1.6) * 0.01), VITRE); v.position.z = -0.001; v.userData.net = true; return [L.fini(peinturesSans()), v];
 }
 
@@ -421,7 +439,7 @@ function disjoncteurOuvert() {
 }
 const bras = () => lot().boite(-0.34, 0.34, -0.5, 3.95, -0.25, 0.35, T.cuivre, 0.06).boite(-0.4, 0.4, 3.4, 3.95, -0.62, -0.25, [0xe9ecef, 0.4]).cyl([-1.7, 0, 0.4], [1.7, 0, 0.4], 0.8, T.noir, 16, 0.1).boite(-0.14, 0.14, 0.2, 1.7, 1, 2.7, T.zingue).fini(peinturesSans());
 /** Poignée rotative de la porte, sa plaque (I : fermé, O : ouvert) et le trou du cadenas. */
-const plaquePoignee = () => { const L = lot(); L.boite(-4, 4, -4, 4, 0, 0.35, T.boitier, 0.2).boite(-5.6, -3.8, -1, 1, 0.1, 0.5, T.zingue, 0.1).plat(-0.16, 0.16, 2.55, 3.55, 0.37, T.blanc).boite(-5.1, -4.7, -0.2, 0.2, 0.5, 0.52, T.vide); for (let i = 0; i < 12; i++) { const g = i * 30; L.pose(-3.1, 0, 0, 0, 0, g, () => L.plat(0.34, 0.5, -0.15, 0.15, 0.37, T.blanc)); } return L.fini(peinturesSans()); };
+export const plaquePoignee = (L) => { L.boite(-4, 4, -4, 4, 0, 0.35, T.boitier, 0.2).boite(-5.6, -3.8, -1, 1, 0.1, 0.5, T.zingue, 0.1).plat(-0.16, 0.16, 2.55, 3.55, 0.37, T.blanc).boite(-5.1, -4.7, -0.2, 0.2, 0.5, 0.52, T.vide); for (let i = 0; i < 12; i++) { const g = i * 30; L.pose(-3.1, 0, 0, 0, 0, g, () => L.plat(0.34, 0.5, -0.15, 0.15, 0.37, T.blanc)); } return L; };
 const cadenas = () => { const L = lot(); L.boite(-1.9, 1.9, -4.9, -1.5, -0.9, 0.9, T.jaune, 0.3, T.jaune, true).plat(-1.4, 1.4, -4.2, -2.4, 0.92, T.blanc).rond(0, -4.55, 0.22, 0.9, 0.93, T.vide, 8); L.fil([[-1.15, -1.7, 0], [-1.15, 0, 0], [-0.9, 0.75, 0], [0, 1.15, 0], [0.9, 0.75, 0], [1.15, 0, 0], [1.15, -1.7, 0]], 0.3, T.acier, { n: 8, pli: 0.5 }); return L.fini(peinturesSans()); };
 
 // ---------------------------------------------------------------- moteur à cage, ouvert d'un quartier
@@ -476,7 +494,7 @@ function moteurOuvert(six) {
 
 const ROSE = '#ff7ab8'; // 120 V : la couleur de coffrets.js
 /** Câble en gaine : pts (m), le long desquels courent des conducteurs décalés ; rend la gaine et le tracé de chaque conducteur. ouverte : [de, à], part de la longueur où la gaine est ouverte ; nu : longueur dénudée au début. */
-function cable(pts, r, brins, { ouverte = null, nu = 0, pli = r * 4, vers = [0, 1, 0] } = {}) {
+export function cable(pts, r, brins, { ouverte = null, nu = 0, pli = r * 4, vers = [0, 1, 0] } = {}) {
   const Q = plier(pts, pli, 6), K = Q.length, D = Q.map((p, i) => Q[Math.min(K - 1, i + 1)].clone().sub(Q[Math.max(0, i - 1)]).normalize()), u = V(...vers), b = V(), S = [0], L = lot(1); u.addScaledVector(D[0], -u.dot(D[0])).normalize();
   const U = Q.map((p, i) => { if (i) S.push(S[i - 1] + p.distanceTo(Q[i - 1])); u.addScaledVector(D[i], -u.dot(D[i])).normalize(); return [u.clone(), b.crossVectors(D[i], u).clone()]; }), total = S.at(-1);
   const a = (s) => { let i = 1; while (i < K - 1 && S[i] < s) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1); return { p: Q[i - 1].clone().lerp(Q[i], k), u: U[i - 1][0].clone().lerp(U[i][0], k), i }; };
@@ -492,7 +510,7 @@ export function alimentation({ P, T: bouger }, { demarreur = 'progressif', lieu 
   const base = new THREE.Matrix4().makeBasis(X, V(0, 1), Z).scale(V(k, k, k)).setPosition(centre), dans = (...o) => { const g = groupe(...o); g.applyMatrix4(base); return net(g); };
   const poser = (o, x, y, z = 0) => { o.position.set(x * 0.01, y * 0.01, (ZP + z) * 0.01); return o; }, mon = (x, y, z) => V(x * 0.01, y * 0.01, (ZP + z) * 0.01).applyMatrix4(base); // cm devant la platine → monde
   const pr = peinturesSans(), ph = COULEURS.phases.map((q) => [new THREE.Color(q).getHex(), 0]), vertT = [new THREE.Color(COULEURS.terre).getHex(), 0], blancT = [new THREE.Color(COULEURS.controle).getHex(), 0], rose = [new THREE.Color(ROSE).getHex(), 0], LAM = 0.085 * k;
-  const PC = detail ? () => {} : P, xe = detail ? detail.xe.map((x) => x * 100) : [-23.4, -22.5, -21.6], xs = detail ? detail.xs.map((x) => x * 100) : [-7.9, -7, -6.1], bas = detail?.bas ?? -41, rc = 2.1 * 0.01 * k;
+  const PC = detail ? () => {} : P, xe = detail ? detail.xe.map((x) => x * 100) : [-23.4, -22.5, -21.6], xs = detail ? detail.xs.map((x) => x * 100) : [-7.9, -7, -6.1], bas = detail ? Lieu.coffret.bas ?? -41 : -41, rc = 2.1 * 0.01 * k;
   const fils = new Map(), ligne = (nom) => { if (!fils.has(nom)) fils.set(nom, lot(1)); return fils.get(nom); }, suivre = (nom, pts, r, t, o = {}) => ligne(nom).fil(pts, r * 0.01 * k, t, { lam: LAM, pli: 0.012 * k, ...o });
 
   // ---- câble d'alimentation : trois phases, deux terres, un fil de contrôle dans la même gaine ; le bout coupé montre la section
@@ -529,7 +547,7 @@ export function alimentation({ P, T: bouger }, { demarreur = 'progressif', lieu 
     const tige = poser(MOBILES.tige(lot()).fini(pr), xd, yd); mat('tige', tige); PC('Tige de la poignée', dans(tige));
     // porte en verre, ses boutons, sa poignée
     PC('Porte du coffret', dans(...porte(62, 82).map((o) => { o.position.z += (ZP + PORTE) * 0.01; return o; })));
-    const poignee = poser(MOBILES.poignee(lot()).fini(pr), xd, yd, PORTE); mat('poignee', poignee); PC('Poignée du disjoncteur', dans(poser(plaquePoignee(), xd, yd, PORTE), poignee));
+    const poignee = poser(MOBILES.poignee(lot()).fini(pr), xd, yd, PORTE); mat('poignee', poignee); PC('Poignée du disjoncteur', dans(poser(plaquePoignee(lot()).fini(pr), xd, yd, PORTE), poignee));
     const cad = poser(cadenas(), xd - 4.75, yd - 1, PORTE + 1.1); mat('cadenas', cad); PC('Cadenas', dans(cad));
     const yp = 36.6, bouge = (rep, type, x, nom, t) => { app(rep, type === 'au' ? 'au' : 'pb', x, yp, nom, {}, PORTE); const o = poser(MOBILES[type === 'au' ? 'champignon' : 'poussoir'](lot(), { t }).fini(pr), x, yp, PORTE + (type === 'au' ? 0 : 0.6)); mat(rep, o); PC(nom, dans(o)); };
     bouge('AU', 'au', 25, "Arrêt d'urgence"); if (bouton) bouge('GC', 'pb', 18.2, 'Bouton du contrôle de terre', T.noir);
@@ -636,7 +654,7 @@ alimentation.vue = [0.34, 0.3, 1];
 export const ELECTRIQUES = {
   'stm-1500': { module: '2', coffret: '2>30', face: [0, 0, -1], moteur: '2>29>17', axe: [1, 0, 0], demarreur: 'progressif' },
   'dr1500-u': { module: '2', coffret: '2>3', face: [0, 0, -1], moteur: '2>10', axe: [1, 0, 0], demarreur: 'contacteur' },
-  'dr600-mu': { coffret: 'A>8', face: [-1, 0, 0], moteur: 'A>3', axe: [1, 0, 0], demarreur: 'progressif', taille: [138, 74] },
+  'dr600-mu': { coffret: 'A>8', face: [-1, 0, 0], moteur: 'A>3', axe: [1, 0, 0], demarreur: 'progressif', taille: [138, 72] },
   'lp12-4845': { coffret: '9', face: [0, 0, -1], moteur: '6', axe: [0, 0, 1], tranche: [0, 0.52], demarreur: 'progressif', taille: [122, 76] },
   'cubex-mri-5200': { coffret: '3>18', face: [-1, 0, 0], moteur: '4>F10>5', axe: [0, 0, 1], demarreur: 'contacteur', tore: false },
   'cubex-mri-6200': { coffret: '6', face: [-1, 0, 0], moteur: 'F10', axe: [0, 0, 1], tranche: [0, 0.58], demarreur: 'contacteur' },
@@ -660,5 +678,5 @@ export function placeElectrique(root, id, trouver) {
   const axe = V(...q.axe), tm = bm.getSize(V()), i = q.axe.indexOf(1), [a, b] = q.tranche || [0, 1], cm = bm.getCenter(V()), Lm = tm.getComponent(i) * (b - a); cm.setComponent(i, bm.min.getComponent(i) + tm.getComponent(i) * ((a + b) / 2));
   const R = Math.min(...[0, 1, 2].filter((j) => j !== i).map((j) => tm.getComponent(j))) * 0.42;
   const fuite = V(...(q.fuite || q.face)); for (const o of [c, cd, X, Z, cm, axe, fuite]) o.applyQuaternion(tour);
-  return { coffret: { c, X, Z, k, cd, kd }, moteur: { c: cm, axe, R, L: Lm * 0.7 }, sol: 0.05, fuite, demarreur: q.demarreur, tore: q.tore, bouton: q.bouton };
+  return { coffret: { c, X, Z, k, cd, kd, bas: -(q.taille || [62, 82])[1] / 2 }, moteur: { c: cm, axe, R, L: Lm * 0.7 }, sol: 0.05, fuite, demarreur: q.demarreur, tore: q.tore, bouton: q.bouton };
 }
