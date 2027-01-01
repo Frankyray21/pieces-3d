@@ -1,155 +1,226 @@
-// Passages hydrauliques des commandes : bancs de distributeurs à plusieurs tranches et bloc foré à cartouches.
-// Principe du dessin : la fonte est en verre et les passages sont pleins de couleur, comme un moulage de l'intérieur du bloc.
-// Repère d'un banc : les tranches se suivent sur X, chaque tiroir est couché sur Z (levier devant, ressort derrière), les orifices A et B sont dessus.
-// Ce qui relie quoi suit le schéma de la STM-1500 (page 4.14) et les légendes de Danfoss (PVG 32) et de Rexroth (M4-12) ; les cotes et le
-// tracé exact des passages coulés sont schématiques.
+// Bancs de commande : distributeurs à plusieurs tranches serrées par des tirants.
+// Repère d'un banc : les tranches se suivent sur X, chaque tiroir est couché sur Z (levier vers +Z, capuchon vers -Z), les orifices A et B sont dessous.
+// La première tranche (x le plus petit) est sciée dans l'axe de son tiroir ; le bas reste en place, comme une marche : on y voit sortir le passage central et les retours.
 import * as THREE from 'three';
-import { M, groupe, maille, en, bague, barre, boite, engrenage, ressort, teinter, tuyau, flux, courbe, verin, part, phase, borne, huileSuivie } from './outils.js';
+import { M, arrondir, bague, barre, boite, borne, courbe, doux, en, estFerme, exemplaires, groupe, horsTaille, huileSuivie, maille, ouvert, part, phase, plaque, revol, souder, teinter, tuyau } from './outils.js';
+import { ecrou, filetage, manometre, plaquette, ressortVif, semis, torique, vis } from './quincaillerie.js';
+import { bloc, cuire, foret, pave, soustraire, unir } from './solide.js';
+import { verin } from './verin.js';
 
 const surZ = (...o) => { const g = groupe(...o); g.rotation.y = -Math.PI / 2; return g; }; // l'axe X des outils devient Z
-const surY = (...o) => { const g = groupe(...o); g.rotation.z = Math.PI / 2; return g; };
-/** Reste tel quel quand le reste du mécanisme devient transparent (vitrer). */
-const dense = (o) => { o.traverse((q) => { q.userData.dense = true; }); return o; }; // les passages sont le sujet : ils restent bien visibles
+const surY = (...o) => { const g = groupe(...o); g.rotation.z = Math.PI / 2; return g; }; // l'axe X des outils devient Y
 const net = (o) => { o.traverse((q) => { q.userData.net = true; }); return o; };
-/** Filet d'huile à vitesse réelle : pousser(t, vitesse en unités par seconde). */
-function filet(pts, m, r = 0.014, serre = 3.4) {
-  const L = courbe(pts).getLength(), f = flux(pts, m, { n: Math.max(3, Math.round(L / (r * serre))), r });
-  let q = 0, avant = null;
-  f.pousser = (t, v) => { if (avant != null) q += Math.min(0.1, Math.max(0, t - avant)) * v / L; avant = t; f.avancer(q); };
-  return f;
+const dense = (o) => { o.traverse((q) => { q.userData.dense = true; }); return o; }; // l'huile des passages est le sujet : elle reste bien visible
+const MI = ouvert(0, 180); // moitié enlevée du côté -X pour une pièce couchée sur Z
+
+/* ---------- Filets d'huile ---------- */
+const PASF = 0.085, AXE = new THREE.Vector3(1, 0, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _0 = new THREE.Vector3(1e-6, 1e-6, 1e-6);
+let gelule = null;
+/** Tronçons d'huile, tous au même écart : suivre(k) choisit le trajet, avancer(n) donne le nombre d'écarts parcourus. Deux filets bout à bout se suivent sans couture. */
+function filet(trajets, m, r = 0.02) {
+  gelule ||= new THREE.CapsuleGeometry(1, 1, 2, 8).rotateZ(Math.PI / 2);
+  const K = 2, L = Object.fromEntries(Object.entries(trajets).map(([nom, pts]) => {
+    const c = courbe(pts), l = c.getLength(), nb = Math.max(2, Math.round(l / PASF)), S = Math.ceil(l / 0.012), Q = Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S));
+    return [nom, { l, nb, S, Q, D: Q.map((p, i) => Q[Math.min(S, i + 1)].clone().sub(Q[Math.max(0, i - 1)]).normalize()) }];
+  }));
+  const o = exemplaires(gelule, m, Math.max(...Object.values(L).map((q) => q.nb)) * K), l = (PASF * 0.52) / K, ech = new THREE.Vector3((l + r * 0.9) / 3, r, r); let c = Object.values(L)[0];
+  o.castShadow = false; o.userData.flux = true; o.suivre = (k) => { c = L[k]; o.count = c.nb * K; };
+  o.avancer = (n) => {
+    const f = n - Math.floor(n), pas = c.l / c.nb, { S, Q, D } = c;
+    for (let i = 0; i < c.nb; i++) for (let k = 0; k < K; k++) { const u = ((i + f) * pas + k * l) / c.l; if (u > 1) { o.setMatrixAt(i * K + k, _m.compose(Q[S], _q.identity(), _0)); continue; } const a = Math.min(S - 1, Math.floor(u * S)); _v.lerpVectors(Q[a], Q[a + 1], u * S - a); _d.lerpVectors(D[a], D[a + 1], u * S - a).normalize(); o.setMatrixAt(i * K + k, _m.compose(_v, _q.setFromUnitVectors(AXE, _d), ech)); }
+    o.instanceMatrix.needsUpdate = true;
+  };
+  o.suivre(Object.keys(L)[0]); o.avancer(0); return o;
 }
-const PAS = 0.34, H0 = -0.38, H1 = 0.26, Z1 = 0.5, RT = 0.05, RC = 0.078;
+/** Valeur qui passe en douceur d'une clé à l'autre : [[instant, valeur], ...]. */
+const cles = (p, K) => { let i = 1; while (i < K.length - 1 && p > K[i][0]) i++; const [a, u] = K[i - 1], [b, v] = K[i]; return u + (v - u) * doux((p - a) / (b - a)); };
+/** Cumuls d'un mouvement périodique : debits(p) rend des vitesses ; le résultat rend les distances à l'instant t, sans jamais dépendre de l'image d'avant. */
+function cumuler(D, debits, pas = 1 / 60) {
+  const N = Math.ceil(D / pas), n = debits(0).length, C = Array.from({ length: n }, () => new Float64Array(N + 1)), d = D / N, out = new Float64Array(n);
+  for (let i = 0; i < N; i++) { const v = debits((i + 0.5) * d); for (let k = 0; k < n; k++) C[k][i + 1] = C[k][i] + v[k] * d; }
+  return (t) => { const tour = Math.floor(t / D), x = (t - tour * D) / d, i = Math.min(N - 1, Math.floor(x)); for (let k = 0; k < n; k++) out[k] = tour * C[k][N] + C[k][i] + (C[k][i + 1] - C[k][i]) * (x - i); return out; };
+}
+
+/* ---------- Banc à passage central (ouvert ou fermé) ---------- */
+const PAS = 0.34, RT = 0.0685, RC = 0.104, YH = 0.36, YB = -0.38, YC = -0.19, ZB = 0.6, X0 = -PAS, CX = 0.045; // pas des tranches, rayons du tiroir et des chambres, dessus, dessous, marche de la coupe, demi-profondeur, axe de la tranche sciée, course
+/** Chambres creusées autour du tiroir, d'arrière en avant : [début, fin] sur Z. U et D : passage central avant et après le tiroir. */
+const CH = { T2: [-0.49, -0.41], B: [-0.35, -0.28], P2: [-0.225, -0.14], U: [-0.09, -0.02], D: [0.02, 0.09], P1: [0.14, 0.225], A: [0.28, 0.35], T1: [0.41, 0.49] };
+const mi = (c) => (CH[c][0] + CH[c][1]) / 2;
+/** Gorges du tiroir au neutre, encoches comprises. Type 1 : A et B fermés au neutre ; type 2 : A et B ouverts au réservoir au neutre. */
+const gorges = (type) => { const d = type === 2 ? 0.342 : 0.36; return { bt: [-0.5, -d], pb: [-0.27, -0.147], c: [-0.05, 0.05], pa: [0.147, 0.27], at: [d, 0.5] }; };
+/** Ouverture entre deux chambres voisines (a en arrière de b) quand le tiroir est déplacé de s. */
+const ouverture = (G, a, b, s) => Math.max(0, ...Object.values(G).map(([g0, g1]) => Math.min(CH[a][1] - g0 - s, g1 + s - CH[b][0])));
+
+const profil = (av) => [...av, ...av.map(([y, z]) => [y, -z]).reverse()];
+const PROFIL = profil([[YH, 0.4], [0.2, ZB], [-0.2, ZB], [-0.27, 0.54], [YB, 0.54]]);
+const lots = (...o) => souder(groupe(...o));
+const six = (x0, x1, r, m, r0 = 0) => { const q = revol([[x0, r0], [x0, r * 0.95], [x0 + (x1 - x0) * 0.1, r], [x1 - (x1 - x0) * 0.1, r], [x1, r * 0.95], [x1, r0]], m, { n: 6 }).geometry.toNonIndexed(); q.computeVertexNormals(); return maille(q, m); }; // six pans
+/** Rejoue d'avance un cycle de D secondes : pas(p, d) rend les valeurs à l'instant p ; celles dont le rang est dans somme sont des vitesses, qui s'additionnent. Rend lire(t) : rien ne dépend de l'image d'avant. */
+function rejouer(D, pas, somme, dt = 1 / 60) {
+  const N = Math.round(D / dt), d = D / N, n = pas(0, 0).length, C = Array.from({ length: N + 1 }, () => new Float64Array(n)), out = new Float64Array(n);
+  for (let i = 0; i <= N; i++) { const v = pas(Math.min(i, N) * d, d); for (let k = 0; k < n; k++) C[i][k] = somme.includes(k) ? (i ? C[i - 1][k] + v[k] * d : 0) : v[k]; }
+  return (t) => { const tour = Math.floor(t / D), x = (t - tour * D) / d, i = Math.min(N - 1, Math.floor(x)); for (let k = 0; k < n; k++) out[k] = C[i][k] + (C[i + 1][k] - C[i][k]) * (x - i) + (somme.includes(k) ? tour * C[N][k] : 0); return out; };
+}
+/** Pression qui équilibre les débits : total(p) croît avec p. */
+const equilibre = (total, q, p1 = 1.4) => { let a = 0, b = p1; for (let i = 0; i < 26; i++) { const m = (a + b) / 2; if (total(m) < q) a = m; else b = m; } return (a + b) / 2; };
+
+/* ---------- Ce que tous les bancs portent ---------- */
+/** Manche et son pivot, debout : le centre de la rotule est l'origine. genre : 'joystick' (poignée à gâchette), 'droit', 'moignon'. Le bras descend jusqu'au tiroir. */
+function manche(genre, h, bras, coupe) {
+  const o = coupe ? { a0: 0, da: Math.PI } : {}, tige = genre === 'moignon' ? 0.3 : genre === 'joystick' ? h * 0.5 : h * 0.78; // la moitié enlevée regarde vers -X
+  const g = groupe(surY(barre(0.02, tige, 0.032, M.zingue)), surY(revol([[0.005, 0.082], [0.04, 0.094], [0.058, 0.074], [0.075, 0.086], [0.095, 0.06], [0.11, 0.07], [0.135, 0.045], [0.2, 0.04], [0.2, 0.031], [0.11, 0.034], [0.06, 0.06], [0.005, 0.072]], M.noir, { n: 24, coupe: M.noir, ...o })));
+  if (coupe) g.add(maille(new THREE.SphereGeometry(0.045, 18, 12), M.zingue), surY(barre(-bras, 0, 0.017, M.zingue)), en(maille(new THREE.SphereGeometry(0.021, 12, 8), M.zingue), 0, -bras, 0));
+  if (genre === 'joystick') g.add(surY(revol(arrondir([[h * 0.42, 0], [h * 0.42, 0.13, 0.01], [h * 0.45, 0.13, 0.02], [h * 0.5, 0.062, 0.03], [h * 0.7, 0.078], ...[0, 1, 2, 3, 4, 5].flatMap((i) => [[h * (0.71 + i * 0.03), 0.088], [h * (0.73 + i * 0.03), 0.088], [h * (0.735 + i * 0.03), 0.08]]), [h * 0.95, 0.088, 0.01], [h, 0.07, 0.02], [h, 0]], 0, 2), M.noir, { n: 22 })), en(boite(0.04, 0.11, 0.05, M.noir), 0, h * 0.62, 0.075));
+  if (genre === 'droit') g.add(surY(revol(arrondir([[h * 0.72, 0], [h * 0.72, 0.045], [h * 0.84, 0.064, 0.01], [h, 0.064, 0.012], [h, 0]], 0, 2), M.noir, { n: 22 })));
+  if (genre === 'moignon') g.add(surY(revol([[0.2, 0], [0.2, 0.042], [0.33, 0.042], [0.33, 0]], M.noir, { n: 18 })));
+  return souder(g);
+}
+/** Manomètre léger, cadran vers +Z, queue au point d'origine : regler(0 à 1). rouge : réglage de la soupape marqué sur le cadran. */
+function cadran(r, rouge) {
+  const y = r * 2, A = (k) => ((225 - 270 * k) * Math.PI) / 180, trait = (k, a, b, l, m) => { const q = maille(new THREE.PlaneGeometry(l, (b - a) * r).translate(0, ((a + b) / 2) * r, r * 0.13), m); q.rotation.z = A(k) - Math.PI / 2; return q; };
+  const fixe = souder(en(surZ(revol(arrondir([[-r * 0.3, 0], [-r * 0.3, r * 0.9, r * 0.1], [r * 0.1, r], [r * 0.1, r * 1.1], [r * 0.22, r * 1.1, r * 0.04], [r * 0.22, r * 0.94], [r * 0.12, r * 0.94], [r * 0.12, 0]], 0, 2), M.chrome, { n: 32 })), 0, y), surY(barre(0, r * 1.2, r * 0.2, M.chrome), six(r * 0.25, r * 0.6, r * 0.34, M.chrome)), en(maille(new THREE.CircleGeometry(r * 0.94, 32).translate(0, 0, r * 0.125), M.teflon), 0, y), ...Array.from({ length: 11 }, (_, i) => en(trait(i / 10, 0.66, 0.86, r * 0.035, M.noir), 0, y)), ...(rouge ? [en(trait(rouge, 0.56, 0.92, r * 0.07, M.rouge), 0, y)] : []));
+  const aiguille = en(maille(new THREE.ShapeGeometry(new THREE.Shape([[-0.045, -0.2], [0.045, -0.2], [0.014, 0.74], [-0.014, 0.74]].map(([a, b]) => new THREE.Vector2(a * r, b * r)))).translate(0, 0, r * 0.15), M.noir), 0, y), g = groupe(fixe, aiguille);
+  g.regler = (k) => { aiguille.rotation.z = A(borne(k, 0, 1.03)) - Math.PI / 2; }; return net(g);
+}
+/** Petit vérin de démonstration, couché sur X, sa moitié du devant enlevée : regler(course de 0 à 1, huile du fond, huile côté tige). */
+function verinSimple(L, re, rt, o) {
+  const ri = re * 0.82, e = re * 0.5, N = { n: 32, ...o }, course = L - 3 * e - re * 0.5, g = groupe(), chambre = (r0) => dense(bague(0, 1, r0, ri * 0.98, M.huile, { ...N, coupe: M.huile }));
+  const corps = lots(revol(arrondir([[0, 0], [0, re, re * 0.1], [L, re, re * 0.1], [L, rt * 1.05], [L - e, rt * 1.05], [L - e, ri], [e, ri], [e, 0]], 0, 2), M.gris, N), bague(L - e * 0.7, L - e * 0.3, rt, rt * 1.3, M.joint, { ...N, coupe: M.joint }));
+  const mob = lots(revol(arrondir([[0, 0], [0, ri * 0.98, re * 0.05], [re * 0.5, ri * 0.98, re * 0.05], [re * 0.5, rt], [L + re * 0.5, rt], [L + re * 0.5, 0]], 0, 2), M.chrome, { n: 32 }), bague(re * 0.17, re * 0.33, ri * 0.97, ri * 0.999, M.joint, { n: 32, coupe: M.joint })), fond = chambre(0), tige = chambre(rt * 1.02);
+  const taille = (v, a, b, m) => { v.visible = b - a > 1e-3; v.position.x = a; v.scale.x = Math.max(1e-3, b - a); teinter(v, m); };
+  g.add(corps, mob, fond, tige); g.bout = mob; return Object.assign(g, { regler(k, m0, m1) { const x = e * 1.15 + course * k; mob.position.x = x; taille(fond, e, x, m0); taille(tige, x + re * 0.5, L - e, m1); } });
+}
+
+/* ---------- Banc à passage central, ouvert ou fermé ---------- */
+function bancCentral({ P, T }, { dehors, place, sorte, tranches }) {
+  const ferme = dehors || estFerme(), clos = sorte === 'ferme', cle = `banc ${sorte}${ferme ? ' clos' : ''}`, type = tranches[0].libre ? 2 : 1, G = gorges(type), vu = !ferme, moteur = tranches[0].quoi === 'moteur';
+  const xs1 = X0 - PAS / 2, xs0 = xs1 - 0.42, xe0 = X0 + 2.5 * PAS, xe1 = xe0 + 0.52, xe = (xe0 + xe1) / 2, xc = xs1 - 0.2, X = [0, 1, 2].map((i) => X0 + i * PAS); // bloc de sortie, bloc d'entrée, cavité de retour
+  const E = 0.0025, J = 0.002, yS = -0.02, yG = 0.268, H = M.huile, F = M.fonte, U_ = M.usine, zA = mi('A'), zT = mi('T1'), zU = mi('U'), zD = mi('D'), zP = mi('P1'); // retrait de l'huile, jeu aux joints, hauteur de la soupape, galerie P
+  // ---- passages : les mêmes outils creusent la fonte (e = 0) et moulent l'huile (e > 0)
+  const montees = (e, m) => ({ A: foret('y', -0.6, -0.05, 0.035 - e, X0, zA, m, 24), B: foret('y', -0.6, -0.05, 0.035 - e, X0, -zA, m, 24), T1: foret('y', YC, -0.05, 0.04 - e, X0, zT, m, 24), T2: foret('y', YC, -0.05, 0.04 - e, X0, -zT, m, 24), U: foret('y', YC, -0.05, 0.034 - e, X0, zU, m, 24), D: foret('y', YC, -0.05, 0.034 - e, X0, zD, m, 24) });
+  const pont = (e, m) => { const c = arrondir([[-0.218 + e, 0.06], [-0.147 - e, 0.06], [-0.147 - e, 0.128 + e], [0.147 + e, 0.128 + e], [0.147 + e, 0.06], [0.218 - e, 0.06], [0.218 - e, 0.205 - e, 0.04], [-0.218 + e, 0.205 - e, 0.04]], 0.008, 4); return plaque(c.map(([z, y]) => [y, z]), X0 - 0.055 + e, X0 + 0.055 - e, m); };
+  const galP = (e, m, a = xs1 + 0.02, b = 5) => foret('x', a, b, 0.046 - e, yG, 0, m), siege = (e, m) => foret('y', 0.19, 0.25, 0.026 - e, X0, 0, m, 24), galT = (s, e, m, b = 5) => foret('x', xc, b, 0.04 - e, YC, s * zT, m, 24);
+  const arriveeU = (e, m, b = 5) => foret('x', X0, b, 0.034 - e, YC, zU, m, 24), departD = (e, m) => foret('x', clos ? xs1 - 0.04 : xc, X0, 0.034 - e, YC, zD, m, 24), cavite = (e, m) => foret('z', -zT - 0.04 + e, zT + 0.04 - e, 0.062 - e, xc, YC, m);
+  const puitsP = (e, m) => foret('y', -5, 0.03 - e, 0.05 - e, xe, 0.14, m, 24), trouS = (e, m) => foret('z', 0.14, 0.27, 0.033 - e, xe, yS, m, 24), chambreS = (e, m, b = 5) => foret('z', 0.265 + e, b, 0.062 - e, xe, yS, m), descenteS = (e, m) => foret('y', YC, yS, 0.04 - e, xe, zT, m, 24);
+  // ---- fonte
+  P('Bloc : tranche sciée', cuire(`${cle} tranche`, () => {
+    const c = plaque(PROFIL, xs1 + J, xs1 + PAS - J, M.gris);
+    return ferme ? c : soustraire(c, foret('z', -5, 5, RT + 0.0008, X0, 0, U_, 32), lots(...Object.values(CH).map(([a, b]) => foret('z', a, b, RC, X0, 0, F, 32))), lots(...Object.values(montees(0, F))), pont(0, F), siege(0, U_), galP(0, U_), lots(arriveeU(0, F), departD(0, F)), lots(galT(1, 0, F), galT(-1, 0, F)), pave(-5, X0, YC, 5, -5, 5, M.coupe));
+  }));
+  P('Bloc de sortie', cuire(`${cle} sortie`, () => {
+    const c = plaque(PROFIL, xs0, xs1 - J, M.gris);
+    return ferme ? c : soustraire(c, lots(foret('x', xc, X0, 0.034, YC, zD, F, 24), galT(1, 0, F), galT(-1, 0, F)), cavite(0, F), foret('x', xc, xs1 - 0.04, 0.058, YC, zD, F), foret('x', -5, xc, 0.05, YC, zD, F), foret('y', -5, YC, 0.065, xc, -0.2, F), pave(-5, 5, YC, 5, -5, 5, M.coupe));
+  }));
+  P('Bloc : autres tranches', lots(...[1, 2].map((i) => plaque(PROFIL, xs1 + i * PAS + J, xs1 + (i + 1) * PAS - J, M.gris))));
+  P("Bloc d'entrée", cuire(`${cle} entrée`, () => {
+    const c = unir(plaque(PROFIL, xe0 + J, xe1, M.gris), ...[1, -1].map((s) => pave(xe0 + 0.1, xe1 + 0.001, 0.2, YH + 0.03, s > 0 ? 0.3 : -0.52, s > 0 ? 0.52 : -0.3)), foret('x', xe1 - 0.01, xe1 + 0.05, 0.14, 0.08, 0, M.gris, 36));
+    return ferme ? c : soustraire(c, puitsP(0, F), trouS(0, F), chambreS(0, F), descenteS(0, F), foret('x', -5, xe, 0.04, YC, zT, F, 24), pave(xe, 5, -0.29, 5, 0.06, 5, M.coupe));
+  }));
+  // ---- tiroir, ses gorges, sa queue à crans et ses deux collets
+  const c0 = [[-0.872, 0], [-0.872, 0.03], ...[-1, 0, 1].flatMap((k) => { const z = -0.7 + k * CX; return [[z - 0.016, 0.034], [z - 0.003, 0.022], [z + 0.003, 0.022], [z + 0.016, 0.034]]; }), [-0.63, 0.034], [-0.63, RT, 0.006]];
+  for (const [a, b] of Object.values(G)) c0.push([a, RT], [a, 0.042], [b, 0.042], [b, RT]); c0.push([0.63, RT, 0.006], [0.63, 0.024], [0.765, 0.024], [0.765, 0.05], [0.785, 0.05], [0.785, 0.02], [0.815, 0.02], [0.815, 0.05], [0.835, 0.05], [0.835, 0]);
+  const tiroir = en(groupe(surZ(revol(arrondir(c0, 0, 2), M.usine, { n: 32 }))), X0), dans = {};
+  if (vu) { const q = (nom, ...k) => { const o = surZ(...k.map((j) => bague(G[j][0] + 0.002, G[j][1] - 0.002, 0.0435, RT - 0.002, H, { ...MI, coupe: H, n: 32 }))); dans[nom] = dense(souder(o)); tiroir.add(dans[nom]); }; q('c', 'c'); q('p', 'pa', 'pb'); q('t', 'at', 'bt'); }
+  P('Tiroir', tiroir);
+  // ---- huile des passages
+  const Z = {};
+  if (vu) {
+    const arbre = foret('z', -5, 5, RT + 0.002, X0, 0, H, 32), coupeH = pave(-5, X0 + 0.0015, YC - 0.0015, 5, -5, 5, H), m = montees(E, H), ann = (c) => foret('z', CH[c][0] + E, CH[c][1] - E, RC - E, X0, 0, H, 32), bout = xs1 + PAS;
+    const zone = (k, nom, ...q) => P(nom, Z[k] = dense(cuire(`${cle} huile ${k}`, () => soustraire(q.length > 1 ? unir(...q) : q[0], arbre, coupeH))));
+    zone('U', 'Passage central, avant le tiroir', ann('U'), m.U, arriveeU(E, H, bout)); zone('P', 'Galerie de pression P', galP(E, H, xs1 + 0.03, bout), siege(E, H)); zone('D', 'Passage central, après le tiroir', ann('D'), m.D, departD(E, H));
+    zone('pont', 'Pont vers le tiroir', ann('P1'), ann('P2'), pont(E, H)); zone('A', 'Passage A', ann('A'), m.A); zone('B', 'Passage B', ann('B'), m.B);
+    zone('T', 'Galeries de retour T', ann('T1'), ann('T2'), m.T1, m.T2, galT(1, E, H, bout), galT(-1, E, H, bout), cavite(E, H));
+    const coupeE = pave(xe - 0.0015, 5, -0.2915, 5, -5, 5, H); // dans le bloc d'entrée, l'huile est coupée du côté de la soupape
+    P("Huile du bloc d'entrée", Z.E = dense(cuire(`${cle} huile E`, () => soustraire(unir(foret('y', YB, 0.03 - E, 0.05 - E, xe, 0.14, H, 24), trouS(E, H)), coupeE))), Z.S = dense(cuire(`${cle} huile S`, () => soustraire(unir(chambreS(E, H, 0.468), descenteS(E, H)), coupeE))));
+  }
+  // ---- clapet antiretour de la tranche sciée
+  const clapet = groupe(), resC = ressortVif(0.019, 0.0034, 4);
+  if (vu) { clapet.add(surY(revol([[-0.035, 0.024], [-0.035, 0.036], [-0.012, 0.036], [0.012, 0.016], [0.012, 0], [-0.019, 0], [-0.019, 0.024]], M.laiton, { n: 24 }))); clapet.position.set(X0, 0.205, 0); P('Clapet antiretour', clapet, en(surY(resC), X0)); }
+  // ---- boîtiers et leviers
+  const yP = 0.15, zL = 0.8, bras = yP - 0.036, mB = clos ? M.gris : M.alu;
+  const boitier = (x, scie) => en(cuire(`${cle} boîtier ${scie ? 'scié' : 'entier'}`, () => { const c = unir(bloc(-0.13, 0.13, -0.14, 0.15, 0.62, 0.985, 0.035, mB, 0.018), pave(-0.15, 0.15, -0.16, 0.17, 0.6, 0.63, mB), foret('z', 0.9, 1.005, 0.07, 0, -0.01, mB), foret('y', 0.1, 0.172, 0.1, 0, zL, mB)); return scie ? soustraire(c, pave(-0.09, 0.09, -0.09, 0.1, 0.5, 0.94, M.coupe), foret('y', 0.05, 0.3, 0.05, 0, zL, M.coupe), pave(-5, 0, -5, 5, -5, 5, M.coupe)) : c; }), x);
+  P('Boîtiers des leviers', lots(boitier(X[0], vu), boitier(X[1], false), boitier(X[2], false)));
+  const genres = clos ? ['droit', 'droit', 'droit'] : ['joystick', 'moignon', 'droit'], leviers = X.map((x, i) => en(groupe(manche(genres[i], clos || i ? 1.2 : 1.35, bras, vu && !i)), x, yP, zL));
+  P('Levier', leviers[0]); P('Autres leviers', lots(leviers[1], leviers[2]));
+  // ---- capuchons ; cran à billes dans la tranche sciée
+  const mC = clos ? M.teflon : M.alu, capuchon = (x, o) => en(surZ(revol(arrondir([[-0.935, 0], [-0.935, 0.1, 0.02], [-0.635, 0.1], [-0.635, 0.13, 0.006], [-0.602, 0.13], [-0.602, 0.08], [-0.918, 0.08], [-0.918, 0]], 0, 2), mC, { n: 32, ...o })), x);
+  P('Capuchons du cran et des ressorts', lots(capuchon(X[0], vu ? MI : {}), capuchon(X[1], {}), capuchon(X[2], {})));
+  const rb = 0.022, zb = -0.7, billes = exemplaires(new THREE.SphereGeometry(rb, 16, 10), M.chrome, 2), cone = revol([[-0.03, 0.045], [-0.03, 0.078], [0.03, 0.078], [0.03, 0.0705], [-0.005, 0.045]], M.laiton, { ...MI, n: 32, coupe: M.laiton }), resB = ressortVif(0.06, 0.0075, 4);
+  if (vu) P('Cran : billes et ressort', en(surZ(billes, cone, resB, revol([[-0.6, 0.036], [-0.6, 0.079], [-0.625, 0.079], [-0.625, 0.062], [-0.745, 0.062], [-0.745, 0.036]], M.coupe, { ...MI, n: 32 })), X0));
+  // ---- joints, tirants, bouchons, raccords
+  const haut = [[0.205, 0.47], [0.205, -0.47]], bas = [[-0.31, 0.46], [-0.31, -0.46]], vise = (x, s, [y, z]) => { const g = groupe(bague(0, 0.008, 0.03, 0.062, M.zingue, { n: 20 }), six(0.008, 0.05, 0.058, M.zingue), barre(0.04, 0.085, 0.032, M.zingue)); if (s < 0) g.rotation.y = Math.PI; return en(g, x, y, z); };
+  if (vu) P("Joints d'étanchéité", lots(en(surZ(...[1, -1].map((s) => bague(s > 0 ? 0.545 : -0.578, s > 0 ? 0.578 : -0.545, RT, 0.09, M.joint, { ...MI, coupe: M.joint, n: 32 }))), X0 - 0.0012), ...[[zT, 0.04], [-zT, 0.04], [zD, 0.034]].flatMap(([z, r]) => [1, -1].map((s) => en(boite(0.018, 0.012, 0.016, M.joint), xs1, YC - 0.0045, z + s * (r + 0.02)))), ...haut.map(([y, z]) => en(bague(X0 - 0.0012, X0 + 0.01, 0.032, 0.037, M.joint), 0, y, z))));
+  P('Tirants', lots(...[...haut, ...bas].map((p) => vise(xe1, 1, p)), ...(vu ? bas : [...haut, ...bas]).map((p) => vise(xs0, -1, p)), ...(vu ? haut.map(([y, z]) => en(bague(X0 - 0.0016, X0 + 0.01, 0, 0.032, M.zingue), 0, y, z)) : []), ...X.flatMap((x, i) => [0.09, -0.09].flatMap((y) => (vu && !i ? [0.085] : [0.085, -0.085]).map((u) => en(surZ(bague(-0.655, -0.635, 0, 0.022, M.zingue, { n: 12 })), x + u, y))))));
+  const gros = (x, s, y, z, r) => { const g = groupe(bague(0, 0.012, r * 0.5, r * 1.12, M.laiton, { n: 28 }), six(0.012, 0.075, r, M.laiton), bague(-0.1, 0, 0, r * 0.52, M.laiton, { n: 20 })); if (s < 0) g.rotation.y = Math.PI; return en(g, x, y, z); }, raccordB = (x, z, r) => en(surY(bague(-0.03, 0, r * 0.6, r * 1.02, M.laiton, { n: 20 }), six(-0.1, -0.03, r, M.laiton, r * 0.6), bague(-0.19, -0.1, r * 0.6, r * 0.82, M.laiton, { n: 20 })), x, YB, z);
+  P('Bouchons des blocs et raccords', lots(gros(xe1 + 0.05, 1, 0.08, 0, 0.105), gros(xs0, -1, YC, zD, 0.09), ...X.flatMap((x) => [raccordB(x, zA, 0.085), raccordB(x, -zA, 0.085)]), raccordB(xe, 0.14, 0.1), raccordB(xc, -0.2, 0.1)));
+  if (clos && vu) P('Bouchon du passage central', en(lots(filetage(xs1 - 0.15, xs1 - 0.055, 0.058, M.laiton, 28), revol([[xs1 - 0.055, 0], [xs1 - 0.055, 0.05], [xs1 - 0.041, 0.034], [xs1 - 0.041, 0]], M.laiton, { n: 28 })), 0, YC, zD));
+  // ---- soupape de décharge, vissée dans l'avant du bloc d'entrée, sciée du côté droit
+  const MS = vu ? ouvert(-180, 0) : {}, poussoir = groupe(), resS = ressortVif(0.04, 0.007, 7);
+  P('Soupape de décharge', en(surZ(lots(revol(arrondir([[0.47, 0.046], [0.47, 0.06], [0.6, 0.06], [0.6, 0.095, 0.008], [0.69, 0.095, 0.008], [0.69, 0.072], [0.85, 0.072, 0.012], [0.85, 0.02], [0.81, 0.02], [0.81, 0.046]], 0, 2), M.noir, { n: 28, ...MS }), revol([[0.765, 0], [0.765, 0.044], [0.785, 0.044], [0.785, 0.019], [0.87, 0.019], [0.87, 0.044], [0.905, 0.044], [0.905, 0.019], [0.98, 0.019], [0.98, 0]], M.zingue, { n: 18 })), ...(vu ? [poussoir, resS] : [])), xe, yS));
+  poussoir.add(revol([[-0.015, 0], [-0.015, 0.02], [0.02, 0.05], [0.036, 0.05], [0.036, 0.03], [0.1, 0.03], [0.1, 0]], M.laiton, { n: 24 }));
+  const mano = cadran(0.15, 0.8); en(mano, xe, YH, -0.02); mano.rotation.y = -1.0; P("Manomètre d'essai", mano);
+  // ---- récepteur de la tranche sciée et boyaux de démonstration
+  const zR = -1.42, nomR = moteur ? 'Moteur commandé' : 'Vérin commandé', recu = moteur ? null : verinSimple(1.05, 0.16, 0.07, ouvert(0, 180)), axe = groupe();
+  const bA = moteur ? [X0, -0.62, zR + 0.2] : [X0, -0.8, zR + 0.155], bB = moteur ? [X0, -0.36, zR + 0.2] : [X0, 0.02, zR + 0.155], boyau = { A: [[X0, YB - 0.19, zA], [X0, -0.8, zA - 0.06], [X0, -0.9, 0], [X0, -0.9, -0.85], [X0, bA[1] - 0.04, bA[2] + 0.16], bA], B: [[X0, YB - 0.19, -zA], [X0, -0.66, -zA - 0.04], [X0, -0.68, -0.72], [X0, bB[1] + 0.02, bB[2] + 0.14], bB], P: [[xe + 0.5, -0.86, 0.75], [xe + 0.2, -0.84, 0.3], [xe, -0.76, 0.14], [xe, YB - 0.19, 0.14]], T: [[xc, YB - 0.19, -0.2], [xc, -0.78, -0.2], [xc - 0.16, -0.9, -0.26], [xc - 0.55, -0.92, -0.38]] };
+  if (!place) {
+    if (moteur) {
+      axe.add(souder(groupe(barre(-0.42, -0.2, 0.05, M.usine), bague(-0.34, -0.3, 0, 0.2, M.usine), ...[0, 1, 2].map((i) => en(bague(-0.37, -0.34, 0, 0.035, M.usine, { n: 12 }), 0, 0.14 * Math.cos(i * 2.094), 0.14 * Math.sin(i * 2.094))), en(boite(0.006, 0.17, 0.035, M.rouge), -0.342, 0.1, 0))));
+      P(nomR, en(groupe(axe, lots(revol(arrondir([[-0.2, 0], [-0.2, 0.17, 0.02], [-0.16, 0.17], [-0.16, 0.24], [-0.1, 0.24], [-0.1, 0.2, 0.02], [0.24, 0.2, 0.03], [0.24, 0]], 0, 2), M.gris, { n: 32 }), ...[-0.13, 0.13].map((y) => en(boite(0.13, 0.13, 0.1, M.gris), 0, y, 0.17)))), X0, -0.49, zR));
+    } else { const g = en(surY(recu), X0, -0.95, zR); P(nomR, g, en(lots(...[-0.8, 0.02].map((y) => en(boite(0.11, 0.11, 0.07, M.gris), 0, y, 0.15))), X0, 0, zR)); }
+    P('Boyaux A et B, pompe et réservoir', horsTaille(lots(tuyau(boyau.A, 0.046, ferme ? M.caoutchouc : M.verre), tuyau(boyau.B, 0.046, ferme ? M.caoutchouc : M.verre), tuyau(boyau.P, 0.052, ferme ? M.caoutchouc : M.verre), tuyau(boyau.T, 0.052, ferme ? M.caoutchouc : M.verre))));
+  }
+  if (!vu) { leviers[0].rotation.x = 0; recu?.regler(0.15, H, H); mano.regler(0); T(() => {}); return; }
+  // ---- filets d'huile : chaque trajet entier, dans les passages
+  const dh = place ? [] : null, hP = dh || boyau.P, hA = dh || boyau.A, hB = dh || boyau.B, hT = dh || boyau.T, rP = [[xe, YB, 0.14], [xe, YC, 0.14]], fond = (s) => [[X0, -0.056, s * (zA + 0.03)], [X0, -0.056, s * (zT - 0.02)], [X0, -0.095, s * zT], [X0, YC, s * zT], [xc, YC, s * zT], [xc, YC, -0.2], [xc, YB, -0.2], ...hT];
+  const aller = (s, h) => [...hP, ...rP, [xe, 0.16, 0.1], [xe - 0.08, yG, 0], [X0 + 0.06, yG, 0], [X0, yG - 0.02, 0], [X0, 0.212, 0.008 * s], [X0 - 0.01, 0.176, 0.052 * s], [X0, 0.166, 0.11 * s], [X0, 0.158, 0.165 * s], [X0, 0.1, 0.19 * s], [X0, 0.056, 0.22 * s], [X0, 0.056, 0.268 * s], [X0 - 0.06, 0.06, 0.3 * s], [X0 - 0.086, 0, zA * s], [X0 - 0.06, -0.062, zA * s], [X0, -0.1, zA * s], [X0, YB, zA * s], ...h];
+  const central = (x) => [[x + 0.1, YC, zU], [x, YC, zU], [x, -0.09, zU], [x, -0.056, -0.025], [x, -0.056, 0.025], [x, -0.09, zD], [x, YC, zD]];
+  const fA = filet({ A: aller(1, hA), B: aller(-1, hB), S: [...hP, ...rP, [xe, yS, 0.14], [xe, yS, 0.262]] }, M.pression), fR = filet({ N: [[xc, YC, zD], [xc, YC, -0.2], [xc, YB, -0.2], ...hT], B: [...[...hB].reverse(), [X0, YB, -zA], [X0, -0.1, -zA], ...fond(-1)], A: [...[...hA].reverse(), [X0, YB, zA], [X0, -0.1, zA], ...fond(1)], S: [[xe, yS + 0.03, 0.3], [xe, yS + 0.03, 0.4], [xe, yS - 0.03, zT], [xe, YC, zT], [xc, YC, zT], [xc, YC, -0.2], [xc, YB, -0.2], ...hT] }, M.retour);
+  const fC = clos ? null : filet({ C: [...hP, ...rP, ...central(X[2]), ...central(X[1]), ...central(X0), [xc, YC, zD]] }, H);
+  P("Huile qui va au récepteur", fA); P('Huile qui revient au réservoir', fR); if (fC) P('Huile du passage central', fC);
+  // ---- mouvement : position du levier, puis débits et pression qui en découlent
+  const D = 30, kc = 192, kw = 128, kr = 20, V0 = 5.2, po = 0.5;
+  const LEV = clos ? [[0, 0], [5.4, 0], [6.6, 1], [11, 1], [12, 0], [13.4, 0], [14.6, -1], [19.4, -1], [20.4, 0], [24, 0], [D, 0]] : [[0, 0], [5.4, 0], [7.4, 1], [9.8, 1], [10.7, 0], [11.8, 0], [13.6, -1], [16, -1], [16.9, 0], [17.9, 0], [19.2, 0.575], [22.4, 0.575], [23.1, 0], [24, 0], [25, 1], [28.9, 1], [29.7, 0], [D, 0]];
+  let pos = 0.08;
+  const etat = (p, d) => {
+    const s = cles(p, LEV) * CX, oc = ouverture(G, 'U', 'D', s), ow = s > 0 ? ouverture(G, 'P1', 'A', s) : ouverture(G, 'B', 'P2', s);
+    if (!clos) {
+      const pl = po + cles(p, [[0, 0], [26.2, 0], [26.9, 1.2], [29.7, 1.2], [D, 0]]), qc = (x) => kc * oc * Math.sqrt(x), qw = (x) => kw * ow * Math.sqrt(Math.max(0, x - pl)), qr = (x) => kr * Math.max(0, x - 1), pr = equilibre((x) => qc(x) + qw(x) + qr(x), 1, 1.2), w = qw(pr), sens = Math.sign(s);
+      return [s, pr, V0 * qc(pr), V0 * w, V0 * qr(pr), 2.4 * w * sens, w, qr(pr), qc(pr)];
+    }
+    const panne = cles(p, [[0, 0], [22.6, 0], [23.6, 1], [28.4, 1], [29.4, 0], [D, 0]]), pr = 1 + 0.2 * panne, bute = s > 0 ? pos >= 0.92 : pos <= 0.08, w = bute ? 0 : Math.min(1, kw * ow * 0.16 * Math.sqrt(Math.max(0, pr - po))), qr = panne > 0.98 ? 0.8 : 0;
+    pos = borne(pos + Math.sign(s) * w * 0.17 * d, 0.08, 0.92);
+    return [s, pr, 0, V0 * w, V0 * qr, 0, w, qr, 0, pos];
+  };
+  const lire = rejouer(D, etat, [2, 3, 4, 5]);
+  const huile = (k, m) => teinter(Z[k], m);
+  T((t) => {
+    const q = lire(t), s = q[0], p = q[1], chaud = clos || p > 0.13 ? M.pression : H, oc = ouverture(G, 'U', 'D', s), pa = ouverture(G, 'P1', 'A', s) > 0, pb = ouverture(G, 'B', 'P2', s) > 0, at = ouverture(G, 'A', 'T1', s) > 0, bt = ouverture(G, 'T2', 'B', s) > 0, coule = q[6] > 0.01, fuit = q[7] > 0.02;
+    tiroir.position.z = s; leviers[0].rotation.x = -Math.asin(s / bras);
+    const aval = clos ? (oc > 0 ? M.pression : H) : H;
+    huile('U', chaud); huile('P', chaud); huile('pont', chaud); huile('E', chaud); huile('D', aval); huile('A', pa ? chaud : at ? M.retour : H); huile('B', pb ? chaud : bt ? M.retour : H); huile('T', M.retour); huile('S', M.retour);
+    teinter(dans.c, oc > 0 || s < 0 ? chaud : aval); teinter(dans.p, chaud); teinter(dans.t, M.retour);
+    const leve = 0.017 * borne(q[6] * 2.2); clapet.position.y = 0.205 - leve; resC.regler(0.13, 0.186 - leve);
+    // billes du cran : elles suivent le profil de la queue et repoussent la bague conique
+    const de = Math.min(...[-1, 0, 1].map((k) => Math.abs(s + k * CX))), rc = 0.034 + rb - 0.011 * Math.max(0, 1 - de / 0.016), zc = zb - 0.0156 - (rc + 0.0156 - 0.045) + 0.005;
+    billes.placer(0, zb, rc, 0); billes.placer(1, zb, -rc, 0); billes.fini(); cone.position.x = zc; resB.regler(-0.918, zc - 0.03);
+    const ouvre = 0.03 * borne(q[7]); poussoir.position.x = 0.265 + ouvre; resS.regler(0.301 + ouvre, 0.765);
+    mano.regler(p * (clos ? 2500 / 3000 : 1) * 0.8);
+    if (moteur) axe.rotation.x = q[5]; else recu.regler(q[9], pa ? chaud : at ? M.retour : H, pb ? chaud : bt ? M.retour : H);
+    if (fC) { fC.visible = oc > 0; fC.avancer(q[2]); }
+    fA.visible = coule || fuit; if (fA.visible) { fA.suivre(fuit ? 'S' : s > 0 ? 'A' : 'B'); fA.avancer(fuit ? q[4] : q[3]); }
+    fR.visible = coule || fuit || (!clos && oc > 0); if (fR.visible) { fR.suivre(coule ? (s > 0 ? 'B' : 'A') : fuit ? 'S' : 'N'); fR.avancer(coule ? q[3] : fuit ? q[4] : q[2]); }
+  });
+}
 
 /**
  * Banc de distributeurs. sorte : 'ouvert' (l'huile traverse le banc au neutre), 'ferme' (même banc, passage central bouché) ou
- * 'ls' (détection de charge : compensateur par tranche et sélecteurs). tranches : [{ quoi: 'verin' | 'moteur', libre }] ; libre : A et B
- * ouverts au réservoir au neutre. actif : tranche que le levier commande dans les étapes ; second : celle qu'on ajoute ('ls').
+ * 'ls' (détection de charge : compensateur par tranche et sélecteurs à bille). tranches, de gauche à droite face aux leviers :
+ * [{ quoi: 'moteur' | 'verin', libre, cran }] ; libre : A et B ouverts au réservoir au neutre ; cran : le levier reste où on le met.
  */
-export function banc({ P, T }, { dehors = false, sorte = 'ouvert', tranches = [{ quoi: 'moteur', libre: true }, { quoi: 'moteur' }, { quoi: 'verin', libre: true }], actif = 2, second = 0 }) {
-  const n = tranches.length, X = tranches.map((_, i) => (i - (n - 1) / 2) * PAS), ls = sorte === 'ls', g0 = X[0] - PAS / 2, g1 = X[n - 1] + PAS / 2, le = ls ? 0.42 : 0.3, ls1 = 0.2, xe = g0 - le / 2, xs = g1 + ls1 / 2;
-  const zP = ls ? 0 : 0.15, zA = ls ? 0.15 : 0.27, zT = ls ? 0.3 : 0.39, fonte = dehors ? M.gris : M.verre, boyau = dehors ? M.caoutchouc : M.verre, yG = -0.31, yT = -0.16, xT = ls ? xe - 0.14 : xs, xL = xe + 0.13, dite = (nom, i) => (i === actif ? nom : `Autres tranches : ${nom.toLowerCase()}`); // les repères visent la tranche commandée
-  // ---- fonte
-  const bloc = (x, l) => net(en(boite(l - 0.006, H1 - H0, 2 * Z1, fonte), x, (H0 + H1) / 2, 0));
-  P('Bloc : tranches', ...X.map((x) => bloc(x, PAS)));
-  P("Bloc d'entrée", bloc(xe, le)); P('Bloc de fermeture', bloc(xs, ls1));
-  P('Tirants', ...[[H0 + 0.05, 0.44], [H0 + 0.05, -0.44], [H1 - 0.05, 0.44], [H1 - 0.05, -0.44]].map(([y, z]) => en(groupe(barre(g0 - le - 0.05, g1 + ls1 + 0.05, 0.012, M.acier), bague(g0 - le - 0.035, g0 - le, 0, 0.028, M.acier), bague(g1 + ls1, g1 + ls1 + 0.035, 0, 0.028, M.acier)), 0, y, z)));
-  // ---- tiroirs, ressorts, leviers
-  const gorges = (libre) => (ls ? [[-0.07, 0.07], [0.215, 0.35], [-0.35, -0.215]] : [[-0.03, 0.03], [0.1, 0.2], [-0.2, -0.1], [libre ? 0.295 : 0.335, 0.44], [-0.44, libre ? -0.295 : -0.335]]).sort((a, b) => a[0] - b[0]);
-  const tiroirs = tranches.map((q, i) => {
-    const g = groupe(barre(-0.6, 0.66, 0.024, M.chrome)); let z = -0.5;
-    for (const [a, b] of [...gorges(q.libre), [0.5, 0.5]]) { if (a - z > 0.004) g.add(bague(z, a, 0, RT, M.chrome)); z = b; }
-    const r = surZ(g); r.position.x = X[i]; return r;
-  });
-  P('Tiroirs', ...tiroirs);
-  const ress = X.map((x) => { const r = ressort(0.045, 0.007, 5); const g = surZ(r); g.position.x = x; g.userData.r = r; return g; });
-  P('Ressorts de rappel', ...ress, ...X.map((x) => en(surZ(bague(-0.76, -0.5, 0.062, 0.075, dehors ? M.sombre : M.verre), bague(-0.775, -0.76, 0, 0.075, M.sombre)), x)));
-  const leviers = X.map((x, i) => en(groupe(en(boite(0.026, 0.46, 0.026, M.noir), 0, 0.23, 0), en(maille(new THREE.SphereGeometry(0.045, 20, 14), i === actif || (ls && i === second) ? M.rouge : M.noir), 0, 0.48, 0), en(boite(0.03, 0.17, 0.02, M.acier), 0, -0.07, 0)), x, 0.13, 0.66));
-  leviers.forEach(net); P('Leviers', ...leviers, ...X.map((x) => en(boite(0.09, 0.07, 0.16, M.sombre), x, 0.13, 0.575)));
-  // ---- passages : noyaux pleins, teints selon l'état
-  const noyau = (l, r, m = M.huile) => dense(tuyau(l, r, m)), anneau = (x, z, m = M.huile, w = 0.032) => dense(en(surZ(bague(z - w, z + w, RT * 0.98, RC, m)), x)), S = [];
-  const galP = noyau([[xe, yG, 0], [X[n - 1] + 0.05, yG, 0]], 0.034, M.pression);
-  const arrivee = noyau([[xe, H1, 0], [xe, 0, 0], [xe, yG, 0]], 0.036, M.pression);
-  const galT = [1, -1].map((s) => noyau([[ls ? xT : X[0] - 0.05, yT, s * zT], [ls ? X[n - 1] + 0.05 : xs, yT, s * zT]], 0.036, M.retour));
-  const collecteur = noyau([[xT, yT, zT], [xT, yT, 0], [xT, yT, -zT]], 0.036, M.retour), sortieT = noyau([[xT, yT, 0], [xT, H1, 0]], 0.036, M.retour);
-  if (!dehors) { P('Galerie de pression P', galP, arrivee); P('Galeries de retour T', ...galT, collecteur, sortieT); }
-  X.forEach((x, i) => {
-    const o = { x }, cote = (s) => ({ port: noyau([[x, RT, s * zA], [x, H1, s * zA]], 0.034), an: anneau(x, s * zA) });
-    o.A = cote(1); o.B = cote(-1); S.push(o);
-    if (dehors) return;
-    P(dite('Passages A', i), o.A.port, o.A.an); P(dite('Passages B', i), o.B.port, o.B.an);
-    P('Galeries de retour T', ...[1, -1].flatMap((s) => [anneau(x, s * zT, M.retour), noyau([[x, -RT, s * zT], [x, yT, s * zT]], 0.032, M.retour)]));
-    if (ls) {
-      o.pont = [noyau([[x, -0.2, 0.03], [x, -0.05, 0.0]], 0.032, M.pression), anneau(x, 0, M.pression), noyau([[x, yG, -0.13], [x, -0.2, -0.13]], 0.026, M.pression), noyau([[x, yG, 0], [x, yG, -0.13]], 0.026, M.pression)];
-      P(dite('Alimentation du tiroir', i), ...o.pont);
-    } else {
-      o.pont = [noyau([[x, -0.2, 0], [x, -0.17, 0]], 0.03, M.pression), noyau([[x, -0.05, 0.15], [x, -0.16, 0.15], [x, -0.17, 0.08], [x, -0.17, -0.08], [x, -0.16, -0.15], [x, -0.05, -0.15]], 0.028, M.pression), anneau(x, 0.15, M.pression), anneau(x, -0.15, M.pression)];
-      P(dite('Pont vers le tiroir', i), ...o.pont); P('Galerie de pression P', noyau([[x, yG, 0], [x, -0.24, 0]], 0.028, M.pression));
-      o.trav = [noyau([[x - PAS / 2 - 0.002, 0.16, 0], [x - 0.12, 0.16, 0], [x - 0.12, -0.1, 0], [x, -0.1, 0], [x, -0.05, 0]], 0.026), noyau([[x, 0.05, 0], [x, 0.16, 0], [x + PAS / 2 + 0.002, 0.16, 0]], 0.026), anneau(x, 0, M.huile, 0.02)];
-      P('Passage central', ...o.trav);
-    }
-  });
-  const bout = ls ? null : noyau(sorte === 'ouvert' ? [[g1, 0.16, 0], [xs, 0.16, 0]] : [[g1, 0.16, 0], [g1 + 0.05, 0.16, 0]], 0.026), tete = ls ? null : noyau([[xe, 0.16, 0], [g0, 0.16, 0]], 0.026);
-  if (!dehors && !ls) P('Passage central', tete, bout);
-  if (sorte === 'ferme') P('Bouchon du passage central', en(groupe(bague(g1 + 0.05, g1 + ls1 + 0.03, 0, 0.034, M.bronze), bague(g1 + ls1, g1 + ls1 + 0.03, 0, 0.055, M.bronze)), 0, 0.16, 0));
-  // ---- clapet antiretour de chaque tranche, ou compensateur
-  const billes = [], comp = [];
-  if (!dehors && !ls) X.forEach((x) => { const b = en(maille(new THREE.SphereGeometry(0.027, 20, 14), M.chrome), x, -0.235, 0); b.userData.net = true; billes.push(b); P('Clapets antiretour', b, en(surY(bague(-0.262, -0.25, 0.018, 0.036, M.acier)), x)); });
-  if (!dehors && ls) X.forEach((x, i) => {
-    const c = surZ(groupe(barre(-0.2, 0.2, 0.013, M.bronze), bague(-0.075, -0.02, 0, 0.034, M.bronze), bague(0.09, 0.2, 0, 0.034, M.bronze), bague(-0.2, -0.18, 0, 0.034, M.bronze))), r = ressort(0.024, 0.005, 5), rs = surZ(r);
-    c.position.set(x, -0.2, 0); rs.position.set(x, -0.2, 0); c.traverse((q) => { q.userData.net = true; }); comp.push([c, r]);
-    P(dite('Compensateurs', i), c, rs, en(surZ(bague(-0.17, 0.09, 0.035, 0.039, M.pression)), x, -0.2, 0));
-  });
-  // ---- détection de charge : ligne fine et sélecteurs à bille
-  const yL = 0.2, sel = [], lsN = [];
-  if (!dehors && ls) {
-    X.forEach((x, i) => { const pr = [1, -1].map((s) => noyau([[x + 0.07, 0.09, s * 0.15], [x + 0.07, yL, s * 0.13], [x + 0.07, yL, 0]], 0.009, M.azote)); lsN.push(pr); P('Prises de charge', ...pr); const b = en(maille(new THREE.SphereGeometry(0.02, 16, 12), M.rouge), x + 0.07, yL, 0); sel.push(b); P(dite('Sélecteurs à bille', i), b); });
-    P('Ligne de détection LS', noyau([[xL, H1, 0.2], [xL, yL, 0.2], [xL, yL, 0], [X[n - 1] + 0.07, yL, 0]], 0.011, M.azote));
-  }
-  // ---- soupape de décharge, vissée dans le bloc d'entrée
-  const cl = bague(-0.03, 0.0, 0, 0.026, M.bronze), so = ressort(0.02, 0.005, 6), yS = -0.24; en(so, 0, yS, 0);
-  cl.traverse((q) => { q.userData.net = true; });
-  P('Soupape de décharge', en(groupe(bague(g0 - le - 0.16, g0 - le, 0, 0.05, M.sombre), bague(g0 - le - 0.2, g0 - le - 0.16, 0, 0.02, M.acier)), 0, yS, 0), ...(dehors ? [] : [cl, so, noyau([[xe - 0.09, yS, 0], [xe - 0.09, yT, 0.12], [xe - 0.09, yT, zT], [ls ? xT : X[0], yT, zT]], 0.022, M.retour)]));
-  // ---- récepteurs au-dessus, un par tranche
-  const yR = 0.92, rec = tranches.map((q, i) => {
-    const x = X[i];
-    if (q.quoi === 'verin') { const v = verin({ L: 0.62, re: 0.075, rt: 0.032, m: M.gris, ports: false }), g = groupe(v); g.rotation.y = Math.PI / 2; g.position.set(x, yR, 0.5); P('Vérins commandés', g); return { v, a: 0.44, b: -0.06, y: yR - 0.065 }; }
-    const r = engrenage(9, 0.032, -0.045, 0.045, 0.03, M.bronze), c = bague(-0.055, 0.055, 0.165, 0.19, M.gris); P('Moteurs commandés', en(groupe(r, c, barre(-0.055, 0.14, 0.03, M.chrome)), x, yR, 0)); return { r, a: 0.13, b: -0.13, y: yR - 0.1 };
-  });
-  const hA = X.map((x, i) => [[x, H1, zA], [x, H1 + 0.18, zA], [x, rec[i].y - 0.14, rec[i].a], [x, rec[i].y, rec[i].a]]), hB = X.map((x, i) => [[x, H1, -zA], [x, H1 + 0.18, -zA], [x, rec[i].y - 0.14, rec[i].b], [x, rec[i].y, rec[i].b]]);
-  P('Boyaux A et B', ...[...hA, ...hB].map((l) => tuyau(l, 0.026, boyau)));
-  const hP = [[xe, 0.62, 0], [xe, H1, 0]], hT = [[xT, H1, 0], [xT, 0.62, 0]];
-  P('Arrivée de la pompe', tuyau(hP, 0.032, boyau)); P('Retour au réservoir', tuyau(hT, 0.032, boyau)); if (ls) P('Ligne LS vers la pompe', tuyau([[xL, H1, 0.2], [xL, 0.62, 0.2]], 0.014, boyau));
-  // ---- huile : un filet par trajet complet, montré seulement quand le tiroir l'ouvre
-  const finT = (s, x) => (ls ? [[x, yT, s * zT], [xT, yT, s * zT], [xT, yT, 0], [xT, 0.62, 0]] : [[x, yT, s * zT], [xs, yT, s * zT], [xs, yT, 0], [xs, 0.62, 0]]);
-  const tours = X.map((x, i) => [1, -1].map((s) => {
-    const h = s > 0 ? hA[i] : hB[i], k = s > 0 ? hB[i] : hA[i], e = RC * 0.82;
-    const aller = ls ? [[xe, 0.62, 0], [xe, yG, 0], [x, yG, 0], [x, yG, -0.13], [x, -0.2, -0.13], [x, -0.2, 0.02], [x, -e, 0], [x, -e, s * zA], [x + e, 0, s * zA], [x, e, s * zA], ...h]
-      : [[xe, 0.62, 0], [xe, yG, 0], [x, yG, 0], [x, -0.17, 0], [x, -0.17, s * 0.15], [x, -e, s * 0.15], [x, -e, s * zA], [x + e, 0, s * zA], [x, e, s * zA], ...h];
-    const retour = [...[...k].reverse(), [x, e, -s * zA], [x + e, 0, -s * zA], [x, -e, -s * zA], [x, -e, -s * zT], ...finT(-s, x)];
-    return { s, i, a: filet(aller, M.pression), r: filet(retour, M.retour) };
-  })).flat();
-  P("Huile qui va au récepteur", ...tours.map((q) => q.a)); P('Huile qui revient', ...tours.map((q) => q.r));
-  const traverse = ls ? null : filet([[xe, 0.62, 0], [xe, 0.16, 0], ...X.flatMap((x) => [[x - 0.12, 0.16, 0], [x - 0.12, -0.1, 0], [x, -0.1, 0], [x + 0.0, -RC * 0.8, 0], [x + RC * 0.85, 0, 0], [x, RC * 0.8, 0], [x, 0.16, 0]]), ...(sorte === 'ouvert' ? [[xs, 0.16, 0], [xs, 0.62, 0]] : [[g1 + 0.04, 0.16, 0]])], M.huile);
-  if (traverse) P('Huile du passage central', traverse);
-  const pousse = filet([[xe, 0.62, 0], [xe, yS, 0], [xe - 0.04, yS, 0]], M.pression), trop = filet([[xe - 0.09, yS, 0], [xe - 0.09, yT, 0.1], [xe - 0.09, yT, zT], ...finT(1, ls ? xT : X[0]).slice(1)], M.retour); P('Huile qui passe par la soupape', trop, pousse);
-  const signal = ls ? [actif, second].map((i) => filet([[X[i] + 0.07, 0.06, 0.15], [X[i] + 0.07, yL, 0.13], [X[i] + 0.07, yL, 0], [xL, yL, 0], [xL, yL, 0.2], [xL, 0.62, 0.2]], M.azote, 0.0095, 6)) : []; if (ls) P('Signal LS', ...signal);
-  // ---- mouvement
-  const D = ls ? 24 : 23, suivi = huileSuivie(), pos = tranches.map((q) => (q.quoi === 'verin' ? 0.08 : 0)), temps = { t: null };
-  T((t) => {
-    const p = phase(t, D) * D, k = (a, b) => part(p, a, a + 0.6) - part(p, b, b + 0.6), s = X.map(() => 0);
-    let force = 0;
-    if (ls) { s[actif] = k(4.8, 21); s[second] = k(11.4, 21); } else { s[actif] = k(4.8, 9.8) - k(11, 16) + k(17, 22); force = k(17.8, 21.8); }
-    const dt = temps.t == null ? 0 : borne(t - temps.t, 0, 0.1); temps.t = t;
-    const ouv = s.map((q) => (Math.abs(q) > 0.55 ? Math.sign(q) : 0)), marche = ouv.some(Boolean), premier = ouv.findIndex(Boolean), bute = force > 0.5;
-    s.forEach((q, i) => {
-      const z = q * 0.06; tiroirs[i].position.z = z; leviers[i].rotation.x = -Math.atan2(z, 0.13); ress[i].userData.r.position.x = -0.755; ress[i].userData.r.scale.x = 0.155 + z;
-      const mA = ouv[i] > 0 ? M.pression : ouv[i] < 0 ? M.retour : M.huile, mB = ouv[i] > 0 ? M.retour : ouv[i] < 0 ? M.pression : M.huile;
-      for (const c of [S[i].A.port, S[i].A.an]) teinter(c, mA); for (const c of [S[i].B.port, S[i].B.an]) teinter(c, mB);
-      // course du récepteur
-      const R = rec[i];
-      if (R.v) {
-        const c = ls ? (i === actif ? part(p, 5.2, 21) - part(p, 22, 23.8) : part(p, 11.8, 21) - part(p, 22, 23.8)) : bute || p > 17 ? part(p, 17.4, 18) * 0.92 + 0.0 : part(p, 5.2, 9.9) * 0.92 - part(p, 11.4, 16.1) * 0.92;
-        R.v.regler(R.v.min + (R.v.max - R.v.min) * (0.04 + borne(p > 21.9 && !ls ? 0.92 * (1 - part(p, 21.9, 22.9)) : c)), ouv[i] < 0 ? -1 : 1);
-      } else { pos[i] += dt * 2.2 * ouv[i] * (ls && i === second ? 0.8 : 1); R.r.rotation.x = pos[i]; }
-    });
-    if (!dehors) {
-      const chaud = sorte === 'ferme' || marche; for (const c of [galP, arrivee]) teinter(c, chaud || ls ? M.pression : M.huile);
-      S.forEach((o, i) => {
-        for (const c of o.pont) teinter(c, ls ? (ouv[i] ? M.pression : M.huile) : chaud ? M.pression : M.huile);
-        if (o.trav) { const av = chaud && (sorte === 'ferme' ? !marche || i <= premier : i <= premier); teinter(o.trav[0], av ? M.pression : M.huile); teinter(o.trav[2], av && i < premier ? M.pression : M.huile); teinter(o.trav[1], av && (i < premier || !marche) ? M.pression : M.huile); }
-      });
-      if (tete) { teinter(tete, chaud ? M.pression : M.huile); teinter(bout, sorte === 'ferme' && !marche ? M.pression : M.huile); }
-      billes.forEach((b, i) => { b.position.y = -0.235 + (ouv[i] && !bute ? 0.03 : 0); });
-      comp.forEach(([c, r], i) => { const z = ls ? (ouv[i] ? (i === second || !ouv[second] ? 0.0 : 0.035) : 0.05) : 0; c.position.z += (z - c.position.z) * 0.18; r.position.x = 0.2 + c.position.z; r.scale.x = 0.21 - c.position.z; });
-      sel.forEach((b, i) => { const v = ouv[i] ? 1 : 0; b.position.z += (-0.03 * v - b.position.z) * 0.2; teinter(lsN[i][0], ouv[i] > 0 ? M.azote : M.huile); });
-      cl.position.set(xe - 0.045 - (bute ? 0.035 : 0), yS, 0); so.position.x = g0 - le + 0.005; so.scale.x = Math.max(0.01, cl.position.x - 0.03 - so.position.x);
-    }
-    for (const q of tours) { const oui = ouv[q.i] === q.s; q.a.visible = q.r.visible = oui && !bute; const v = suivi ? 0.55 : 0; q.a.pousser(t, v); q.r.pousser(t, v); }
-    if (traverse) { traverse.visible = !marche; teinter(traverse, sorte === 'ferme' ? M.pression : M.huile); traverse.pousser(t, sorte === 'ouvert' && !marche ? 0.6 : 0); }
-    trop.visible = pousse.visible = bute; trop.pousser(t, 0.6); pousse.pousser(t, 0.6);
-    signal.forEach((f, j) => { const i = j ? second : actif; f.visible = !!ouv[i] && (j ? true : !ouv[second]); f.pousser(t, 0.3); });
-  });
+export function banc(api, { dehors = false, sorte = 'ouvert', tranches = [{ quoi: 'moteur', libre: true, cran: true }, { quoi: 'moteur' }, { quoi: 'verin', libre: true }], ...o } = {}) {
+  bancCentral(api, { dehors, sorte, tranches, ...o });
 }
-banc.vue = [0.62, 0.62, 1];
-banc.hors = /^(Vérins commandés|Moteurs commandés|Boyaux A|Arrivée de la pompe|Retour au|Ligne LS vers)/;
+banc.ecorche = true;
+banc.vue = [-1, 0.52, 0.42];
+banc.hors = /^(Vérins? commandé|Moteur commandé|Boyaux A|Ligne LS vers|Manomètre)/;
 export { blocFore } from './cartouches.js';
