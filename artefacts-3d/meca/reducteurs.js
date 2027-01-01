@@ -173,17 +173,20 @@ function roue(o) {
 }
 
 /* ---------- Entraînement de chenille ---------- */
-// Proportions relevées sur P336 et P338 de la DU311, en pas de maillon ; le pas lui-même (101,6 mm) et les dents des trains sont supposés.
-const PAS = 101.6, MAILLONS = 35, ALPHA = TAU / 11.5, R1 = PAS / (2 * Math.sin(Math.PI / 11.5)), R2 = 1.9 * PAS, A2 = 2 * Math.asin(0.5 / 1.9), N1 = Math.PI / ALPHA, N2 = Math.PI / A2, E0 = ((MAILLONS - N1 - N2) / 2) * PAS, YF = R2 - R1;
+// Proportions relevées sur P330, P336 et P338 de la DU311. Le dessin est aux deux tiers : ses 101,6 mm valent le vrai pas, environ 154 mm, mesuré sur P330 à l'échelle du châssis (39 sur 162 po).
+// Trente-six maillons : 35 tuiles pareilles et une tuile maîtresse (P337, lignes 17 et 19 ; F06 de la 5200 dit pareil). Les dents des trains sont supposées.
+const PAS = 101.6, MAILLONS = 36, ALPHA = TAU / 11.5, R1 = PAS / (2 * Math.sin(Math.PI / 11.5)), R2 = 1.9 * PAS, A2 = 2 * Math.asin(0.5 / 1.9), N1 = Math.PI / ALPHA, N2 = Math.PI / A2, E0 = ((MAILLONS - N1 - N2) / 2) * PAS, YF = R2 - R1;
 const TRAINS = { 2: [{ zs: 12, zp: 24, zc: 60, n: 3 }, { zs: 18, zp: 21, zc: 60, n: 3 }], 3: [{ zs: 12, zp: 24, zc: 60, n: 3 }, { zs: 18, zp: 21, zc: 60, n: 3 }, { zs: 18, zp: 21, zc: 60, n: 3 }] };
-const VOIE = 900; // écart des deux chenilles, supposé
-/** Entraxe du barbotin et de la roue folle quand le brin du haut pend de fl mm : la boucle garde ses 35 maillons. */
-const entraxe = (fl) => E0 - (16 * fl * fl) / (3 * E0);
-/** Axe de maillon à u maillons du bas du barbotin, le long de la boucle : barbotin, brin du haut (un galet porteur au milieu), roue folle, brin du sol. Écrit [y, z] en mm dans out. */
-function surBoucle(u, fl, E, out) {
+const VOIE = 924; // écart des deux chenilles : 1,40 m en vrai (P330)
+/** Appui du brin du haut, en part de l'entraxe : le galet porteur de la DU311 (P330), le patin du capot sur la 5200. */
+const appui = (separe) => (separe ? 0.5 : 0.465);
+/** Entraxe du barbotin et de la roue folle quand le brin du haut pend de fl mm : la boucle garde ses 36 maillons. */
+const entraxe = (fl, s) => E0 - ((64 / 3) * (s ** 3 + (1 - s) ** 3) * fl * fl) / E0;
+/** Axe de maillon à u maillons du bas du barbotin, le long de la boucle : barbotin, brin du haut (porté en s), roue folle, brin du sol. Écrit [y, z] en mm dans out. */
+function surBoucle(u, fl, E, s, out) {
   u = ((u % MAILLONS) + MAILLONS) % MAILLONS; const LT = (2 * E0 - E) / PAS;
   if (u < N1) { const a = Math.PI + u * ALPHA; out[0] = R1 * Math.cos(a); out[1] = R1 * Math.sin(a); return out; } u -= N1;
-  if (u < LT) { const q = u / LT, w = (2 * q) % 1; out[0] = R1 + q * 2 * YF - 4 * fl * w * (1 - w); out[1] = q * E; return out; } u -= LT;
+  if (u < LT) { const q = u / LT, l = q < s ? s : 1 - s, w = (q < s ? q : q - s) / l; out[0] = R1 + q * 2 * YF - 16 * l * l * fl * w * (1 - w); out[1] = q * E; return out; } u -= LT;
   if (u < N2) { out[0] = YF + R2 * Math.cos(u * A2); out[1] = E + R2 * Math.sin(u * A2); return out; } u -= N2;
   out[0] = -R1; out[1] = E - u * PAS; return out;
 }
@@ -250,20 +253,21 @@ function entrainementDeChenille({ P, T }, { etages = 3, frein = true, place = fa
 
   // Chenille : ses pièces répétées, le longeron, ses galets, la roue folle et son tendeur ; une seconde chenille, en miroir, pour tourner sur place
   const geo = pieces(), lots = ['Maillons : flasques du fond', 'Axes et bagues', 'Tuiles', 'Maillons : flasques de devant'].map((nom, i) => { const q = exemplaires(geo[i], [M.sombre, M.acier, M.fonte, M.sombre][i], MAILLONS); P(nom, q); piste.push(q); return q; }), peinte = exemplaires(geo[2], M.jaune, 2); P('Tuile peinte en jaune', peinte); piste.push(peinte); const lot2 = exemplaires(geo[4], M.fonte, MAILLONS);
-  const bati = chassisDeChenille(separe); P('Longeron', bati.longeron); P('Roue folle et sa chape', bati.avant); P('Galets', bati.galets); P('Tendeur', bati.verin, bati.tige, bati.graisse, bati.ressort); piste.push(bati.longeron, bati.avant, bati.galets, bati.verin, bati.tige, bati.graisse, bati.ressort);
+  const bati = chassisDeChenille(separe); P('Longeron', bati.longeron); P('Roue folle et sa chape', bati.avant); P('Galets', bati.galets, bati.pieds); if (!separe) P('Galet porteur', bati.porteur); P('Guides de chaîne', bati.guides); P('Tendeur', bati.verin, bati.tige, bati.graisse); piste.push(bati.longeron, bati.avant, bati.galets, bati.pieds, bati.porteur, bati.guides, bati.verin, bati.tige, bati.graisse);
   // Seconde chenille, en miroir : les mêmes pièces, sans le dedans
-  const autre = groupe(), avant2 = bati.avant.clone(), simple = souder(groupe(barbotin(null), tour([[-34, 0], [-34, 122], [-16, 122], [-16, 91], [fin + 8, 91], [fin + 8, 0]], M.acier, { n: 36 }, 1.5)));
-  autre.add(avant2, bati.galets.clone(), simple, souder(groupe(bati.longeron.clone(), tour([[xm - 128, 0], [xm - 128, 76], [xm - 112, 82], [xm, 82], [-78, 82], [-78, 124], [-60, 124], [-60, 0]], M.gris, { n: 32 }, 2)))); autre.scale.x = -1; autre.position.x = -VOIE * K; P('Seconde chenille', horsTaille(autre), horsTaille(lot2));
-  const traverse = souder(groupe(...[330, 760].map((z) => { const b = boite((VOIE - 110) * K, 84 * K, 110 * K, M.gris); b.position.set((-VOIE / 2) * K, 0, z * K); return b; }))); P('Traverses du châssis', horsTaille(traverse));
+  const autre = groupe(), uni = (m, ...q) => { const w = groupe(...q.map((o) => o.clone())); w.traverse((o) => { if (o.isMesh) o.material = m; }); return souder(w); }, folle2 = bati.avant.children[0].clone(), chape2 = groupe(bati.avant.children[1].clone()), simple = souder(groupe(barbotin(null), tour([[-34, 0], [-34, 122], [-16, 122], [-16, 91], [fin + 8, 91], [fin + 8, 0]], M.acier, { n: 36 }, 1.5)));
+  for (const o of [folle2, chape2]) o.position.set(0, YF * K, entraxe(24, appui(separe)) * K);
+  autre.add(folle2, uni(M.fonte, chape2, ...bati.tous()), simple, uni(M.gris, bati.longeron, bati.pieds, bati.porteur.children[1] || groupe(), bati.guides, tour([[xm - 128, 0], [xm - 128, 76], [xm - 112, 82], [xm, 82], [-78, 82], [-78, 124], [-60, 124], [-60, 0]], M.gris, { n: 32 }, 2))); autre.scale.x = -1; autre.position.x = -VOIE * K; P('Seconde chenille', horsTaille(autre), horsTaille(lot2));
+  const traverse = souder(groupe(...[356, 720].map((z) => { const b = boite((VOIE - 238) * K, 86 * K, 99 * K, M.gris); b.position.set((-VOIE / 2) * K, -10 * K, z * K); return b; }))); P('Traverses du châssis', horsTaille(traverse));
   const sol = terrain(); P('Sol', horsTaille(sol));
 
-  const A = [0, 0], B = [0, 0];
+  const A = [0, 0], B = [0, 0], S = appui(separe);
   const derouler = (th, sens2, fl, ote) => { // pose les maillons ; th : angle du barbotin ; sens2 : sens de la seconde chenille (0 : absente) ; fl : flèche du brin du haut, mm ; ote : flasques de devant ôtés près du barbotin
-    const E = entraxe(fl);
+    const E = entraxe(fl, S);
     for (let i = 0; i < MAILLONS; i++) {
-      const u = i + th / ALPHA; surBoucle(u, fl, E, A); surBoucle(u + 1, fl, E, B); let a = Math.atan2(B[1] - A[1], B[0] - A[0]); const cache = ote && (i < 7 || i > 29); // les douze maillons qui passent sur le barbotin pendant cette scène
+      const u = i + th / ALPHA; surBoucle(u, fl, E, S, A); surBoucle(u + 1, fl, E, S, B); let a = Math.atan2(B[1] - A[1], B[0] - A[0]); const cache = ote && (i < 7 || i > 30); // les douze maillons qui passent sur le barbotin pendant cette scène
       for (let k = 0; k < 4; k++) lots[k].placer(i, 0, A[0] * K, A[1] * K, a, (k === 3 && cache) || (k === 2 && !i) ? RIEN : UN); if (!i) peinte.placer(0, 0, A[0] * K, A[1] * K, a, UN); if (!sens2) continue;
-      surBoucle(i + (sens2 * th) / ALPHA, fl, E, A); surBoucle(i + 1 + (sens2 * th) / ALPHA, fl, E, B); a = Math.atan2(B[1] - A[1], B[0] - A[0]); lot2.placer(i, -VOIE * K, A[0] * K, A[1] * K, a, i ? UN : RIEN); if (!i) peinte.placer(1, -VOIE * K, A[0] * K, A[1] * K, a, UN);
+      surBoucle(i + (sens2 * th) / ALPHA, fl, E, S, A); surBoucle(i + 1 + (sens2 * th) / ALPHA, fl, E, S, B); a = Math.atan2(B[1] - A[1], B[0] - A[0]); lot2.placer(i, -VOIE * K, A[0] * K, A[1] * K, a, i ? UN : RIEN); if (!i) peinte.placer(1, -VOIE * K, A[0] * K, A[1] * K, a, UN);
     }
     for (const q of lots) q.fini(); if (sens2) lot2.fini(); peinte.count = sens2 ? 2 : 1; peinte.fini(); return E;
   };
@@ -271,7 +275,7 @@ function entrainementDeChenille({ P, T }, { etages = 3, frein = true, place = fa
     const r = scene(t), ouvre = r.coupe && !ferme, deux = r.deux && !ouvre; montrer(ouvre); for (const q of piste) q.visible = !ouvre; autre.visible = lot2.visible = traverse.visible = sol.visible = deux;
     if (r.coupe) { const a = r.tours * TOURS; tournerTout(a, -a / R, ouvre); if (!ferme) return; }
     const th = r.maillons * ALPHA; if (!r.coupe) tournerTout(-th * R, th, false); const E = derouler(th, deux ? -1 : 0, r.fleche, r.ote && !ferme); bati.regler(E, th);
-    if (deux) { simple.rotation.x = -th; avant2.position.z = bati.avant.position.z; avant2.children[0].rotation.x = (-th * R1) / 157; sol.rotation.y = (r.maillons * PAS) / (VOIE / 2); }
+    if (deux) { simple.rotation.x = -th; folle2.rotation.x = (-th * R1) / 157; sol.rotation.y = (r.maillons * PAS) / (VOIE / 2); }
   });
 }
 const UN = new THREE.Vector3(1, 1, 1), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6);
@@ -283,37 +287,76 @@ function scene(t) {
   const u = t % 44;
   if (u < 14) { z.ote = true; z.maillons = 4 * navette(u, 0.8, 6.1, 7, 12.3); z.fleche = 24 + 20 * part(u, 12.6, 13.9); return z; }
   if (u < 28) { let k = 0; for (let i = 0; i < 4; i++) k += part(u, 15.2 + i * 1.3, 16 + i * 1.3) / 4; z.fleche = 44 - 30 * k + 30 * part(u, 24.6, 27); return z; }
-  z.deux = true; z.fleche = 44 - 20 * part(u, 28, 28.6); z.maillons = 4.5 * navette(u, 29, 35.6, 36.4, 43); return z;
+  z.deux = u > 28.6; z.fleche = 44 - 20 * part(u, 28, 28.6); z.maillons = 4.5 * navette(u, 29, 35.6, 36.4, 43); return z;
 }
-/** Longeron, galets, roue folle dans sa chape, tendeur à graisse et ressort. regler(entraxe en mm, angle du barbotin). */
+/** Gros ressort scié en long : il en reste la moitié du fond, avec la tranche du fil à chaque spire. De x0 à x1, axe X. */
+function ressortCoupe(r, fil, spires, x0, x1) {
+  const pas = (x1 - x0 - 2 * fil) / (spires - 0.5), g = groupe();
+  for (let i = 0; i < spires; i++) {
+    const P = Array.from({ length: 9 }, (_, j) => { const a = (j * Math.PI) / 8; return new THREE.Vector3(x0 + fil + (i + j / 16) * pas, r * Math.cos(a), r * Math.sin(a)); });
+    g.add(maille(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 10, fil, 8), M.ressort)); for (const q of [P[0], P[8]]) { const d = maille(new THREE.CircleGeometry(fil, 10).rotateY(Math.PI), M.coupe); d.position.copy(q); g.add(d); }
+  }
+  return g;
+}
+/** Châssis d'une chenille, coupé vers l'œil : longeron, galets, guides, roue folle dans sa chape, tendeur à graisse et ressort. Formes et places relevées sur P330 et P336 (DU311) ;
+ *  separe : la 5200, feuille F05 (patin au lieu du galet porteur, ressort enfilé sur le vérin). regler(entraxe en mm, angle du barbotin). */
 function chassisDeChenille(separe) {
-  const pave = (x0, x1, y0, y1, z0, z1, m = M.gris) => { const b = boite((x1 - x0) * K, (y1 - y0) * K, (z1 - z0) * K, m); b.position.set(((x0 + x1) / 2) * K, ((y0 + y1) / 2) * K, ((z0 + z1) / 2) * K); return b; }, c = M.coupe, zs = [215, 402, 590, 777, 965], yg = -(R1 - 0.28 * PAS - 38), yp = R1 + YF - 0.28 * PAS - 30;
-  const plaqueArriere = plaque(stade(138 * K, 76 * K, [0, 320 * K]), -92 * K, -78 * K, M.gris, [cercle(80 * K, 40)]);
-  const longeron = souder(groupe(...(separe ? [pave(-92, -78, -76, 76, 148, 396)] : [plaqueArriere]), pave(-80, -50, -60, 60, 215, 380), pave(-58, -50, -70, 70, 205, 930), pave(50, 58, -70, 70, 205, 520), pave(50, 58, -70, 70, 520, 522, c), pave(-58, 58, 60, 70, 205, 520), pave(-58, 2, 60, 70, 520, 930), pave(2, 4, 60, 70, 520, 930, c), pave(-58, 58, -70, -60, 205, 1000), pave(-52, 52, -60, 60, 520, 534),
-    ...zs.flatMap((z) => [-1, 1].map((s) => pave(s > 0 ? 50 : -62, s > 0 ? 62 : -50, yg - 16, -66, z - 24, z + 24))), ...[-1, 1].map((s) => pave(s > 0 ? 50 : -62, s > 0 ? 62 : -50, 66, yp + 16, 573, 613))));
-  const geoGalet = souder(tour([[-46, 14], [-46, 50], [-41, 50], [-39, 38], [39, 38], [41, 50], [46, 50], [46, 14]], M.fonte, { n: 20 }, 0.8), bague(-64 * K, 64 * K, 0, 13 * K, M.fonte, { n: 14 }), ...[0, 120, 240].map((a) => en(bague(44.5 * K, 47.5 * K, 0, 5 * K, M.fonte, { n: 6 }), 0, ...polaire(30 * K, a * RAD)))).children[0].geometry;
-  const galets = exemplaires(geoGalet, M.fonte, 6), petit = new THREE.Vector3(1, 30 / 38, 30 / 38);
-  // Roue folle lisse : bande de roulement, nervure entre les flasques, voile percé
-  const folle = souder(groupe(tour([[-42, 140], [-42, 157], [-15, 157], [-12, 175], [12, 175], [15, 157], [42, 157], [42, 140]], M.fonte, { n: 44 }, 1.5), plaque(cercle(142 * K, 44), -8 * K, 8 * K, M.fonte, Array.from({ length: 6 }, (_, i) => cercle(24 * K, 14, ...polaire(92 * K, (i * TAU) / 6)))), disque(-38, 38, 18, 46, M.fonte, { n: 28 }), disque(-72, 72, 0, 18, M.fonte, { n: 20 })));
-  const avant = groupe(folle, souder(groupe(...[-1, 1].map((s) => plaque(stade(36 * K, 34 * K, [0, -222 * K]), (s > 0 ? 60 : -70) * K, (s > 0 ? 70 : -60) * K, M.gris, [cercle(18 * K, 20)])), pave(-60, 60, -34, 34, -245, -215))));
-  // Tendeur : la graisse pousse la tige, la tige pousse la chape ; derrière, un gros ressort encaisse les chocs
-  const O = ouvert(-115, 25), axe = (...q) => { const g = groupe(...q); g.rotation.y = -Math.PI / 2; g.position.z = (E0 - 430) * K; return g; };
-  const verin = axe(souder(tour([[0, 0], [0, 44], [8, 44], [8, 36], [132, 36], [132, 21], [120, 21], [120, 28], [14, 28], [14, 0]], M.peinture, { ...O, n: 40 }, 1), embout([22 * K, 0, -35 * K], [0, 0, -1], 6, M.peinture)));
-  const tige = axe(souder(tour([[92, 0], [92, 27.6], [112, 27.6], [112, 20], [186, 20], [186, 0]], M.chrome, { n: 28 }, 1)));
-  const graisse = volume(0, 27.4 * K, M.huile, { ...O, brut: true }), gr = axe(graisse), fil = ressortVif(38 * K, 7.5 * K, 6, { m: M.ressort, seg: 12 }), ressort = axe(fil); fil.regler(-222 * K, 0);
-  return { longeron, galets, avant, verin, tige, graisse: gr, ressort, regler(E, th) {
-    const d = E - E0; avant.position.z = E * K; avant.position.y = YF * K; tige.position.z = (E0 - 430 + d) * K; graisse.regler(14 * K, (92 + d) * K); folle.rotation.x = (th * R1) / 157;
-    for (let i = 0; i < 5; i++) galets.placer(i, 0, yg * K, zs[i] * K, (th * R1) / 38); galets.placer(5, 0, yp * K, 593 * K, (th * R1) / 30, petit); galets.fini();
+  const c = M.coupe, S = appui(separe), zp = S * E0, zs = [241, 433.5, 626, 818.5, 1011], yr = 0.28 * PAS, yg = -(R1 - yr - 38), yh = R1 + 2 * S * YF - yr, yp = yh - 38; // zs : galets ; yh : dessous du brin du haut sur son appui
+  const coupe = separe ? 420 : 655, zc = separe ? 463 : E0 - 560, fente = 1065, bout = 1363; // le long de la chenille : début de la coupe, cloison du tendeur, fente de la roue folle, bout des deux bras
+  const pave = (x0, x1, y0, y1, z0, z1, m = M.gris) => { const b = boite((x1 - x0) * K, (y1 - y0) * K, (z1 - z0) * K, m); b.position.set(((x0 + x1) / 2) * K, ((y0 + y1) / 2) * K, ((z0 + z1) / 2) * K); return b; };
+  const profil = (l, z0, z1, m = M.gris) => { const q = plaque(l.map(([x, y]) => [y * K, -x * K]), z0 * K, z1 * K, m); q.rotation.y = -Math.PI / 2; return q; }; // contour [x, y] étiré le long de la chenille
+  const dalle = (l, y0, y1, m = M.gris) => { const q = plaque(l.map(([x, z]) => [-x * K, z * K]), y0 * K, y1 * K, m); q.rotation.z = Math.PI / 2; return q; }; // contour [x, z], couché
+  const deux = (f) => [-1, 1].flatMap(f), cote = (s, a, b, ...q) => (s > 0 ? pave(a, b, ...q) : pave(-b, -a, ...q)), boulon = (x, y, z, d, ax, a, m = M.sombre) => { const v = en(tour([[0, 0], [0, d * 0.85], [d * 0.55, d * 0.85], [d * 0.65, d * 0.7], [d * 0.65, 0]], m, { n: 6 }, 0), x * K, y * K, z * K); v.rotation[ax] = a; return v; };
+  // Caisson : dessus plat puis en pente vers le dehors, deux flancs, deux semelles ; la moitié de devant est coupée à partir de « coupe »
+  const loin = (x) => [[x, 95], [-119, 95], [-119, -101], [-111, -101], [-111, 87], [x, 87]], pres = (x) => [[x, 95.3 - x * 0.128], [96, 83], [111, 76], [119, 62], [119, -101], [111, -101], [111, 60], [105, 70], [94, 75], [x, 87.3 - x * 0.128]];
+  const jour = separe ? [] : [[zp - 67, zp + 67]], [j0, j1] = jour[0] || [coupe, coupe], rond = Array.from({ length: 9 }, (_, i) => { const a = ((i + 0.3) / 8.3) * (Math.PI / 2); return [-63 * Math.sin(a), 1135 - 63 * Math.cos(a)]; });
+  const caisson = [profil(loin(2), 231, separe ? fente : j0), ...(separe ? [] : [profil(loin(-59), j0, j1), profil(loin(2), j1, fente)]), profil(loin(-59), fente, bout), profil(pres(2), 231, j0), ...(separe ? [] : [profil(pres(59), j0, j1), profil(pres(2), j1, coupe)]), profil(pres(2), coupe, coupe + 1.5, c), pave(2, 3.5, 87, 95, coupe, fente, c),
+    dalle([[-119, 990], [-104, 975], [2, 975], ...rond, [-63, bout], [-104, bout], [-119, 1346]], 95, 104), pave(2, 3.5, 95, 104, 975, rond[0][1], c), pave(-111, -63, 51, 59, fente, bout), pave(-111, -63, -49, -41, fente, bout),
+    profil([[-122, 108], [4, 108], [98, 96], [116, 88], [124, 72], [124, -112], [70, -112], [70, -78], [58, -64], [-58, -64], [-70, -78], [-70, -112], [-122, -112]], 210, 231),
+    ...deux((s) => cote(s, 63, 124, -112, -101, 191, bout)), pave(111, 119, -101, -92, coupe, bout), pave(111, 119, -92, -90.5, coupe, bout, c), pave(-111, 2, separe ? -66 : -78, 87, zc - 14, zc), pave(2, 3.5, separe ? -66 : -78, 87, zc - 14, zc, c)];
+  // Support du moteur : flasque et berceau rond (DU311), simple plaque (5200) ; regard de la valve, sièges du galet porteur ou capot à patin
+  const arc = Array.from({ length: 29 }, (_, i) => polaire(150, (15 - (210 * i) / 28) * RAD)), bord2 = (r) => [[(97 * r) / 150, 212], ...arc.map(([y, z]) => [(y * r) / 150, (z * r) / 150]), [(-98 * r) / 150, 212]], mm2 = (l) => l.map(([y, z]) => [y * K, z * K]), patin = [[-17, -52], [-9, -40], [-2, -20], [0, -7], [0, 7], [-2, 20], [-9, 40], [-17, 52]].map(([y, z]) => [yh + y, zp + z]);
+  const support = separe ? [pave(-92, -78, -76, 76, 140, 212), profil([[2, yh - 17], [-60, yh - 17], [-70, yh - 27], [-70, 102], [-94, 102], [-94, 95], [-63, 95], [-63, yh - 30], [-57, yh - 24], [2, yh - 24]], zp - 70, zp + 70), pave(2, 3.5, yh - 24, yh - 17, zp - 70, zp + 70, c), plaque(mm2(patin), -42 * K, 2 * K, M.sombre), plaque(mm2(patin), 2 * K, 3.5 * K, c)]
+    : [plaque(mm2(bord2(150)), -92 * K, -78 * K, M.gris, [cercle(80 * K, 40)]), plaque(mm2([...bord2(150), ...bord2(141).reverse()]), -190 * K, -92 * K, M.gris), disque(119, 123, 0, 47, M.peinture, { n: 32 }), ...deux((s) => [boulon(123, 0, s * 41, 7, 'y', 0, M.peinture)]), ...deux((s) => cote(s, 64, 92, s > 0 ? 80 : 95, 103, zp - 38, zp + 38))];
+  if (!separe) for (const q of support.slice(2, 5)) { q.position.y -= 12 * K; q.position.z += 562 * K; }
+  const longeron = souder(groupe(...caisson, ...support));
+  // Galets, tous pareils : deux bandes de roulement, deux joues ; les pieds de l'axe se vissent sous les semelles, ou sur le dessus pour le galet porteur, qui a son propre nom
+  const geoGalet = souder(tour([[-58, 14], [-58, 27], [-46, 30], [-46, 50], [-41, 50], [-39, 38], [-13, 38], [-11, 33], [11, 33], [13, 38], [39, 38], [41, 50], [46, 50], [46, 30], [58, 27], [58, 14]], M.fonte, { n: 18 }, 0), en(boite(7 * K, 4 * K, 7 * K, M.fonte), 0, 34 * K)).children[0].geometry; // le petit bouchon de la bande du milieu, comme sur P336
+  const places = zs.map((z) => [yg, z, -1]), haut = separe ? [] : [[yp, zp, 1]], galets = exemplaires(geoGalet, M.fonte, places.length), rouleaux = (l) => l.map(([y, z]) => en(maille(geoGalet, M.fonte), 0, y * K, z * K));
+  const pied = (l) => souder(groupe(...l.flatMap(([y, z, h]) => deux((s) => [en(bague((s > 0 ? 59 : -90) * K, (s > 0 ? 90 : -59) * K, 0, 18 * K, M.fonte, { n: 12 }), 0, y * K, z * K), cote(s, 62, 92, h > 0 ? 103 : -123, h > 0 ? 113 : -112, z - 36, z + 36, M.fonte), ...[-27, 27].map((k) => boulon(s * 78, h > 0 ? 113 : -123, z + k, 9, 'z', (h * Math.PI) / 2, M.fonte))])))), pieds = pied(places), porteur = groupe(...rouleaux(haut), ...(separe ? [] : [pied(haut)]));
+  const guides = souder(groupe(...deux((s) => [plaque(mm2([[-112, 1066], [-158, 1068], [-203, 1032], [-216, 1046], [-196, 1290], [-165, 1340], [-112, bout]]), (s > 0 ? 47 : -54) * K, (s > 0 ? 54 : -47) * K, M.gris), cote(s, 54, 96, -122, -112, 1070, bout)])));
+  // Roue folle : bande, nervure entre les flasques, voile ; axe dans deux paliers qui glissent dans les bras du longeron ; chape
+  const folle = souder(groupe(tour([[-42, 140], [-42, 157], [-15, 157], [-12, 175], [12, 175], [15, 157], [42, 157], [42, 140]], M.fonte, { n: 44 }, 1.5), plaque(cercle(142 * K, 44), -8 * K, 8 * K, M.fonte, separe ? [0, 90, 180, 270].map((a) => cercle(22 * K, 14, ...polaire(92 * K, a * RAD))) : []), tour([[-46, 0], [-46, 40], [-10, 62], [10, 62], [46, 40], [46, 0]], M.fonte, { n: 28 }, 1.5)));
+  const palier = [[44, -70], [44, 58], [22, 76], [8, 56], [-8, 56], [-22, 76], [-44, 58], [-44, -70]], axe = (...q) => { const g = groupe(...q); g.rotation.y = -Math.PI / 2; return g; }; // axe : pièces de révolution couchées le long de la chenille
+  const chape = separe ? [dalle([[0, -226], [15, -234], [84, -160], [84, -70], [95, -70], [95, -56], [70, -56], [70, -150], [0, -204], [-70, -150], [-70, -56], [-95, -56], [-95, -70], [-84, -70], [-84, -160], [-15, -234]], -17, 17, M.acier), axe(tour([[-589, 0], [-589, 16], [-222, 16], [-222, 0]], M.acier, { n: 24 }, 1.5))]
+    : [profil([[104, 16], [104, -16], [84, -26], [46, -50], [-46, -50], [-84, -26], [-104, -16], [-104, 16], [-84, 26], [-46, 50], [46, 50], [84, 26]], -269, -253, M.acier), axe(tour([[-253, 0], [-253, 30], [-214, 30], [-214, 0]], M.acier, { n: 24 }, 1.5)), ...deux((s) => [cote(s, 84, 95, -24, 24, -253, -50, M.acier), boulon(s * 90, 0, -269, 11, 'y', Math.PI / 2, M.sombre), boulon(s * 95, 12, -62, 9, 'y', s > 0 ? 0 : Math.PI), boulon(s * 95, -12, -62, 9, 'y', s > 0 ? 0 : Math.PI)])];
+  const avant = groupe(folle, souder(groupe(...deux((s) => [plaque(mm2(palier), (s > 0 ? 50 : -84) * K, (s > 0 ? 84 : -50) * K, M.acier)]), ...chape)));
+  // Tendeur : la graisse sort la tige, qui pousse la chape ; le gros ressort, précontraint, ne cède que sous un choc
+  const O = ouvert(-115, 25), zv = separe ? E0 - 439 : zc, tend = (...q) => { const g = axe(...q); g.position.z = zv * K; return g; }, fil = separe ? ressortCoupe(43 * K, 10.5 * K, 9, -259 * K, -25 * K) : ressortVif(42 * K, 11.5 * K, 5, { m: M.ressort, seg: 16 });
+  const valve = groupe(tour([[0, 0], [0, 12], [22, 12], [22, 0]], M.zingue, { n: 6 }, 1), tour([[22, 0], [22, 7], [38, 7], [38, 4], [42, 4], [45, 5.5], [49, 3], [49, 0]], M.zingue, { n: 14 }, 0));
+  let verin, tige, canal; const graisse = separe ? disque(-204.8, -8.2, 0, 19.6, M.huile, { ...O, coupe: M.huile, n: 28 }) : volume(0, 27.4 * K, M.huile, { ...O, brut: true });
+  if (separe) { // F05 : bride, ressort enfilé sur le vérin, entretoise, écrou ; la queue de la chape sert de plongeur dans la graisse
+    valve.rotation.set(33 * RAD, 0, Math.PI / 2); valve.scale.setScalar(0.6); valve.position.set(-12 * K, ...polaire(65 * K, 33 * RAD)); canal = boite(6 * K, 47 * K, 5 * K, M.huile); canal.position.set(-12 * K, ...polaire(43 * K, 25 * RAD)); canal.rotation.x = 25 * RAD;
+    verin = tend(souder(groupe(tour([[-247, 0], [-247, 20], [-188, 20], [-188, 30], [-25, 30], [-25, 67], [0, 67], [0, 16.3], [-8, 16.3], [-8, 20], [-205, 20], [-205, 0]], M.peinture, { ...O, n: 40 }, 1), tour([[-364, 0], [-364, 12], [-247, 12], [-247, 0]], M.acier, { n: 20 }, 1.5), tour([[-335, 20.5], [-335, 61], [-259, 61], [-259, 20.5]], M.acier, { ...O, n: 40 }, 2), tour([[-358, 0], [-358, 24], [-349, 24], [-349, 0]], M.zingue, { n: 6 }, 1), valve, fil))); tige = groupe();
+  } else { // P336 : vérin bridé à la cloison, la valve derrière ; la tige pousse le ressort, le ressort pousse la chape
+    fil.regler(151 * K, 291 * K); valve.rotation.z = Math.PI; valve.position.x = -14 * K; canal = barre(-14 * K, 15 * K, 4.5 * K, M.huile);
+    verin = tend(souder(groupe(tour([[0, 0], [0, 47], [9, 47], [9, 36], [132, 36], [132, 21], [120, 21], [120, 28], [14, 28], [14, 0]], M.peinture, { ...O, n: 40 }, 1), valve, boulon(-14, 0, 39, 10, 'y', Math.PI, M.zingue))));
+    tige = tend(souder(groupe(tour([[92, 0], [92, 27.6], [112, 27.6], [112, 20], [142, 20], [142, 0]], M.acier, { n: 28 }, 1), tour([[142, 0], [142, 52], [151, 52], [151, 24], [291, 24], [291, 0]], M.acier, { n: 32 }, 1.5))), fil);
+  }
+  const gr = separe ? tend(souder(graisse, canal)) : tend(graisse, canal);
+  return { longeron, galets, pieds, porteur, guides, tous: () => rouleaux([...places, ...haut]), avant, verin, tige, graisse: gr, regler(E, th) {
+    const d = E - E0; avant.position.z = E * K; avant.position.y = YF * K; if (!separe) { tige.position.z = (zv + d) * K; graisse.regler(14 * K, (92 + d) * K); } folle.rotation.x = (th * R1) / 157;
+    for (let i = 0; i < places.length; i++) galets.placer(i, 0, places[i][0] * K, places[i][1] * K, (th * R1) / 38); galets.fini(); if (!separe) porteur.children[0].rotation.x = (th * R1) / 38;
   } };
 }
 /** Un bout de terrain rond sous les deux chenilles : vu de la machine, c'est lui qui tourne. */
 function terrain() {
-  const g = groupe(), y = -(R1 + 0.64 * PAS) * K, n = 150, c = exemplaires(new THREE.IcosahedronGeometry(1, 0), M.roche, n), e = new THREE.Vector3(); let h = 7; const hasard = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
+  const g = groupe(), y = -(R1 + 0.64 * PAS) * K, n = 90, c = exemplaires(new THREE.IcosahedronGeometry(1, 0), M.roche, n), e = new THREE.Vector3(); let h = 7; const hasard = () => { h = (h * 16807) % 2147483647; return h / 2147483647; };
   for (let i = 0; i < n; i++) { const r = Math.sqrt(hasard()) * 1180 * K, a = hasard() * TAU, q = (9 + 20 * hasard()) * K; e.set(q, q * 0.5, q); c.placer(i, r * Math.cos(a), y - 2 * K, r * Math.sin(a), 0, e); } c.fini();
   const d = maille(new THREE.CylinderGeometry(1210 * K, 1230 * K, 24 * K, 56).translate(0, y - 12 * K, 0), M.roche); g.add(d, c); g.position.set((-VOIE / 2) * K, 0, (E0 / 2) * K); return g;
 }
 
 export function reducteur(outils, o = {}) { return (o.sortie || 'barbotin') === 'barbotin' ? entrainementDeChenille(outils, o) : reducteurDeRoue(outils, o); }
 reducteur.ecorche = true;
-reducteur.hors = /^(Roue|Longeron|Galets|Tendeur|Seconde|Traverses|Sol|Maillons|Axes et bagues|Tuile)/;
+reducteur.hors = /^(Roue|Longeron|Galet|Guides|Tendeur|Seconde|Traverses|Sol|Maillons|Axes et bagues|Tuile)/;
 reducteur.vue = (o) => ((o?.sortie || 'barbotin') === 'barbotin' ? [0.82, 0.38, 0.5] : [0.74, 0.42, 0.62]);
