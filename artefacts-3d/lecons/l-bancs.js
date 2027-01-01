@@ -17,7 +17,7 @@ export default [
     sur: [['stm-1500', 'Banc SD25 : rotation, vis-dévis, avance rapide', 'c', 'P079', "Le schéma du manuel (page 4.14) écrit « open center » à côté du banc. Le tracé exact des passages coulés est schématique.", '22']],
     securite: "Arrête le moteur avant d'ouvrir un raccord, puis pousse chaque levier des deux côtés pour vider les orifices A et B. Soutiens d'abord la charge.", sources: [S.sd25, S.cchst],
     q: ["Sur un banc à centre ouvert, où va l'huile quand tous les leviers sont au centre ?", ["Elle traverse le banc et retourne au réservoir", "Elle reste bloquée à l'entrée", "Elle pousse un peu dans tous les vérins"], 0, "Chaque tiroir centré laisse le passage central ouvert. Il suffit d'un levier poussé pour le boucher et faire monter la pression."] },
-  { id: 'banc-ferme', nom: 'Banc de commande à centre fermé', f: banc, o: { sorte: 'ferme', tranches: [{ quoi: 'moteur', libre: true }, { quoi: 'verin', libre: true }, { quoi: 'verin' }] }, dehors: true,
+  { id: 'banc-ferme', nom: 'Banc de commande à centre fermé', f: banc, o: { sorte: 'ferme', tranches: [{ quoi: 'verin', cran: true }, { quoi: 'verin', libre: true, cran: true }, { quoi: 'moteur', libre: true }] }, dehors: true,
     trajet: ["Elle entre et emplit le passage central jusqu'au bouchon, et la galerie P.", "Leviers au centre, elle attend sous pression.", "Un levier poussé la laisse passer du pont à A ou à B.", "Elle fait avancer le vérin ou tourner le moteur.", "Elle revient par l'autre orifice, puis par une galerie T, jusqu'au réservoir."],
     role: "Le même genre de banc, avec un bouchon au bout. Au repos l'huile attend, sous pression, prête à servir.",
     etapes: [
