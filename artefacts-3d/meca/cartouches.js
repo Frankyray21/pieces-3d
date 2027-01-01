@@ -2,8 +2,8 @@
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
 import { ressort, volume, M, RAD, TAU, arrondir, bague, barre, boite, borne, cercle, courbe, debout, en, estFerme, exemplaires, flux, groupe, horsTaille, maille, ouvert, part, phase, plaque, polaire, revol, souder, teinter, tuyau, verin } from './outils.js';
-import { ecrou, ressortVif, semis, soudure, torique, vis } from './quincaillerie.js';
-import { coule, manometre, revolHex } from './commun.js';
+import { ecrou, manometre, ressortVif, semis, soudure, torique, vis } from './quincaillerie.js';
+import { coule, manometre as ancienManometre, revolHex } from './commun.js';
 import { bloc, cuire, devantPlan, foret, pave, soustraire, unir } from './solide.js';
 
 /* ---------- Coupe commune : tout s'ouvre dans le plan z = 0, comme sur une planche du manuel ---------- */
@@ -187,8 +187,9 @@ const corpsUMV = () => (estFerme() ? groupe(plein(), ...FIXE.map(([x, y]) => for
     ...biais(P1, 0), ...biais(P2, ZP), deux((s) => pave(0.272, 0.415, s < 0 ? -0.5 : 0.237, s < 0 ? -0.237 : 0.5, ZV, 0.1, M.coupe)), un(fente(0.075, 0.047), fente(0.009, -0.08)), un(...FIXE.map(([x, y]) => foret('z', -0.5, 0.5, 0.0255, x, y, M.usine, 18))), devantPlan(0));
 }));
 /** Lettres frappées : traits fins dans le plan XY, hauteur h. */
-const LETTRES = { C: [[3.4, 5.4], [2.4, 6], [1, 6], [0, 5], [0, 1], [1, 0], [2.4, 0], [3.4, 0.6]], A: [[0, 0], [1.9, 6], [3.8, 0], [3.1, 2], [0.7, 2]], V: [[0, 6], [1.9, 0], [3.8, 6]], B: [[0, 3.1], [2.7, 3.1], [3.5, 4.6], [2.7, 6], [0, 6], [0, 0], [2.8, 0], [3.7, 1.5], [2.7, 3.1]], 1: [[0.6, 4.8], [1.8, 6], [1.8, 0]], 2: [[0, 5], [1, 6], [2.5, 6], [3.3, 5], [3.2, 3.8], [0, 0], [3.5, 0]], 3: [[0.2, 6], [3.3, 6], [1.6, 3.6], [3.2, 2.6], [3.2, 1], [2.2, 0], [0.2, 0.2]] };
-const graver = (mot, h = 0.044) => groupe(...[...mot].flatMap((c, i) => LETTRES[c].slice(1).map((b, j) => { const a = LETTRES[c][j], k = h / 6, l = Math.hypot(b[0] - a[0], b[1] - a[1]) * k, o = boite(l + 0.006, 0.006, 0.0024, M.joint); o.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); return en(o, ((a[0] + b[0]) / 2 + i * 5) * k, ((a[1] + b[1]) / 2) * k); })));
+const LETTRES = { C: [[3.4, 5.4], [2.4, 6], [1, 6], [0, 5], [0, 1], [1, 0], [2.4, 0], [3.4, 0.6]], A: [[0, 0], [1.9, 6], [3.8, 0], [3.1, 2], [0.7, 2]], V: [[0, 6], [1.9, 0], [3.8, 6]], B: [[0, 3.1], [2.7, 3.1], [3.5, 4.6], [2.7, 6], [0, 6], [0, 0], [2.8, 0], [3.7, 1.5], [2.7, 3.1]], 1: [[0.6, 4.8], [1.8, 6], [1.8, 0]], 2: [[0, 5], [1, 6], [2.5, 6], [3.3, 5], [3.2, 3.8], [0, 0], [3.5, 0]], 3: [[0.2, 6], [3.3, 6], [1.6, 3.6], [3.2, 2.6], [3.2, 1], [2.2, 0], [0.2, 0.2]],
+  0: [[1, 0], [0, 1], [0, 5], [1, 6], [2.5, 6], [3.5, 5], [3.5, 1], [2.5, 0], [1, 0]], O: [[1, 0], [0, 1], [0, 5], [1, 6], [2.5, 6], [3.5, 5], [3.5, 1], [2.5, 0], [1, 0]], P: [[0, 0], [0, 6], [2.7, 6], [3.5, 4.6], [2.7, 3], [0, 3]], S: [[3.4, 5.2], [2.5, 6], [1, 6], [0.1, 4.9], [0.6, 3.6], [3, 2.5], [3.5, 1.2], [2.6, 0], [0.9, 0], [0, 0.8]], I: [[1.5, 0], [1.5, 6]], Z: [[0, 6], [3.5, 6], [0, 0], [3.5, 0]], T: [[0, 6], [3.6, 6], [1.8, 6], [1.8, 0]], E: [[3.4, 6], [0, 6], [0, 3.1], [2.6, 3.1], [0, 3.1], [0, 0], [3.4, 0]], U: [[0, 6], [0, 1], [1, 0], [2.5, 0], [3.5, 1], [3.5, 6]], R: [[0, 0], [0, 6], [2.7, 6], [3.5, 4.6], [2.7, 3.1], [0, 3.1], [2, 3.1], [3.6, 0]], N: [[0, 0], [0, 6], [3.5, 0], [3.5, 6]], ' ': [[0, 0]] };
+const graver = (mot, h = 0.044, e = 0.006) => groupe(...[...mot].flatMap((c, i) => LETTRES[c].slice(1).map((b, j) => { const a = LETTRES[c][j], k = h / 6, l = Math.hypot(b[0] - a[0], b[1] - a[1]) * k, o = boite(l + e, e, 0.0024, M.joint); o.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0]); return en(o, ((a[0] + b[0]) / 2 + i * 5) * k, ((a[1] + b[1]) / 2) * k); })));
 /** Bouchon à six pans creux qui se visse à ras, axe X, dehors vers +X. */
 const bouchonRas = (r, l, m = M.sombre) => groupe(revol([[-l, 0], [-l, r * 0.9], ...dents(-l + 0.003, -0.006, r * 0.91, r * 0.985, r * 0.2), [-0.003, r * 0.91], [-r * 0.9, r * 0.9], [-r * 0.9, 0]], m, { n: 20 }), plaque(cercle(r * 0.91, 24), -r * 0.92, -0.002, m, [cercle(r * 0.52, 6)]));
 /** Mèche hélicoïdale à deux goujures, pointe en x = 0, queue vers -X. */
@@ -270,6 +271,179 @@ blocFore.vue = () => (estFerme() ? [0.6, 0.66, 0.8] : [0.05, 1, 0.62]);
 blocFore.ecorche = true;
 blocFore.hors = /^(Vérin tenu|Boyaux du|Mèche)/; // sur la foreuse, le vrai vérin et ses vrais boyaux les remplacent
 
+/* ---------- Accumulateur ---------- */
+// Grande bouteille rouge AM3051003 de la STM-1500 : son dehors est relevé sur la feuille P079 et ce qui pend dessous sur son détail B. Son dedans est le montage ordinaire d'un accumulateur à vessie (notices Accumulators Inc. et HYDAC).
+// Petit accumulateur noir AM-45-250 : coupe de la feuille P083 (AccuMight 45 po³), à la même échelle que le grand.
+const MM = 0.0028, mm_ = (pts) => pts.map(([h, r]) => [h * MM, r * MM]), DRESSE = (x, y, ...o) => { const g = groupe(...o); g.rotation.z = Math.PI / 2; g.position.set(x, y, 0); return g; }; // l'axe X des outils devient vertical, vers le haut
+/** Arc d'ellipse [[h, r], ...] : centre c, demi-hauteur a, rayon b, angles en degrés comptés depuis l'axe (0) jusqu'à l'équateur (90) ; sens : 1, calotte du haut. */
+const calotte = (c, a, b, d0, d1, sens, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const t = (d0 + ((d1 - d0) * i) / n) * RAD; return [c + sens * a * Math.cos(t), b * Math.sin(t)]; });
+/** Ligne [[h, r], ...] ramenée à n points, plus serrés au début (serre > 1) ; vifs : rang des coins à garder exacts. */
+function egaler(pts, n, serre = 1, vifs = []) {
+  const D = [0]; for (let i = 1; i < pts.length; i++) D.push(D[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  let j = 0; const out = Array.from({ length: n }, (_, k) => { const d = D.at(-1) * (k / (n - 1)) ** serre; while (j < pts.length - 2 && D[j + 1] < d) j++; const q = borne((d - D[j]) / (D[j + 1] - D[j] || 1)); return [pts[j][0] + (pts[j + 1][0] - pts[j][0]) * q, pts[j][1] + (pts[j + 1][1] - pts[j][1]) * q]; });
+  for (const v of vifs) { const k = Math.round((D[v] / D.at(-1)) ** (1 / serre) * (n - 1)); if (k > 0 && k < n - 1) out[k] = [...pts[v]]; }
+  return out;
+}
+/** La même, adoucie en courbe. */
+const lisser = (pts, n) => egaler(new THREE.CatmullRomCurve3(pts.map(([h, r]) => new THREE.Vector3(h, r, 0)), false, 'centripetal').getPoints(pts.length * 8).map((v) => [v.x, Math.max(0, v.y)]), n);
+
+/** Caoutchouc entre l'huile et l'azote, scié dans le plan z = 0 (axe X vertical). cles : sa face côté huile, du plus gonflé au plus écrasé, [[h, r], ...] de l'axe jusqu'au bord tenu ; e : épaisseur ;
+ *  paroi : ce qui est en face côté huile, dans le même sens ; voute : ce qui est en face côté gaz (l'axe, si rien n'est donné) ; plis : creux des trois plis, de 0 à 1 le long du profil.
+ *  regler(part du volume de gaz qui reste) : le profil dessiné a exactement ce volume. Rend { peau, gaz, huile, grains, molecules, axe }. */
+function membrane({ cles, e, paroi, voute = null, plis = null, creux = 0, vifs = [], gomme = null, passage = null, nh = 40, ng = 70, rh = 0.0072, rg = 0.0062 }) {
+  const N = 44, K = 16, Q = N * (K + 1), cle = cles.map((c) => egaler(c, N, 1.3)), mur = egaler(paroi, N, 1.3, vifs), toit = voute && egaler(voute, N, 1.3), C = Array.from({ length: K + 1 }, (_, k) => { const a = Math.PI + (Math.PI * k) / K; return [Math.cos(a), Math.sin(a), -Math.sin(3 * a), -3 * Math.cos(3 * a)]; });
+  const F = Array.from({ length: N }, () => [0, 0]), G = F.map(() => [0, 0]), U = F.map(() => [0, 0]), A = new Float32Array(N), cum = new Float32Array(N);
+  const profil = (s) => { // F : face côté huile ; G : face côté gaz ; U : en face
+    const u = borne(s) * (cle.length - 1), i0 = Math.min(cle.length - 2, Math.floor(u)), q = u - i0;
+    for (let i = 0; i < N; i++) { F[i][0] = cle[i0][i][0] * (1 - q) + cle[i0 + 1][i][0] * q; F[i][1] = cle[i0][i][1] * (1 - q) + cle[i0 + 1][i][1] * q; A[i] = plis ? creux * borne(s) * plis(i / (N - 1)) : 0; }
+    for (let i = 0; i < N; i++) { const a = F[Math.max(0, i - 1)], b = F[Math.min(N - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; G[i][0] = F[i][0] + (e * (b[1] - a[1])) / d; G[i][1] = Math.max(0, F[i][1] - (e * (b[0] - a[0])) / d); if (toit) { U[i][0] = toit[i][0]; U[i][1] = toit[i][1]; } }
+    if (!toit) { // en face, pour une poire : le niveau du milieu du fond, puis l'axe jusqu'en haut
+      const h0 = G[0][0]; let j = N - 1; while (j > 0 && G[j][0] > h0 + 1e-6) j--; const m = 5, rj = G[j][1]; for (let i = 0; i < N; i++) { U[i][0] = i <= j + m ? h0 : h0 + ((G[N - 1][0] - h0) * (i - j - m)) / (N - 1 - j - m); U[i][1] = i <= j ? G[i][1] : i < j + m ? rj * (1 - (i - j) / m) : 0; }
+    }
+  };
+  const tronc = (a, b) => (b[0] - a[0]) * (a[1] * a[1] + a[1] * b[1] + b[1] * b[1]); // volume d'un tronc de cône, à pi / 3 près
+  const gaz = () => { let v = 0; for (let i = 0; i < N - 1; i++) { const l = 1 + ((A[i] + A[i + 1]) ** 2) / 8; v += tronc(G[i], G[i + 1]) * l - tronc(U[i], U[i + 1]); } return Math.abs(v); };
+  const table = Array.from({ length: 49 }, (_, j) => { profil(j / 48); return gaz(); }), V0 = table[0];
+  // Le caoutchouc : ses deux faces et sa tranche ; puis les deux fluides, vus dans le plan de coupe
+  const nv = Q * 2 + N * 4, I = []; let P = new Float32Array(nv * 3), R = new Float32Array(nv * 3);
+  for (let i = 0; i < N - 1; i++) { for (let k = 0; k < K; k++) { const q = i * (K + 1) + k, w = q + K + 1; I.push(q, w, q + 1, q + 1, w, w + 1, Q + q, Q + q + 1, Q + w, Q + q + 1, Q + w + 1, Q + w); } for (const c of [0, 1]) { const q = Q * 2 + c * N * 2 + i * 2; c ? I.push(q, q + 2, q + 1, q + 1, q + 2, q + 3) : I.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+  for (let j = Q * 2; j < nv; j++) R[j * 3 + 2] = 1;
+  const ajouter = (p, r, idx, o) => { if (!o) return [p, r, idx]; const g = souder(groupe(o)).children[0].geometry, d = p.length / 3, p2 = new Float32Array(p.length + g.attributes.position.array.length), r2 = new Float32Array(p2.length); p2.set(p); p2.set(g.attributes.position.array, p.length); r2.set(r); r2.set(g.attributes.normal.array, r.length); return [p2, r2, [...idx, ...Array.from(g.index.array, (i) => i + d)]]; }; // ce qui ne bouge pas, dans la même maille
+  const geo = (p, r, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(r, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((p.length / 3) * 2), 2)); g.setIndex(idx); return g; };
+  const vive = (o) => { o.frustumCulled = false; o.userData.vif = true; return o; }, [p1, r1_, i1] = ajouter(P, R, I, gomme), peau = vive(maille(geo(p1, r1_, i1), M.caoutchouc)); P = p1; R = r1_;
+  const nappe = (m) => { const p = new Float32Array(N * 12), r = new Float32Array(N * 12), idx = []; for (let j = 0; j < N * 4; j++) { r[j * 3 + 2] = 1; p[j * 3 + 2] = FIN; } for (let i = 0; i < N - 1; i++) for (const c of [0, 2]) { const q = i * 4 + c; idx.push(q, q + 1, q + 4, q + 1, q + 5, q + 4, q, q + 4, q + 1, q + 1, q + 4, q + 5); } const o = vive(maille(geo(p, r, idx), m)); o.castShadow = false; o.userData.p = p; return o; }; // deux sens : on la voit aussi de dos
+  const tendre = (o, a, b) => { const p = o.userData.p; for (let i = 0; i < N; i++) { const q = i * 12; p[q] = p[q + 6] = a[i][0]; p[q + 1] = a[i][1]; p[q + 7] = -a[i][1]; p[q + 3] = p[q + 9] = b[i][0]; p[q + 4] = b[i][1]; p[q + 10] = -b[i][1]; } o.geometry.attributes.position.needsUpdate = true; };
+  const huile = nappe(M.pression); huile.userData.dense = true;
+  // L'azote se voit en creux : le dedans du sac (et de la calotte), éclairé en vert ; on lit ses plis et sa profondeur
+  const na = Q + (toit ? Q : 0), ia = []; let pa = new Float32Array(na * 3), ra = new Float32Array(na * 3); for (let d = 0; d < na; d += Q) for (let i = 0; i < N - 1; i++) for (let k = 0; k < K; k++) { const q = d + i * (K + 1) + k, w = q + K + 1; d ? ia.push(q, q + 1, w, q + 1, w + 1, w) : ia.push(q, w, q + 1, q + 1, w, w + 1); }
+  if (toit) for (let i = 0; i < N; i++) { const a = toit[Math.max(0, i - 1)], b = toit[Math.min(N - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nh_ = -(b[1] - a[1]) / d, nr = (b[0] - a[0]) / d, r = Math.max(0, toit[i][1] + nr * 0.0012); for (let k = 0; k <= K; k++) { const q = (Q + i * (K + 1) + k) * 3, [c, s_] = C[k]; pa.set([toit[i][0] + nh_ * 0.0012, r * c, r * s_], q); ra.set([nh_, nr * c, nr * s_], q); } }
+  const [p3, r3, i3] = ajouter(pa, ra, ia, passage); pa = p3; ra = r3; const azote = vive(maille(geo(pa, ra, i3), M.azote)); azote.castShadow = false; azote.userData.dense = true;
+  const perle = (geo_, m, n) => { const o = exemplaires(geo_, m, n); o.castShadow = false; o.userData.flux = true; return o; }, grains = perle(GRAIN, M.pression, nh), molecules = perle(new THREE.SphereGeometry(1, 7, 5), M.azote, ng), h = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }, ech = new THREE.Vector3();
+  profil(0.3); // tirage à densité égale dans tout le volume du gaz
+  const lieu_ = (L, x, k) => { const i = Math.min(N - 2, Math.floor(x)), q = x - i; return L[i][k] * (1 - q) + L[i + 1][k] * q; }, place_ = (u, v) => { const x = u * (N - 1), e_ = 0.25, a = Math.max(0, x - e_), b = Math.min(N - 1, x + e_), P2 = (y, k) => lieu_(U, y, k) + (lieu_(G, y, k) - lieu_(U, y, k)) * v, dv = [0, 1].map((k) => lieu_(G, x, k) - lieu_(U, x, k)), du = [0, 1].map((k) => (P2(b, k) - P2(a, k)) / (b - a)); return Math.abs(du[0] * dv[1] - du[1] * dv[0]) * P2(x, 1); };
+  let jmax = 0; for (let a = 0; a < 400; a++) jmax = Math.max(jmax, place_(h(a, 11), h(a, 12)));
+  const tirer = (i) => { for (let k = 0; k < 60; k++) { const u = h(i, 20 + k * 3), v = 0.94 * h(i, 21 + k * 3); if (place_(u, v) > jmax * 0.8 * h(i, 22 + k * 3)) return [u, v]; } return [0.5, 0.5]; };
+  const D = Array.from({ length: ng }, (_, i) => { const [u, v] = tirer(i); return { u, v, a: Math.PI * (1.04 + 0.92 * h(i, 2)), f: h(i, 3) * TAU }; }), O = Array.from({ length: nh }, (_, i) => ({ w: ((i + 0.5) / nh) * 0.985, v: 0.1 + 0.8 * h(i, 5), c: i % 2 ? 1 : -1 }));
+  let avant = -1; const lu = { peau, azote, huile, grains, molecules, axe: 0, tout: groupe(peau, azote, molecules) };
+  lu.regler = (v, t = 0) => {
+    if (Math.abs(v - avant) > 1e-5) {
+      let j = 0; while (j < 47 && table[j + 1] > v * V0) j++; const s = (j + borne((table[j] - v * V0) / (table[j] - table[j + 1] || 1))) / 48; profil(s);
+      for (let i = 0; i < N; i++) { const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1); for (const [L, d, sg] of [[G, 0, 1], [F, Q, -1]]) { const r = L[i][1], h1 = L[b][0] - L[a][0], r1 = L[b][1] - L[a][1], a1 = A[b] - A[a]; for (let k = 0; k <= K; k++) { const [c, s_, w, dw] = C[k], ro = r * (1 + A[i] * w), q = (d + i * (K + 1) + k) * 3, rs = r1 * (1 + A[i] * w) + r * a1 * w, rt = r * A[i] * dw; P[q] = L[i][0]; P[q + 1] = ro * c; P[q + 2] = ro * s_;
+        const y1 = rs * c, z1 = rs * s_, y2 = rt * c - ro * s_, z2 = rt * s_ + ro * c; let nx = y1 * z2 - z1 * y2, ny = -h1 * z2, nz = h1 * y2; const l = (Math.hypot(nx, ny, nz) || 1) * sg; if (r < 1e-6) { R[q] = sg; R[q + 1] = R[q + 2] = 0; } else { R[q] = nx / l; R[q + 1] = ny / l; R[q + 2] = nz / l; } } }
+        for (const c of [0, 1]) { const q = (Q * 2 + c * N * 2 + i * 2) * 3, sg = c ? -1 : 1; P[q] = F[i][0]; P[q + 1] = sg * F[i][1]; P[q + 3] = G[i][0]; P[q + 4] = sg * G[i][1]; } }
+      peau.geometry.attributes.position.needsUpdate = peau.geometry.attributes.normal.needsUpdate = true; pa.set(P.subarray(0, Q * 3)); ra.set(R.subarray(0, Q * 3)); azote.geometry.attributes.position.needsUpdate = azote.geometry.attributes.normal.needsUpdate = true; tendre(huile, F, mur); lu.axe = F[0][0];
+      cum[0] = 0; for (let i = 1; i < N; i++) cum[i] = cum[i - 1] + Math.abs(tronc(mur[i - 1], mur[i]) - tronc(F[i - 1], F[i]) - tronc(F[i], mur[i]) + tronc(F[i - 1], mur[i - 1])); avant = v;
+      // Les grains d'huile gardent leur rang : le premier entré est le plus haut
+      const dans = cum[N - 1], plein = V0 * 0.72; O.forEach((g, n) => { const b = dans - cum[0] - g.w * plein; let i = 1; while (i < N - 1 && cum[i] < b) i++; const q = borne((b - cum[i - 1]) / (cum[i] - cum[i - 1] || 1)), X = (L, k) => L[i - 1][k] * (1 - q) + L[i][k] * q, [f0, f1, m0, m1] = [X(F, 0), X(F, 1), X(mur, 0), X(mur, 1)], gap = Math.hypot(m0 - f0, m1 - f1), z = b < 0 ? 0 : Math.min(1, (gap * Math.min(g.v, 1 - g.v)) / (rh * 1.15)); ech.set(rh * 1.25 * z + 1e-6, rh * z + 1e-6, rh * z + 1e-6); grains.placer(n, f0 + (m0 - f0) * g.v, g.c * (f1 + (m1 - f1) * g.v), FIN, 0, ech); }); grains.fini();
+    }
+    D.forEach((g, n) => { const x = g.u * (N - 1), i = Math.min(N - 2, Math.floor(x)), q = x - i, X = (L, k) => L[i][k] * (1 - q) + L[i + 1][k] * q, a = g.a + 0.05 * Math.sin(t * 1.9 + g.f), v_ = g.v * (1 + 0.03 * Math.sin(t * 2.3 + g.f * 3)), hh = X(U, 0) + (X(G, 0) - X(U, 0)) * v_ + 0.005 * Math.sin(t * 2.7 + g.f * 2), r = (X(U, 1) + (X(G, 1) - X(U, 1)) * v_) * (1 - (A[i] * (1 - q) + A[i + 1] * q) * Math.sin(3 * a)); ech.setScalar(rg); molecules.placer(n, hh, r * Math.cos(a), r * Math.sin(a), 0, ech); }); molecules.fini();
+  };
+  lu.regler(1); return lu;
+}
+/** Grains d'huile le long de plusieurs lignes [[x, y], ...] à la fois, en un seul appel. avancer(chemins parcourus, un par ligne ou un pour toutes ; part visible de la ligne) ; un grain naît et s'efface aux deux bouts. */
+function semer(lignes, r, pas, m) {
+  const L = lignes.map((l) => { const c = courbe(l.map(([x, y, z = 0]) => [x, y, z])), long = c.getLength(), S = Math.max(8, Math.round(long / 0.012)), P = Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S)); return { long, S, P, n: Math.max(1, Math.ceil(long / pas)) }; }), o = exemplaires(GRAIN, m, L.reduce((s, l) => s + l.n, 0)), v = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), e = new THREE.Vector3(), w = new THREE.Matrix4(), lg = pas * 0.19;
+  o.castShadow = false; o.userData.flux = true;
+  o.avancer = (x, vu = 1) => { let k = 0; L.forEach((l, j) => { const a0 = Array.isArray(x) ? x[j] : x, tour = l.n * pas, bout = l.long * vu + (vu === 1 ? lg * 1.6 : 0); for (let i = 0; i < l.n; i++) { const s = (((i * pas + a0) % tour) + tour) % tour, z = s >= l.long ? 0 : borne(Math.min(s, l.long - s, bout - s) / (lg * 1.6)), f = borne(s / l.long) * l.S, a = Math.min(l.S - 1, Math.floor(f)); v.lerpVectors(l.P[a], l.P[a + 1], f - a); d.subVectors(l.P[a + 1], l.P[a]).normalize(); e.set(lg * z + 1e-6, r * z + 1e-6, r * z + 1e-6); o.setMatrixAt(k++, w.compose(v, q.setFromUnitVectors(X, d), e)); } }); o.fini(); };
+  o.avancer(0); return o;
+}
+const LAITON_SCIE = new THREE.MeshStandardMaterial({ color: 0xd9b95c, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide }); // tranche de laiton, claire comme M.coupe
+const CU = 0.2037 * MM, cu_ = (pts) => pts.map(([h, r]) => [h * CU, r * CU]); // unité du dessin de la feuille P083 : 0,2037 mm
+/** Change la matière des mailles d'un objet : paires [avant, après]. */
+const peindre = (o, ...paires) => { o.traverse((q) => { const c = q.isMesh && paires.find(([a]) => q.material === a); if (c) q.material = c[1]; }); return o; };
+/** Progression à vitesse constante de a à b, départ et arrêt adoucis. */
+const regulier = (p, a, b, r = 0.12) => { const q = borne((p - a) / (b - a)), k = 2 * r * (1 - r); return q < r ? (q * q) / k : q > 1 - r ? 1 - ((1 - q) ** 2) / k : (q - r / 2) / (1 - r); };
+
+/** Accumulateur à vessie : l'azote enfermé dans la vessie emmagasine la pression et la rend quand la pompe ne suffit plus. Le gaz suit p·V constant (température constante) : gonflé à 800 psi et chargé à 2600, comme sur le schéma P498 de la DU311 sur roues.
+ *  À côté, le petit modèle de la même console, à cuvette pincée ; les deux sont branchés sur la même ligne pour comparer. Sur la foreuse (place), la grande bouteille et sa vanne seulement. */
+export function accumulateur({ P, T }, { place = false }) {
+  const clos = estFerme(), jaune = clos ? M.laiton : LAITON_SCIE, X = -0.36, XA = 0.6, XG = 0.15, yL = -95 * MM, yV = -160 * MM, yA = yL + 62 * MM, B = (r, h) => [X + r * MM, h * MM], un = (...l) => souder(groupe(...l)), o = { ...DEMI, n: 60 }, fin = { ...DEMI, n: 36 }, rv = (pts, m, q = fin) => revol(mm_(pts), m, q), cu = (pts, m, q = o) => revol(cu_(pts), m, q), debB = (...l) => DRESSE(X, 0, ...l), debA = (...l) => DRESSE(XA, yA, ...l);
+  const pans = (x, h0, h1, R, r, m = M.zingue) => peindre(sixPans([x, h0 * MM], [x, h1 * MM], R * MM, r * MM), [M.zingue, m]), couches = (x0, x1, y, R, r) => sixPans([x0, y], [x1, y], R * MM, r * MM), liquide = (pts, m = M.pression, q = fin) => en(revol(pts, m, { ...q, coupe: m }), 0, 0, FIN), trempe = (g) => { g.traverse((q) => { if (q.isMesh) q.userData.dense = true; }); return g; };
+  /* Grande bouteille : coque forgée en calottes, paroi de 6,8 mm qui s'épaissit vers les deux trous */
+  const milieu = [...calotte(253, 74.5, 82.1, 12.6, 90, 1), ...calotte(80, 74.5, 82.1, 90, 21.4, -1)];
+  P('Corps de la bouteille, en acier forgé', un(debB(rv([[0, 30], [0, 36], ...calotte(80, 80, 85.5, 25, 90, -1), ...calotte(253, 80, 85.5, 90, 18.4, 1), [333, 27], [333, 18], ...milieu], M.rouge, { ...o, n: 56 }), rv([[333, 12.5], [333, 18], ...milieu, [0, 30], [0, 24.5], ...calotte(80, 69, 78.7, 18.1, 90, -1), ...calotte(253, 69, 78.7, 90, 9.1, 1)], M.sombre, { ...o, n: 56 }))));
+  P('Collier de fixation', un(debB(rv([[165, 85.7], [165, 90.2], [205, 90.2], [205, 85.7]], M.zingue, { ...o, n: 56, coupe: M.zingue })), en(boite(62 * MM, 40 * MM, 30 * MM, M.zingue), X, 185 * MM, -103 * MM)));
+  // En haut : pied de la tige moulé dans la vessie, rondelle, écrou, valve de gaz sous son capuchon
+  P("Valve de gonflage à l'azote", un(debB(rv([[312.5, 3], [312.5, 24], [316.5, 24], [316.5, 11.3], [355, 11.3], [357, 9.6], [357, 3]], M.zingue), rv([[333, 11.8], [333, 24], [336, 24], [336, 11.8]], M.zingue), rv([[346, 1.5], [346, 2.9], [357.4, 2.9], [357.4, 6.4], [363, 6.4], [363, 4], [370, 4], [370, 1.5]], jaune, { ...fin, coupe: jaune }), rv([[348, 0], [348, 1.3], [351, 1.3], [351, 0.7], [369, 0.7], [369, 0]], M.zingue), rv([[351.5, 11.5], [351.5, 16.5], [372, 16.5], [379, 12.5], [379, 0], [374.5, 0], [374.5, 9.2], [359, 9.2], [359, 11.5]], M.zingue)), pans(X, 336, 351, 20.8, 11.4)));
+  // En bas : bague antiextrusion posée dans le fond, prise d'huile tirée vers le bas par son écrou, joint torique dans le trou de la coque
+  const rayon = (a) => { const q = boite(6 * MM, 7.5 * MM, 3.4 * MM, M.zingue); q.position.set(-1.5 * MM, ...polaire(8.8 * MM, a)); q.rotation.x = a; return q; };
+  P("Prise d'huile et bague antiextrusion", un(debB(rv([[33, 18.2], [33, 23.5], [24, 23.5], [24, 18.5], [-44, 18.5], [-46, 17.5], [-46, 13.6], [-26, 13.2], [-26, 11.4], [22.4, 11.4]], M.noir), rv([[-26, 11], [-26, 11.4], [22.4, 11.4], [22.2, 11]], M.zingue), rv([[-6, 4.8], [-6, 7.2], [3, 7.2], [3, 4.8]], M.zingue), rayon(1.25 * Math.PI), rayon(1.75 * Math.PI),
+    rv([[14.9, 18.8], [14.9, 24.6], [18.4, 34.8], [21, 35.2], [23.8, 32], [23.8, 18.8]], M.noir), torique(8.2 * MM, 21.55 * MM, 6 * MM, { ...DEMI, n: 30 }, M.noir), rv([[2.6, 18.8], [2.6, 24.3], [5, 24.3], [5, 18.8]], M.teflon, { ...fin, coupe: M.teflon }), rv([[-9, 18.8], [-9, 35], [-0.2, 35], [-0.2, 24.2], [2.4, 24.2], [2.4, 18.8]], M.zingue)), pans(X, -25, -9.3, 31, 18.7, M.noir)));
+  // Raccord de laiton, té et vanne, dans l'ordre du détail B de la feuille P079
+  const te = scier('té accumulateur', () => soustraire(unir(percer(B(0, -113), B(0, -76), 10.8 * MM, M.zingue), percer(B(0, -95), B(32, -95), 10.8 * MM, M.zingue)), percer(B(0, -140), B(0, -60), 5.6 * MM, M.zingue), percer(B(0, -95), B(60, -95), 5.6 * MM, M.zingue)));
+  P("Ligne d'huile : raccord de laiton", un(debB(rv([[-78, 6.5], [-26.8, 6.5], [-26.8, 7], [-78, 7]], M.zingue)), peindre(un(debB(rv([[-27, 7], [-27, 12.9], [-44, 13.3], [-46.2, 13.3], [-46.2, 17], [-62, 17], [-62, 9.6], [-74, 9.6], [-78, 7.4], [-78, 7]], M.zingue)), pans(X, -62, -46.3, 21, 16)), [M.zingue, jaune], [M.coupe, jaune])));
+  P('Té de la bouteille', un(te, pans(X, -79, -64, 15.8, 9.8), pans(X, -126, -111, 15.8, 9.8), couches(X + 30 * MM, X + 46 * MM, yL, 15.8, 9.8)));
+  const corps = scier('vanne à bille', () => soustraire(bloc(-19 * MM, 19 * MM, -19 * MM, 19 * MM, -19 * MM, 19 * MM, 2 * MM, M.sombre, 1 * MM), foret('y', -0.1, 0.1, 14.3 * MM, 0, 0, M.sombre, 32))), embout_ = (s) => rv([[13.2, 6.4], [13.2, 14.2], [19, 14.2], [19, 15], [29, 15], [29, 9.6], [41, 9.6], [44, 7.4], [44, 6.4]].map(([h, r]) => [-160 + s * h, r]), M.zingue), siege = (s) => rv([[7.2, 11.3], [11.4, 6.5], [13, 6.5], [13, 14.1], [7.2, 14.1]].map(([h, r]) => [-160 + s * h, r]), M.teflon, { ...fin, coupe: M.teflon });
+  // La bille et le levier tournent ensemble ; fermée, le trou de la bille est en travers
+  const tourne = groupe(en(groupe(), 0, 0, 0)); tourne.clear(); tourne.position.set(X, yV, 0);
+  const manche = un(foret('z', -34 * MM, -10 * MM, 4.2 * MM, 0, 0, M.zingue, 16), en(boite(30 * MM, 12 * MM, 4 * MM, M.zingue), 9 * MM, 0, -32 * MM), foret('x', 20 * MM, 118 * MM, 4.4 * MM, 0, -32 * MM, M.zingue, 14), en(maille(new THREE.SphereGeometry(8.5 * MM, 18, 12), M.zingue), 122 * MM, 0, -32 * MM)); tourne.add(manche); P('Levier de la vanne', tourne);
+  const bille = groupe(scier('bille de vanne', () => soustraire(maille(new THREE.SphereGeometry(12.9 * MM, 36, 24), M.chrome), foret('x', -0.1, 0.1, 6.3 * MM, 0, 0, M.chrome, 24)))); bille.position.set(X, yV, 0);
+  const coulR = coude([X, -202 * MM], [0, -1], [-1, 0], 8.4 * MM), versBac = [[coulR[1][0] - 0.02, coulR[1][1], 0], [coulR[1][0] - 0.1, coulR[1][1], 0], [coulR[1][0] - 0.2, coulR[1][1] - 0.02, 0], [coulR[1][0] - 0.27, coulR[1][1] - 0.06, 0]];
+  P('Vanne de vidange', un(en(corps, X, yV, 0), debB(embout_(1), embout_(-1), siege(1), siege(-1)), pans(X, -141, -131, 15.8, 14.5), pans(X, -189, -179, 15.8, 14.5), en(foret('z', -27 * MM, -18 * MM, 7 * MM, 0, 0, M.zingue, 18), X, yV, 0), ...coulR[0]));
+  const bac = horsTaille(groupe(un(boyau(versBac, 0.022, 20)))); P('Retour au réservoir', bac);
+  // Ligne commune : croix, manomètre, boyau de la pompe, tube vers le petit accumulateur
+  const fixe = !place, hose = [[XG, yL - 0.085, 0], [XG, yL - 0.17, 0], [XG + 0.03, yL - 0.29, 0], [XG + 0.1, yL - 0.38, 0]], tube = plier([[XG + 16 * MM, yL], [XA, yL], [XA, yA - 20 * MM]], 24 * MM); let aiguille = null, conduite = null;
+  if (fixe) {
+    const croix = scier('croix de la ligne', () => soustraire(bloc(-17 * MM, 17 * MM, -17 * MM, 17 * MM, -17 * MM, 17 * MM, 2 * MM, M.zingue, 1 * MM), foret('x', -0.1, 0.1, 5.6 * MM, 0, 0, M.zingue), foret('y', -0.1, 0.1, 5.6 * MM, 0, 0, M.zingue)));
+    P('Conduite de la pompe et du circuit', conduite = horsTaille(groupe(un(en(croix, XG, yL, 0), gouttiere([[X + 33 * MM, yL], [XG - 15 * MM, yL]], 5 * MM, 6.6 * MM, M.zingue), couches(XG + 17 * MM, XG + 27 * MM, yL, 13.5, 6.8), gouttiere(tube, 5 * MM, 6.6 * MM, M.zingue), couches(XG - 27 * MM, XG - 17 * MM, yL, 13.5, 6.8), sixPans([XG, yL - 17 * MM], [XG, yL - 27 * MM], 13.5 * MM, 6.8 * MM), boyau(hose, 0.022, 20))))); 
+    const g = manometre([XG, yL + 16 * MM, 0.004], 0.128, { queue: 0.11 }), chiffres = [0, 1, 2, 3].map((k) => { const a = (225 - 90 * k) * RAD, q = graver(String(k), 0.024, 0.0042); q.position.set(Math.cos(a) * 0.068 - 0.007, 0.238 + Math.sin(a) * 0.068 - 0.012, 0.0172); return q; }), psi = graver('PSI', 0.015, 0.0024); psi.position.set(-0.016, 0.238 - 0.062, 0.0172);
+    for (const q of [...chiffres, psi]) { peindre(q, [M.joint, M.noir]); q.traverse((m) => { m.userData.net = true; }); g.add(q); } const pointe = g.children.find((q) => q.userData.vif); peindre(pointe, [M.laiton, M.noir]); souder(pointe); pointe.children.forEach((q) => { q.userData.net = true; }); souder(g); aiguille = g; P('Manomètre, en milliers de psi', g);
+    /* Petit accumulateur de la feuille P083 : deux coquilles vissées à l'équateur, cuvette pincée entre les deux */
+    P('Petit accumulateur : les deux coquilles', un(debA(cu([[0, 73], [0, 102], [107, 102], ...calotte(402, 309.8, 326, 19.5, 55.6, -1), [227, 285], [564, 285], [564, 237], [540, 239], [470, 245], ...calotte(402, 276, 246, 90, 5.13, -1), [100, 22], [100, 61], [25, 64]], M.noir), cu([[900, 28], [900, 106], [875, 121], ...calotte(611.6, 289.9, 289.9, 24.7, 72.8, 1), [662, 319], [662, 336.5], [434, 336.5], [434, 287.5], [558, 287.5], [558, 294], [591, 294], [591, 246], ...calotte(597, 252, 246, 90, 6.5, 1)], M.noir))));
+    P('Petit accumulateur : valve de gaz et raccord', un(debA(cu([[850, 7], [850, 27], [900, 27], [900, 84], [942, 84], [942, 38], [972, 38], [972, 14], [996, 14], [996, 7]], M.zingue), cu([[943, 38.5], [943, 66], [1044, 66], [1044, 38.5]], M.zingue), cu([[1020, 0], [1020, 38], [1045, 38], [1045, 54], [1054, 54], [1054, 40], [1080, 40], [1080, 0]], M.zingue), cu([[984, 15], [984, 21], [1000, 21], [1008, 12], [1008, 0], [998, 0], [998, 15]], jaune, { ...fin, coupe: jaune }), cu([[559, 285.5], [559, 292.5], [591, 292.5], [591, 285.5]], M.zingue), cu([[580, 240], [585, 238.5], [591, 238.5], [591, 260], [585, 260], [580, 256]], M.teflon, { ...o, coupe: M.teflon }),
+      rv([[14, 6.7], [14, 12.2], [0, 12.4], [0, 16], [-13, 16], [-13, 9.6], [-25, 9.6], [-28, 7.2], [-28, 6.7]], jaune, { ...fin, coupe: jaune }), rv([[14, 6.2], [14, 6.7], [-28, 6.7], [-28, 6.2]], M.zingue)), peindre(sixPans([XA, yA - 13 * MM], [XA, yA], 18.6 * MM, 15 * MM), [M.zingue, jaune], [M.coupe, jaune]), sixPans([XA, yA - 30 * MM], [XA, yA - 15 * MM], 15.6 * MM, 9.8 * MM)));
+  }
+  if (clos) {
+    // Vu de dehors : avis collé sur la bouteille, bande et avis du petit modèle (la feuille P083 les montre sans texte lisible)
+    const mot = (t, h, e, r, y, x0) => { const q = graver(t, h, e), l = (t.length * 5 - 1.5) * (h / 6); q.updateMatrixWorld(true); const L = []; q.traverse((m) => { if (!m.isMesh) return; const g = m.geometry.clone().applyMatrix4(m.matrixWorld), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = (p.getX(i) - l / 2) / r, z = r + p.getZ(i); p.setXYZ(i, x0 + z * Math.sin(a), y + p.getY(i), z * Math.cos(a)); } g.computeVertexNormals(); L.push(maille(g, M.joint)); }); return groupe(...L); }; // lettres qui suivent la rondeur
+    const bande = (h0, h1, r, a, m) => revol([[h0, r - 0.001], [h1, r - 0.001], [h1, r + 0.0016], [h0, r + 0.0016]], m, { a0: (90 - a) * RAD, da: 2 * a * RAD, n: 60, coupe: m }), R1 = 85.5 * MM, R2 = 336.5 * CU;
+    P('Étiquette : azote sous pression', un(debB(bande(92 * MM, 152 * MM, R1, 36, M.jaune)), mot('AZOTE', 0.062, 0.009, R1 + 0.0016, 124 * MM, X), mot('SOUS PRESSION', 0.024, 0.0038, R1 + 0.0016, 104 * MM, X)));
+    if (fixe) P('Petit accumulateur : étiquette', un(debA(bande(470 * CU, 626 * CU, R2, 40, M.jaune)), mot('AZOTE', 0.036, 0.0055, R2 + 0.0016, yA + 550 * CU, XA), mot('SOUS PRESSION', 0.0155, 0.0026, R2 + 0.0016, yA + 502 * CU, XA)));
+    return;
+  }
+  P('Bille de la vanne', bille);
+  // Champignon poussé vers le haut par son ressort : la vessie vide l'appuie sur son siège
+  const champignon = debB(revol(mm_([[-21, 0], [-21, 8.2], [-15.2, 8.2], [-15.2, 4.4], [22.6, 4.4], [22.6, 11], [23.6, 11.8], [31.6, 17.4], [33.4, 17.4], [34.4, 14], [34.6, 8], [34.6, 0]]), M.acier, { n: 32 })); P('Champignon', champignon);
+  const ressortC = ressortVif(7.6 * MM, 1.1 * MM, 4.5); P('Ressort du champignon', debB(ressortC));
+  // Vessie : trois profils, de la bouteille pleine d'azote à la pression maximale ; entre deux, tout se calcule
+  const mur = mm_([[33, 0], [33, 23.5], [24, 23.6], [24, 32], [21, 35.2], ...calotte(80, 69, 78.7, 26.6, 90, -1, 20), ...calotte(253, 69, 78.7, 90, 17.8, 1, 20)]), plein = mm_([[34.7, 0], [34.5, 17], [33.6, 24], [30, 29], [24.8, 34.5], [21.6, 40], ...calotte(80, 68.6, 78.3, 32, 90, -1, 20), ...calotte(253, 68.6, 78.3, 90, 17.8, 1, 20)]);
+  const poire = membrane({ cles: [plein, lisser(mm_([[62, 0], [63, 14], [70, 30], [88, 46], [120, 58], [165, 66], [215, 71], [255, 73.5], [285, 67], [303, 54], [314, 37], [318.6, 24]]), 90), lisser(mm_([[126, 0], [127, 9], [134, 19], [150, 28.5], [177, 37], [210, 45], [241, 52.5], [270, 57], [292, 52.5], [307, 41.5], [316, 30], [318.6, 24]]), 90)], e: 3.4 * MM, paroi: mur, plis: (u) => Math.sin(Math.PI * borne((u - 0.05) / 0.9)), creux: 0.26, vifs: [1, 2, 3, 4], nh: 44, ng: 84,
+    gomme: rv([[316.6, 11.4], [316.6, 24.4], [318.8, 24.4], [321.6, 12.4], [321.6, 11.4]], M.caoutchouc, { ...fin, coupe: M.caoutchouc }), passage: liquide(mm_([[312.5, 0], [312.5, 3], [346, 3], [346, 0]]), M.azote) });
+  P("Vessie pleine d'azote", debB(poire.tout));
+  // Huile : la réserve entre la coque et la vessie, puis celle des passages
+  P('Huile en réserve', debB(poire.huile, poire.grains));
+  const passage = trempe(un(debB(liquide(mm_([[-26, 0], [-26, 11], [22.2, 11], [33, 18.2], [33, 0]])), liquide(mm_([[-148, 0], [-148, 6.3], [-113, 5.6], [-78, 5.6], [-78, 6.6], [-26, 6.6], [-26, 0]]))), veine([[X, yL], [X + 34 * MM, yL]], 5.6 * MM))); P("Huile de la prise et du té", passage);
+  const commune = fixe && trempe(un(veine([[X + 32 * MM, yL], [XG - 15 * MM, yL]], 5 * MM), veine([[XG - 17 * MM, yL], [XG + 17 * MM, yL]], 5.6 * MM), veine([[XG, yL - 34 * MM], [XG, yL + 17 * MM]], 5.6 * MM), veine(tube, 5 * MM), debA(liquide(cu_([[100, 0], [100, 22], [127, 22], [127, 0]])), liquide(mm_([[-20, 0], [-20, 6.2], [14, 6.2], [14, 12.4], [20.4, 12.4], [20.4, 0]]))))); if (fixe) conduite.add(commune);
+  const perdu = trempe(un(debB(liquide(mm_([[-172, 0], [-172, 6.3], [-204, 6.3], [-204, 0]]), M.retour)), veine(coulR[2], 5.2 * MM, M.retour))), dansBille = trempe(groupe(en(souder(groupe(veine([[-12 * MM, 0], [12 * MM, 0]], 6.2 * MM, M.huile))), 0, 0, 0.0002))); bille.add(dansBille); bac.add(perdu);
+  // Grains qui avancent ; ceux des boyaux partent avec leur boyau
+  const pas = 0.05, V = (...l) => l.map(([r, h]) => B(r, h)), trou = [XA, yA + 120 * CU], g1 = fixe && semer([[...hose].reverse().concat([[XG, yL - 0.01, 0]]), [[XG, yL], [X, yL]], [...tube, [XA, yA + 14 * MM], [XA, yA + 126 * CU], [XA - 60 * CU, yA + 146 * CU]], [trou, [XA + 60 * CU, yA + 146 * CU]]], 0.0064, pas, M.pression), g3 = semer([-1, 1].map((c) => V([0, -95], [0, -60], [0, -32], [c * 5, -20], [c * 9.1, -9], [c * 9.1, 6], [c * 9.3, 18], [c * 17, 30], [c * 24, 38], [c * 33, 42])), 0.0058, pas, M.pression), g5 = semer([[[X, yV + 0.02], [X, yV - 30 * MM], ...coulR[2].slice(2).map((q) => [...q]), ...versBac]], 0.0078, pas, M.retour);
+  P('Huile en mouvement sous la bouteille', g3); bac.add(g5);
+  let cuvette = null, bouton = null;
+  if (fixe) {
+    P('Huile en mouvement dans la ligne', horsTaille(groupe(g1)));
+    // Petit modèle : le fond de la cuvette porte un bouton de métal qui bouche le trou quand il n'y a plus d'huile
+    const talon = (pts, m) => revol(cu_(pts), m, { ...o, n: 36, coupe: m }), bord = [[520, 235.5], [564, 236]], fond = cu_([[126, 0], [126, 22], ...calotte(402, 276, 246, 5.2, 90, -1, 24), [470, 245], [540, 239], [564, 237]]), dome = cu_([...calotte(597, 252, 246, 0, 90, 1, 30), [591, 236]]);
+    cuvette = membrane({ cles: [cu_([[133, 0], [133, 58], ...calotte(402, 274.5, 244.5, 15, 90, -1, 24), [470, 243.5], [540, 237.5], [564, 236]]), lisser(cu_([[217, 0], [217, 60], [217, 115], [222, 145], [238, 175], [270, 196], [330, 207], [420, 219], ...bord]), 90), lisser(cu_([[410, 0], [410, 60], [402, 100], [372, 140], [340, 165], [322, 188], [328, 208], [360, 219], [430, 229], ...bord]), 90), lisser(cu_([[676, 0], [676, 60], [664, 104], [622, 146], [560, 176], [512, 194], [484, 208], [484, 222], [506, 231], [540, 235.6], [564, 236]]), 90)], e: 14 * CU, paroi: fond, voute: dome, nh: 30, ng: 46, rh: 0.0056, rg: 0.0052,
+      gomme: un(talon([[564, 222], [564, 277], [579, 277], [579, 262], [591, 262], [591, 222]], M.caoutchouc), torique(534 * CU, 207 * CU, 30 * CU, { ...DEMI, n: 40 }, M.caoutchouc)), passage: liquide(cu_([[847, 0], [847, 7], [996, 7], [996, 0]]), M.azote) });
+    P('Petit accumulateur : cuvette de caoutchouc', debA(cuvette.tout));
+    bouton = groupe(un(cu([[0, 0], [0, 55], [15, 55], [15, 17], [40, 17], [40, 46], [52, 46], [52, 0]], M.coupe), talon([[15, 17.5], [15, 76], [30, 68], [62, 52], [75, 42], [75, 0], [52.5, 0], [52.5, 46.5], [39.5, 46.5], [39.5, 17.5]], M.caoutchouc))); bouton.position.z = 0.0008; P('Petit accumulateur : bouton de métal', debA(bouton));
+    P('Petit accumulateur : huile', debA(cuvette.huile, cuvette.grains));
+  }
+  const CY = 28, XM = 1 - 814.7 / 2614.7, XB = 1 - 814.7 / 1464.7, D1 = (pas * 44) / XM, D2 = (pas * 34) / XM, D3 = (pas * 22) / XM, rep = [passage, poire.huile, poire.grains, g3, ...(fixe ? [commune, g1, cuvette.huile, cuvette.grains] : [])];
+  T((t) => {
+    const p = phase(t, CY) * CY, ligne = XM * regulier(p, 1.5, 7.6) - (XM - XB) * regulier(p, 9.2, 12.2) + (XM - XB) * regulier(p, 13, 15.2), q = borne((p - 18.5) / 4.9), vide = q * (1.29 - 0.29 * q), x = Math.max(0, ligne - XM * vide), ouvre = part(p, 17.6, 18.5) - part(p, 26.2, 27.2);
+    const psi = x > 1e-4 ? 814.7 / (1 - x) - 14.7 : p < 1.6 ? 800 * part(p, 1, 1.5) : p < 23 ? 800 : 800 * (1 - part(p, 23.4, 23.7)), rouge = p > 1 && p < 23.5;
+    poire.regler(1 - x, t); const lev = borne(poire.axe - 34.7 * MM, 0, 9 * MM); champignon.position.y = lev; ressortC.regler(3.1 * MM, 22.5 * MM + lev);
+    if (fixe) { cuvette.regler(1 - x, t); bouton.position.x = cuvette.axe; aiguille.regler(psi / 3000); }
+    bille.rotation.z = tourne.rotation.z = -ouvre * Math.PI / 2; teinter(dansBille, ouvre > 0.5 && q > 0 && q < 1 ? M.retour : M.huile);
+    for (const m of rep) teinter(m, rouge ? M.pression : M.huile);
+    if (fixe) g1.avancer([ligne * D1, ligne * D2 + vide * pas * 9, x * D3 * 0.5, x * D3 * 0.5]); g3.avancer(x * D3, lev > 7 * MM ? 1 : 0.66 + (lev / (7 * MM)) * 0.3); g5.avancer(vide * pas * 40); g5.visible = q > 0 && q < 1;
+  });
+}
+accumulateur.vue = [0.3, 0.24, 1];
+accumulateur.ecorche = true;
+accumulateur.hors = /^(Petit accumulateur|Manomètre|Conduite|Huile en mouvement dans|Retour au)/; // sur la foreuse : la grande bouteille, son té et sa vanne
+
 /* ---------- ANCIEN, à remplacer ---------- */
 const surZ = (...o) => { const g = groupe(...o); g.rotation.y = -Math.PI / 2; return g; }; // l'axe X des outils devient Z
 
@@ -286,21 +460,6 @@ function ancienFilet(pts, m, r = 0.014, serre = 3.4) {
   return f;
 }
 
-/** Accumulateur à vessie : l'azote emmagasine la pression et la rend quand la pompe ne suffit plus. */
-export function accumulateur({ P, T }, { dehors = false, place = false }) {
-  const o = ouvert(15, 165), W = (x) => { const g = groupe(x); g.rotation.z = Math.PI / 2; return g; }; // X devient vertical
-  const prof = (r) => { const l = []; for (let i = 0; i <= 14; i++) { const a = (i / 14) * Math.PI / 2; l.push([-0.42 - Math.cos(a) * r * 0.9, Math.max(0.045, Math.sin(a) * r)]); } for (let i = 0; i <= 14; i++) { const a = Math.PI / 2 - (i / 14) * Math.PI / 2; l.push([0.42 + Math.cos(a) * r * 0.9, Math.max(0.03, Math.sin(a) * r)]); } return l; };
-  P('Corps en acier', W(revol([...prof(0.24), ...prof(0.212).reverse()], M.noir, o)));
-  P('Valve de gonflage à azote', W(groupe(barre(0.6, 0.72, 0.034, M.bronze), revolHex(0.63, 0.66, 0.055, M.acier))));
-  const ves = maille(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ color: 0x8fcf5a, roughness: 0.45, transparent: true, opacity: 0.82 })); if (!dehors) P("Vessie pleine d'azote", ves);
-  const niv = W(volume(0.0, 0.205, M.pression, o)), vo = niv.children[0]; if (!dehors) P('Huile en réserve', niv);
-  const xr = place ? 0.26 : 0.95, R = [[-xr, -0.82, 0], [0, -0.82, 0], [xr, -0.82, 0]], U = [[0, -0.82, 0], [0, -0.6, 0]], fr = flux(R, M.pression, { n: place ? 7 : 22, r: 0.02 }), fu = flux(U, M.pression, { n: 5, r: 0.02 }); P('Ligne de pression', tuyau(R, 0.04, dehors ? M.caoutchouc : M.verre), tuyau(U, 0.04, dehors ? M.acier : M.verre), fr, fu);
-  const g = manometre(-0.6, -0.5, 0, 0.13); P('Manomètre', g, tuyau([[-0.6, -0.79, 0], [-0.6, -0.6, 0]], 0.016, M.acier));
-  const a = coule(fr), b = coule(fu);
-  T((t) => { const p = phase(t, 12), k = part(p, 0.05, 0.42) - part(p, 0.55, 0.92), bas = -0.52 + 0.55 * k, ha = 0.56, m = (bas + ha) / 2, l = (ha - bas) / 2; ves.position.y = m; ves.scale.set(0.206 - 0.012 * k, l, 0.206 - 0.012 * k); vo.regler(-0.56, bas + 0.06 + 0.06 * k); g.regler(0.35 + 0.4 * k);
-    const c = p > 0.05 && p < 0.42 ? 1 : p > 0.55 && p < 0.92 ? -1 : 0; a(t, 0.3); b(t, c * 0.6); });
-}
-
 /** Filtre à cartouche : l'huile traverse le papier de dehors en dedans ; colmaté, le clapet de dérivation s'ouvre. */
 export function filtre({ P, T }, { dehors = false, place = false }) {
   const xt = place ? 0.32 : 0.75;
@@ -313,12 +472,10 @@ export function filtre({ P, T }, { dehors = false, place = false }) {
   const fE = flux(E, M.retour, { n: 18, r: 0.015, dispersion: 0.01 }), fT = tra.map((l) => flux(l, M.retour, { n: 5, r: 0.012 })), fS = flux(S, M.retour, { n: 18, r: 0.015, dispersion: 0.01 }), fD = flux(D, M.huile, { n: 10, r: 0.015 });
   P("Arrivée d'huile sale", tuyau([[-xt, 0.58, 0], [-0.26, 0.58, 0]], 0.05, dehors ? M.caoutchouc : M.verre), fE); P('Huile propre', tuyau([[0.26, 0.58, 0], [xt, 0.58, 0]], 0.05, dehors ? M.caoutchouc : M.verre), fS); if (!dehors) { P("Huile à travers le papier", ...fT); P('Dérivation', fD); }
   const sal = groupe(...Array.from({ length: 60 }, (_, i) => en(maille(new THREE.SphereGeometry(0.0075, 8, 6), M.noir), -0.177 - 0.006 * Math.sin(i * 3.1), -0.38 + 0.72 * ((i * 0.618) % 1), 0.09 * Math.sin(i * 7.7)))); if (!dehors) P('Saletés arrêtées', sal);
-  const g = manometre(-0.55, 0.88, 0, 0.12); P('Indicateur de colmatage', g, tuyau([[-0.55, 0.63, 0], [-0.55, 0.78, 0]], 0.016, M.acier));
+  const g = ancienManometre(-0.55, 0.88, 0, 0.12); P('Indicateur de colmatage', g, tuyau([[-0.55, 0.63, 0], [-0.55, 0.78, 0]], 0.016, M.acier));
   const c = [fE, ...fT, fS, fD].map(coule), propre = new THREE.Color(0xe8d9a8), sale = new THREE.Color(0x5a4a30);
   T((t) => { const p = phase(t, 16), k = part(p, 0.05, 0.65), der = part(p, 0.68, 0.74) - part(p, 0.97, 1); pap.color.copy(propre).lerp(sale, k); sal.children.forEach((q, i) => { q.visible = i / 60 < k; }); g.regler(0.12 + 0.62 * k); cl.position.set(0, 0.53 + 0.055 * der, 0); rs.position.set(0, 0.56 + 0.055 * der, 0); rs.scale.x = 0.11 - 0.055 * der; const q = 1 - 0.85 * k; c[0](t, 0.35); for (let i = 1; i <= 5; i++) c[i](t, 0.45 * q); fD.visible = der > 0.3; c[6](t, 0.35); c[7](t, 0.6 * der); });
 }
 
-accumulateur.vue = [0.12, 0.3, 1];
 filtre.vue = [0.12, 0.3, 1];
 filtre.hors = /^Indicateur/;
-accumulateur.hors = /^Manomètre/;
