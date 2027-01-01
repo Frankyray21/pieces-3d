@@ -1,9 +1,8 @@
 // Valve d'équilibrage, bloc foré à cartouches, accumulateur, filtre : écorchés d'après les feuilles du manuel citées devant chaque fonction.
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
-import { ressort, volume, M, RAD, TAU, arrondir, bague, barre, boite, borne, cercle, courbe, debout, en, estFerme, exemplaires, flux, groupe, horsTaille, maille, ouvert, part, phase, plaque, polaire, revol, souder, teinter, tuyau, verin } from './outils.js';
+import { M, RAD, TAU, arrondir, bague, barre, boite, borne, cercle, courbe, debout, en, estFerme, exemplaires, flux, groupe, horsTaille, maille, ouvert, part, phase, plaque, polaire, revol, souder, teinter, tuyau, verin } from './outils.js';
 import { ecrou, manometre, ressortVif, semis, soudure, torique, vis } from './quincaillerie.js';
-import { coule, manometre as ancienManometre, revolHex } from './commun.js';
 import { bloc, cuire, devantPlan, foret, pave, soustraire, unir } from './solide.js';
 
 /* ---------- Coupe commune : tout s'ouvre dans le plan z = 0, comme sur une planche du manuel ---------- */
@@ -126,7 +125,7 @@ export function stabilisateur({ P, T }, { nom = 'Vérin stabilisateur et valve d
     gouttiere([[xt, hautTube + 0.004], [xt, basTube - 0.004]], 0.0078, 0.0112, M.zingue), sixPans([xt, hautTube + 0.014], [xt, hautTube - 0.012], 0.02, 0.011), sixPans([xt, basTube + 0.012], [xt, basTube - 0.014], 0.02, 0.011)))));
   // Boyaux, distributeur et son levier : la machine les a déjà, ils ne servent qu'à la vue seule
   const yD = yc - 0.01, xD = 0.56, vers = (b, s) => { const a = [b[0] + r * 0.9, b[1], 0]; return [a, [a[0] + 0.07, a[1], 0], [(a[0] + xD) / 2 + 0.05, (a[1] + yD + s * 0.05) / 2, 0], [xD - 0.07, yD + s * 0.05, 0], [xD - 0.014, yD + s * 0.05, 0]]; }, hA = vers(haut[1], 1), hB = vers(bas[1], -1), crev = courbe(hA).getPointAt(0.46);
-  const boyaux = horsTaille(groupe(souder(groupe(...[hA, hB].map((l) => tuyau(l, r, clos ? M.caoutchouc : M.verre)))))); sur('Boyaux du distributeur', boyaux);
+  const boyaux = horsTaille(groupe(souder(groupe(...[hA, hB].map((l) => boyau(l, r, 24)))))); sur('Boyaux du distributeur', boyaux);
   const levier = groupe(barre(0, 0.15, 0.007, M.noir), en(maille(new THREE.SphereGeometry(0.018, 20, 14), M.noir), 0.158)); levier.rotation.z = Math.PI / 2; const bras = en(groupe(souder(levier)), xD + 0.075, yD + 0.115, 0);
   sur('Distributeur et son levier', horsTaille(groupe(souder(bloc(xD, xD + 0.15, yD - 0.095, yD + 0.095, -0.055, 0.055, 0.012, M.gris), en(boite(0.06, 0.03, 0.06, M.noir), xD + 0.075, yD + 0.105, 0), semis([-1, 1].flatMap((a) => [-1, 1].map((b) => [xD + 0.075 + a * 0.056, yD + b * 0.076, 0.055])), [0, 0, 1], { d: 0.011, genre: 'chc', m: M.noir })), bras)));
   // Coin du châssis boulonné sur le fût, pied et sol
@@ -199,10 +198,10 @@ function meche(R, L) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I); g.computeVertexNormals();
   return souder(maille(g, M.sombre), revol([[-R * 0.62, 0], [-R * 0.62, R * 0.97], [0, 0]], M.acier, { n: 20 }), barre(-L - 0.2, -L + 0.01, R * 0.86, M.acier));
 }
-/** Embout de boyau au point a, tourné vers b : écrou à six pans et douille sertie, comme le raccord du kit en plus léger. */
+/** Embout de boyau au bout a, le boyau partant vers b : douille sertie sur le boyau, puis écrou à six pans au bout. */
 function embout(a, b, r) {
   const d = r * 0.98, g = groupe(revol([[-r * 3, d], [-r * 3, r * 1.26], ...[0, 1].flatMap((i) => [[-r * (2.8 - i * 0.95), r * 1.4], [-r * (2.1 - i * 0.95), r * 1.4], [-r * (2 - i * 0.95), r * 1.26]]), [-r * 0.9, d]], M.zingue, { n: 16 }), ecrou(-r * 0.95, r * 0.67, d, M.zingue, r * 1.72));
-  g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).normalize()); g.position.set(...a); return g;
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...a).sub(new THREE.Vector3(...b)).normalize()); g.position.set(...a); return g;
 }
 /** Boyau court, un embout à chaque bout ; n : facettes en long. */
 const boyau = (pts, r, n) => groupe(maille(new THREE.TubeGeometry(courbe(pts), n, r, 10), estFerme() ? M.caoutchouc : M.verre), embout(pts[0], pts[1], r), embout(pts.at(-1), pts.at(-2), r));
@@ -340,11 +339,12 @@ function membrane({ cles, e, paroi, voute = null, plis = null, creux = 0, vifs =
   };
   lu.regler(1); return lu;
 }
-/** Grains d'huile le long de plusieurs lignes [[x, y], ...] à la fois, en un seul appel. avancer(chemins parcourus, un par ligne ou un pour toutes ; part visible de la ligne) ; un grain naît et s'efface aux deux bouts. */
-function semer(lignes, r, pas, m) {
-  const L = lignes.map((l) => { const c = courbe(l.map(([x, y, z = 0]) => [x, y, z])), long = c.getLength(), S = Math.max(8, Math.round(long / 0.012)), P = Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S)); return { long, S, P, n: Math.max(1, Math.ceil(long / pas)) }; }), o = exemplaires(GRAIN, m, L.reduce((s, l) => s + l.n, 0)), v = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), e = new THREE.Vector3(), w = new THREE.Matrix4(), lg = pas * 0.19;
-  o.castShadow = false; o.userData.flux = true;
-  o.avancer = (x, vu = 1) => { let k = 0; L.forEach((l, j) => { const a0 = Array.isArray(x) ? x[j] : x, tour = l.n * pas, bout = l.long * vu + (vu === 1 ? lg * 1.6 : 0); for (let i = 0; i < l.n; i++) { const s = (((i * pas + a0) % tour) + tour) % tour, z = s >= l.long ? 0 : borne(Math.min(s, l.long - s, bout - s) / (lg * 1.6)), f = borne(s / l.long) * l.S, a = Math.min(l.S - 1, Math.floor(f)); v.lerpVectors(l.P[a], l.P[a + 1], f - a); d.subVectors(l.P[a + 1], l.P[a]).normalize(); e.set(lg * z + 1e-6, r * z + 1e-6, r * z + 1e-6); o.setMatrixAt(k++, w.compose(v, q.setFromUnitVectors(X, d), e)); } }); o.fini(); };
+/** Grains le long de plusieurs lignes [[x, y, z], ...] à la fois, en un seul appel. avancer(chemins parcourus, un par ligne ou un pour toutes ; part visible de la ligne) ; un grain naît et s'efface aux deux bouts.
+ *  lg : demi-longueur d'un grain ; geo : sa forme ; dec : décalage d'une ligne à l'autre, en part du pas. */
+function semer(lignes, r, pas, m, { lg = pas * 0.19, geo = GRAIN, dec = 0 } = {}) {
+  const L = lignes.map((l) => { const c = courbe(l.map(([x, y, z = 0]) => [x, y, z])), long = c.getLength(), S = Math.max(8, Math.round(long / 0.012)), P = Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S)); return { long, S, P, n: Math.max(1, Math.ceil(long / pas)) }; }), o = exemplaires(geo, m, L.reduce((s, l) => s + l.n, 0)), v = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0), e = new THREE.Vector3(), w = new THREE.Matrix4();
+  o.castShadow = false; o.userData.flux = true; o.longueurs = L.map((l) => l.long);
+  o.avancer = (x, vu = 1) => { let k = 0; L.forEach((l, j) => { const a0 = (Array.isArray(x) ? x[j] : x) + j * dec * pas, tour = l.n * pas, bout = l.long * vu + (vu === 1 ? lg * 1.6 : 0); for (let i = 0; i < l.n; i++) { const s = (((i * pas + a0) % tour) + tour) % tour, z = s >= l.long ? 0 : borne(Math.min(s, l.long - s, bout - s) / (lg * 1.6)), f = borne(s / l.long) * l.S, a = Math.min(l.S - 1, Math.floor(f)); v.lerpVectors(l.P[a], l.P[a + 1], f - a); d.subVectors(l.P[a + 1], l.P[a]).normalize(); e.set(lg * z + 1e-6, r * z + 1e-6, r * z + 1e-6); o.setMatrixAt(k++, w.compose(v, q.setFromUnitVectors(X, d), e)); } }); o.fini(); };
   o.avancer(0); return o;
 }
 const LAITON_SCIE = new THREE.MeshStandardMaterial({ color: 0xd9b95c, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide }); // tranche de laiton, claire comme M.coupe
@@ -443,39 +443,118 @@ export function accumulateur({ P, T }, { place = false }) {
 accumulateur.vue = [0.3, 0.24, 1];
 accumulateur.ecorche = true;
 accumulateur.hors = /^(Petit accumulateur|Manomètre|Conduite|Huile en mouvement dans|Retour au)/; // sur la foreuse : la grande bouteille, son té et sa vanne
+/* ---------- Filtre ---------- */
+// Filtre de pression : la coupe de la feuille P099 de la LP12, relevée au pixel. Filtre de retour : le RTF-47 des feuilles P072 et P073 de la STM-1500.
+const PF = 0.000459, hr = (...l) => l.map(([x, y]) => [(618 - y) * PF, (x - 733) * PF]), xr = (...l) => l.map(([x, r]) => [(x - 733) * PF, r * PF]); // points du relevé : hauteur et rayon autour de l'axe du bol ; abscisse et rayon autour de l'axe des orifices
+const PAPIER_NEUF = new THREE.MeshStandardMaterial({ color: 0xe6d6a8, roughness: 0.95, side: THREE.DoubleSide }), BORD_PAPIER = new THREE.MeshStandardMaterial({ color: 0xfbf3dc, roughness: 0.9, side: THREE.DoubleSide });
+const MIETTE = new THREE.IcosahedronGeometry(1, 0), GRAIN_FIN = new THREE.CapsuleGeometry(1, 1, 1, 7).rotateZ(Math.PI / 2);
+const fait = (P, I, R = null) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); if (I) g.setIndex(I); if (R) g.setAttribute('normal', new THREE.Float32BufferAttribute(R, 3)); else g.computeVertexNormals(); return g; };
+/** Papier plissé en accordéon, debout le long de X de h0 à h1 : creux au rayon r0, crêtes au rayon r1, n plis au tour ; a0, da : secteur gardé. Rend [le papier, sa tranche vue au bout h1]. */
+function plisse(h0, h1, r0, r1, n, m, { a0 = 0, da = TAU, e = 0.004, tranche = true } = {}) {
+  const N = Math.round((n * da) / TAU), A = TAU / n, f = (r1 - r0) * 0.05, L = [], P = [], I = [], B = [], J = [];
+  for (let i = 0; i < N; i++) for (const [q, r] of [[0, r0], [0.19, r0 + f], [0.35, r1 - f], [0.5, r1], [0.65, r1 - f], [0.81, r0 + f]]) L.push(polaire(r, a0 + (i + q) * A));
+  L.push(polaire(r0, a0 + N * A));
+  L.forEach(([y, z], i) => {
+    P.push(h0, y, z, h1, y, z); if (i) { const q = i * 2; I.push(q - 2, q - 1, q, q - 1, q + 1, q); J.push(q - 2, q - 1, q, q - 1, q + 1, q); }
+    const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = (-(b[1] - a[1]) / d) * e * 0.5, v = ((b[0] - a[0]) / d) * e * 0.5; B.push(h1 + 0.0006, y + u, z + v, h1 + 0.0006, y - u, z - v);
+  });
+  return [maille(fait(P, I), m), ...(tranche ? [maille(fait(B, J, B.map((_, i) => (i % 3 ? 0 : 1))), BORD_PAPIER)] : [])];
+}
+/** Trous du tube perforé, en quinconce sur sa face intérieure du fond : pastilles de rayon d, au pas donné. */
+function perfore(h0, h1, r, d, pas) {
+  const P = [], R = [], I = [], na = Math.floor((Math.PI * r) / pas), nh = Math.floor((h1 - h0 - pas) / (pas * 0.87)), K = 8;
+  for (let j = 0; j <= nh; j++) for (let i = 0; i < na; i++) {
+    const a = Math.PI + ((i + 0.5 + (j % 2 ? 0.25 : -0.25)) / na) * Math.PI, h = h0 + pas * 0.5 + j * pas * 0.87, c = Math.cos(a), s = Math.sin(a), b = P.length / 3; P.push(h, r * c, r * s); R.push(0, -c, -s);
+    for (let k = 0; k < K; k++) { const [u, v] = polaire(d, (k / K) * TAU), w = a + v / r; P.push(h + u, r * Math.cos(w), r * Math.sin(w)); R.push(0, -c, -s); I.push(b, b + 1 + k, b + 1 + ((k + 1) % K)); }
+  }
+  return maille(fait(P, I, R), M.noir);
+}
+/** Élément d'un filtre, debout : papier plissé, tube perforé, deux coupelles et leurs joints. Scié en deux au-dessus de hs, entier dessous : on voit l'étoile des plis. haut, bas : contours des coupelles ; mc : leur matière. */
+const element = ({ h0, h1, hs, r0, r1, rt, n, pap, mc = M.zingue, haut, bas, joints = [] }) => souder(groupe(DRESSE(0, 0, ...plisse(h0, hs, r0, r1, n, pap), ...plisse(hs, h1, r0, r1, n, pap, { a0: Math.PI, da: Math.PI, tranche: false }), revol([[hs, rt], [hs, r0], [h1, r0], [h1, rt]], M.zingue, DEMI), revol([[hs - 0.03, rt], [hs, rt], [hs, r0], [hs - 0.03, r0]], M.zingue), perfore(hs, h1, rt - 0.0004, 0.0085, 0.029), revol(haut, mc, DEMI), revol(bas, mc), ...joints.map((c) => revol(c, M.joint, { ...DEMI, coupe: M.joint })))));
+/** Bande moletée : petites pointes de diamant autour de l'axe X. */
+function molette(h0, h1, r, n, k, m) {
+  const P = [], q = (i, j) => [h0 + ((h1 - h0) * j) / k, ...polaire(r + ((i + j) % 2 ? 0.0028 : -0.0012), (i / n) * TAU)];
+  for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const [a, b, c, d] = [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)]; (i + j) % 2 ? P.push(...a, ...d, ...b, ...b, ...d, ...c) : P.push(...a, ...d, ...c, ...a, ...c, ...b); }
+  return maille(fait(P), m);
+}
+/** Raccord vissé dans un gros orifice d'axe X (s : côté), son joint et son boyau de démonstration. */
+const branche = (s, clos) => [...(clos ? [] : [revol([[0.196, 0.07], [0.196, 0.0988], [0.274, 0.0988], [0.274, 0.106], [0.2915, 0.106], [0.2915, 0.118], [0.298, 0.118], [0.298, 0.09], [0.4, 0.09], [0.4, 0.07]].map(([x, r]) => [s * x, r]), M.zingue, DEMI), torique(s * 0.283, 0.1118, 0.0125, { ...DEMI, n: 32 })]), sixPans([s * 0.298, 0], [s * 0.362, 0], 0.122, 0.0885), boyau([[s * 0.4, 0, 0], [s * 0.7, 0, 0], [s * 0.98, 0, 0]], 0.062, 6)];
 
-/* ---------- ANCIEN, à remplacer ---------- */
-const surZ = (...o) => { const g = groupe(...o); g.rotation.y = -Math.PI / 2; return g; }; // l'axe X des outils devient Z
+/** Tête de fonte de la feuille P099 : une cloison sépare la chambre sale, qui descend dans le bol, de la chambre propre, qui reçoit le centre de l'élément. */
+const XI = -0.1616, teteP099 = () => scier('tête du filtre P099', () => {
+  const tour = (pts, n = 40) => revol(pts, M.usine, { n, a0: 0.05 }), y = (l) => DRESSE(0, 0, tour(l, 56)), c = [[-0.303, -0.19], [-0.303, 0.1873], [-0.2607, 0.1873], [-0.2607, 0.2066], [-0.0624, 0.2066], [-0.0624, 0.182], [-0.046, 0.1634], [0.066, 0.1634], [0.0803, 0.2066], [0.1763, 0.2066], [0.1763, 0.1873], [0.303, 0.1873], [0.303, -0.19]], k = 0.008;
+  const g = new THREE.ExtrudeGeometry(new THREE.Shape(c.map(([a, b]) => new THREE.Vector2(a * (1 - k / 0.303), b - Math.sign(b) * k))), { depth: 0.344 - 2 * k, bevelEnabled: true, bevelThickness: k, bevelSize: k, bevelSegments: 2 }); g.translate(0, 0, -0.172 + k);
+  const o1 = [[-0.36, 0], [-0.36, 0.1465], [-0.2915, 0.1465], [-0.2915, 0.1203], [-0.2754, 0.1161], [-0.2593, 0.101]], corps = unir(DRESSE(0, 0, revol([[-0.377, 0], [-0.377, 0.296], [-0.373, 0.3006], [-0.15, 0.3006], [-0.058, 0.2], [-0.058, 0]], M.gris, { n: 64, a0: 0.05 })), maille(g, M.gris));
+  const plein = unir(soustraire(corps, y([[-0.156, 0], [-0.156, 0.2231], [-0.2006, 0.2231], [-0.2006, 0.2387], [-0.2373, 0.2387], [-0.2373, 0.2231], [-0.255, 0.2231], [-0.2585, 0.2387], [-0.42, 0.2387], [-0.42, 0]])), foret('y', -0.1731, -0.14, 0.1152, 0, 0, M.usine, 48));
+  return soustraire(plein, tour([...o1, [-0.11, 0.101], [-0.0964, 0.0875], [-0.0964, 0]]), tour([...o1.map(([a, b]) => [-a, b]), [-0.0395, 0.101], [-0.0532, 0.0875], [-0.0532, 0]]), y([[-0.2, 0], [-0.2, 0.0969], [-0.1065, 0.0969], [-0.1065, 0.0615], [-0.03, 0.0615], [-0.03, 0]]), foret('x', -0.11, -0.04, 0.0542),
+    ...[180, 150, 210].map((a) => foret('y', -0.178, -0.05, 0.0425, 0.16 * Math.cos(a * RAD), 0.16 * Math.sin(a * RAD), M.usine, 24)), DRESSE(XI, 0, tour([[0.3, 0], [0.3, 0.0888], [0.1932, 0.0888], [0.1932, 0.0489], [0.1221, 0.0489], [0.1221, 0.0406], [0.08, 0.0406], [0.08, 0]])), percer(...[[462, 186], [735, 472]].map(([a, b]) => [(a - 733) * PF, (618 - b) * PF]), 0.0048, M.usine, 12), ...[-0.127, 0.127].flatMap((a) => [-0.13, 0.13].map((b) => foret('y', 0.15, 0.3, 0.0125, a, b, M.sombre, 14))));
+});
+/** Bol d'acier à fond plein : bande moletée pour la main, six pans pour la clé. */
+const bolP099 = (clos) => { const mi = [[-1.49, 0], [-1.49, 0.222], [-0.1639, 0.214]]; return souder(groupe(DRESSE(0, 0, revol([...mi, [-0.1639, 0.2205], [-0.1665, 0.2231], [-0.2545, 0.2231], [-0.2585, 0.2384], [-0.3865, 0.2384], [-0.389, 0.2396], [-1.5254, 0.2396], [-1.5354, 0.2296], [-1.5354, 0]], M.sombre, DEMI), revol([...mi, [-0.1639, 0.2047], [-1.424, 0.2047], [-1.436, 0.199], [-1.4413, 0.187], [-1.4512, 0.08], [-1.4512, 0]], M.acier, DEMI), ...(clos ? [molette(-0.763, -0.601, 0.2405, 120, 9, M.sombre)] : [])), scier('six pans du bol P099', () => { const q = new THREE.CylinderGeometry(0.0737, 0.0737, 0.1, 6).toNonIndexed(); q.computeVertexNormals(); q.rotateY(Math.PI / 6); q.translate(0, -1.583, 0); return maille(q, M.sombre); }))); };
+/** Corps de l'indicateur, vissé dans la tête : deux petits canaux mènent la pression sale au-dessus du piston et la propre dessous. */
+const corpsIndicateur = (clos) => scier("corps de l'indicateur", () => { const tour = (pts, n = 36, m = M.usine) => revol(pts, m, { n, a0: 0.05 }), c = (a, b) => percer(a, b, 0.0036, M.usine, 10); return soustraire(unir(tour([[0.0955, 0], [0.0955, 0.0383], [0.097, 0.0398], [0.1225, 0.0398], [0.1225, 0.0482], [0.1936, 0.0482], [0.1936, 0.086], [0.2062, 0.086], [0.2062, 0.0295], [0.25, 0.0295], [0.25, 0]], 36, M.zingue), ecrou(0.2055, 0.2415, 0.012, M.zingue, 0.065)), tour([[0.21, 0], [0.21, 0.0172], [0.27, 0.0172], [0.27, 0]], 24), ...(clos ? [] : [tour([[0.112, 0], [0.112, 0.0235], [0.204, 0.0235], [0.204, 0]], 28), c([0.085, 0.0345], [0.202, 0.0345]), c([0.1985, 0.0345], [0.1985, 0.01]), c([0.1855, -0.06], [0.1855, -0.031]), c([0.1855, -0.0345], [0.114, -0.0345]), c([0.1175, -0.0345], [0.1175, -0.01])])); });
 
-/** Reste tel quel quand le reste du mécanisme devient transparent (vitrer). */
-const dense = (o) => { o.traverse((q) => { q.userData.dense = true; }); return o; }; // les passages sont le sujet : ils restent bien visibles
+/** Ce que les deux filtres ont en commun : les filets d'huile et leurs saletés, le papier qui se charge, puis le changement de l'élément. Cycle de 34 s.
+ *  La pompe pousse toujours autant d'huile : plus le papier est sale, plus l'écart de pression monte. Cinq bars lèvent le bouton rouge, six ouvrent la dérivation (notice du filtre de pression Stauff SF).
+ *  filets : chemins complets ; noirs : les mêmes, arrêtés au papier ; fuite : chemins de la dérivation. tete : huile qui s'en va quand on ouvre ; bol : huile qui part avec le bol ; jeu : pièces qui sortent ensemble, levees de levee ; neuf : l'ensemble propre qui attend à côté. */
+const CY_F = 34, PAS_F = 0.12, TOT_F = 72 * PAS_F, V_F = TOT_F / 20.9;
+function vieDuFiltre({ P, T }, { cotes: c, pap, m, avec, jeu, neuf, filets, noirs, fuite, tete, bol, fond, levee, regler }) {
+  const passe = semer(filets, 0.0078, PAS_F, m, { lg: 0.0125, geo: GRAIN_FIN, dec: 0.37 }), saletes = semer(noirs, 0.006, PAS_F * 1.5, M.noir, { lg: 0.006, geo: MIETTE, dec: 0.61 }); P('Huile qui traverse le papier', passe); P("Saletés dans l'huile", saletes);
+  const derive = semer(fuite, 0.0068, 0.075, m, { lg: 0.0105, geo: GRAIN_FIN, dec: 0.3 }), noires = semer(fuite, 0.006, 0.105, M.noir, { lg: 0.006, geo: MIETTE, dec: 0.45 }), lf = Math.max(...derive.longueurs); P('Huile non filtrée', derive); P('Saletés qui passent', noires);
+  // Saletés arrêtées : sur les crêtes et dans les creux du papier, sur son bord scié, au fond du bol
+  const alea = (i, k) => { const x = Math.sin(i * 91.7 + k * 47.3) * 24634.6345; return x - Math.floor(x); }, NS = 210, lieux = Array.from({ length: NS }, (_, i) => {
+    const a = alea(i, 1), b = alea(i, 2), ang = Math.PI * (0.03 + 0.94 * a), q = Math.round((ang / TAU) * c.n - 0.5) + 0.5, s = i % 2 ? 1 : -1, creux = i % 3 === 0, r = c.r1 + 0.0012 - (creux ? 0.012 * alea(i, 4) : 0), autour = (ro, an, h) => { const [y, z] = polaire(ro, an); return [-y, h, z]; };
+    return { p: i < 130 ? autour(r, ((q + (creux ? 0.5 : 0.14 * (a - 0.5))) / c.n) * TAU, c.h0 + 0.035 + (c.hs - c.h0 - 0.045) * b) : i < 176 ? [s * (c.r1 + 0.003), c.hs + 0.01 + (c.h1 - c.hs - 0.045) * b, -0.002 - 0.01 * a] : i < 194 ? autour(c.r1 + 0.0015, ang, c.hs + 0.003) : [fond.r * (s * (fond.r0 + (1 - fond.r0) * a)), fond.y, -0.004 - 0.1 * b], seuil: 0.05 + 0.87 * alea(i, 3), t: 0.0042 + 0.0036 * alea(i, 5) };
+  }), arretees = exemplaires(MIETTE, M.noir, NS), taille = new THREE.Vector3(), propre = PAPIER_NEUF.color.clone(), sale = new THREE.Color(0x8f7443); arretees.castShadow = false; avec('Saletés arrêtées', arretees);
+  let avant = -1; const encrasser = (k) => { if (k === avant) return; avant = k; lieux.forEach((l, i) => { taille.setScalar(l.t * borne((k - l.seuil) / 0.035) + 1e-6); arretees.placer(i, ...l.p, i, taille); }); arretees.fini(); pap.color.copy(propre).lerp(sale, k); };
+  const teints = [...tete, bol, passe];
+  T((t) => {
+    const p = phase(t, CY_F) * CY_F, q = Math.min(p, 24.6), fini = p > 32.3, k = fini ? 0.046 : p < 15 ? 0.046 + 0.0593 * p : Math.min(1, 0.935 + 0.0176 * (p - 15)), dp = p > 24.6 ? 0 : 0.5 + 5.5 * k ** 3, chemin = V_F * (Math.min(q, 18.8) + 0.362 * Math.max(0, q - 18.8)), x = 0.42 * (q - 18.8);
+    encrasser(k); passe.avancer(chemin); saletes.avancer(chemin); derive.visible = noires.visible = p > 18.8 && p < 25.2; if (derive.visible) { const vu = borne(x / lf); derive.avancer(x, vu); noires.avancer(x, vu); }
+    regler(p, part(p, 18.7, 19.1) - part(p, 24.5, 24.9), dp);
+    const leve = part(p, 25.5, 27.3), cote = part(p, 27.2, 28.7), vient = part(p, 28.3, 29.8), pose = part(p, 29.7, 31.3), vide = p > 25.5 && p < 33; for (const g of jeu) g.position.set(fini ? 0 : -0.86 * cote, fini ? 0 : levee * leve, 0);
+    neuf.visible = p > 24.3 && !fini; neuf.position.set(0.86 * (1 - vient), levee * (1 - pose), 0);
+    for (const g of [...tete, passe, saletes]) g.visible = !vide; bol.visible = !(fini && p < 33); for (const g of teints) teinter(g, p > 25 && p < 33.5 ? M.huile : m);
+  });
+}
+/** Copie propre de ce qui sort du filtre. */
+const copieNeuve = (pap, ...l) => { const g = groupe(...l.map((o) => o.clone(true))); g.traverse((q) => { if (q.material === pap) q.material = PAPIER_NEUF; }); return g; };
+const liquideY = (pts, m, q = DEMI) => DRESSE(0, 0, en(revol(pts, m, { ...q, coupe: m }), 0, 0, FIN)), trempe = (g) => { g.traverse((q) => { if (q.isMesh) q.userData.dense = true; }); return g; };
 
-const net = (o) => { o.traverse((q) => { q.userData.net = true; }); return o; };
+/** Filtre à huile : l'huile sale remplit le bol autour de l'élément, traverse le papier de dehors en dedans et ressort propre par le centre. retour : le filtre de retour posé sur le réservoir (STM-1500) ; sinon, le filtre de pression de la feuille P099 (LP12). */
+export function filtre(atelier, { retour = false } = {}) { (retour ? filtreRetour : filtrePression)(atelier); }
 
-/** Filet d'huile à vitesse réelle : pousser(t, vitesse en unités par seconde). */
-function ancienFilet(pts, m, r = 0.014, serre = 3.4) {
-  const L = courbe(pts).getLength(), f = flux(pts, m, { n: Math.max(3, Math.round(L / (r * serre))), r });
-  let q = 0, avant = null;
-  f.pousser = (t, v) => { if (avant != null) q += Math.min(0.1, Math.max(0, t - avant)) * v / L; avant = t; f.avancer(q); };
-  return f;
+function filtrePression({ P, T }) {
+  const clos = estFerme(), un = (...l) => souder(groupe(...l)), fin = { ...DEMI, n: 30 }, jeu = [], avec = (nom, ...l) => { const g = groupe(...l); jeu.push(g); P(nom, g); return g; }, px = (x, y) => [(x - 733) * PF, (618 - y) * PF]; // jeu : ce qui part avec le bol quand on le dévisse
+  const bol = bolP099(clos); P('Tête du filtre, en fonte', teteP099()); avec("Bol d'acier", bol);
+  P('Indicateur de colmatage', un(DRESSE(XI, 0, corpsIndicateur(clos), torique(0.1295, 0.0455, 0.006, fin), torique(0.102, 0.0375, 0.006, fin)))); const bouton = groupe(DRESSE(XI, 0, revol([[0.212, 0.0125], [0.212, 0.0162], [0.25, 0.0162], [0.2535, 0.0125], [0.2535, 0], [0.245, 0], [0.245, 0.0125]], M.rouge, { ...fin, coupe: M.rouge }))); P("Bouton rouge de l'indicateur", bouton);
+  P("Boyau d'arrivée, huile sale", horsTaille(groupe(un(...branche(-1, clos))))); P('Boyau de sortie, huile propre', horsTaille(groupe(un(...branche(1, clos))))); if (clos) return;
+  P("Douille où s'emboîte l'élément", un(DRESSE(0, 0, revol(hr([927, 850], [944, 850], [944, 1410], [927, 1410]), M.zingue, DEMI))));
+  P("Joint torique et bague d'appui du bol", un(DRESSE(0, 0, torique(-0.2105, 0.2312, 0.0155, DEMI), revol([[-0.2195, 0.2236], [-0.2195, 0.2384], [-0.2285, 0.2384], [-0.2285, 0.2236]], M.teflon, { ...DEMI, coupe: M.teflon }))));
+  const pap = PAPIER_NEUF.clone(), cotes = { h0: -1.3843, h1: -0.2026, hs: -0.84, r0: 0.1083, r1: 0.1804, rt: 0.1014, n: 52, haut: hr([981, 1043], [1130, 1043], [1136, 1049], [1136, 1115], [1126, 1115], [1126, 1058], [981, 1058]), bas: hr([733, 3633], [1126, 3633], [1126, 3577], [1136, 3577], [1136, 3642], [1130, 3648], [733, 3648]), joints: [hr([947, 999], [951, 995], [977, 995], [981, 999], [981, 1052], [947, 1052])] }, papier = element({ ...cotes, pap }); avec("Papier plissé de l'élément", papier);
+  /* Dérivation vissée dans la cloison : siège percé de six trous, disque qui coulisse sur la tige, ressort appuyé sur une coupelle au bout de la tige */
+  const trous = [0, 60, 120, 180, 240, 300].map((a) => polaire(0.028, a * RAD));
+  P('Siège de la dérivation', peindre(scier('siège de la dérivation', () => soustraire(unir(revol(xr([500, 0], [500, 119], [637, 119], [637, 0]), M.laiton, { n: 36, a0: 0.05 }), ecrou(px(497, 0)[0], px(532, 0)[0], 0.03, M.laiton, 0.0665)), foret('x', -0.12, -0.03, 0.0109, 0, 0, M.usine, 20), ...trous.map(([y, z]) => foret('x', -0.12, -0.03, 0.0076, y, z, M.usine, 16)))), [M.coupe, LAITON_SCIE]));
+  const clapet = groupe(revol(xr([637, 24], [637, 101], [640, 104], [660, 104], [668, 97], [668, 58], [687, 54], [687, 24]), M.acier, { n: 40 })), ressortD = ressortVif(58 * PF, 10 * PF, 7.5); P('Clapet de dérivation', clapet, un(revol(xr([485, 0], [485, 36], [497, 38], [497, 23], [950, 23], [950, 46], [962, 42], [972, 24], [975, 0]), M.zingue, { n: 28 }), revol(xr([902, 76], [902, 84], [937, 84], [950, 72], [950, 24], [941, 24], [941, 68], [934, 76]), M.zingue, { n: 36 }))); P('Ressort de la dérivation', ressortD);
+  // Piston aimanté de l'indicateur : tant que l'aimant est tout près du bouton, il le retient
+  const aimant = groupe(DRESSE(XI, 0, revol([[0.163, 0.0195], [0.163, 0.0229], [0.1935, 0.0229], [0.1935, 0], [0.176, 0], [0.176, 0.0195]], M.bronze, { ...fin, coupe: M.bronze }), revol([[0.1935, 0], [0.1935, 0.0165], [0.2025, 0.0165], [0.2025, 0]], M.carbure, { ...fin, coupe: M.carbure }))), ressortI = ressortVif(0.0155, 0.0026, 4.5); P("Piston aimanté de l'indicateur", aimant); P("Ressort de l'indicateur", DRESSE(XI, 0, ressortI));
+  /* Huile de la tête et des boyaux, avant puis après le papier ; huile du bol */
+  const canal = (...l) => veine(l.map(([h, r]) => [XI - r, h]), 0.0034), avant = trempe(un(veine([[-0.196, 0], [-0.0964, 0]], 0.1), veine([[-0.98, 0], [-0.196, 0]], 0.0615), veine([[-0.16, -0.088], [-0.16, -0.1565]], 0.0415), ...[-0.028, 0.028].map((y) => veine([[-0.1075, y], [-0.045, y]], 0.0074)), canal([0.09, 0.0345], [0.1985, 0.0345], [0.1985, 0.0235]))), tournant = [[0.1855, -0.05], [0.1855, -0.0345], [0.1175, -0.0345], [0.1175, -0.0235]];
+  const apres = trempe(un(veine([[-0.0532, 0], [0.196, 0]], 0.1), veine([[0.196, 0], [0.98, 0]], 0.0615), liquideY([[-0.3635, 0], [-0.3635, 0.0885], [-0.1065, 0.0885], [-0.1065, 0.0613], [-0.088, 0.0613], [-0.088, 0]], M.pression), canal(...tournant), veine([px(478, 203), px(672, 407)], 0.0045), DRESSE(XI, 0, en(revol([[0.1125, 0], [0.1125, 0.0235], [0.16, 0.0235], [0.16, 0]], M.pression, { ...fin, coupe: M.pression }), 0, 0, FIN)))), hs = cotes.hs;
+  const autour = trempe(un(liquideY([[-0.157, 0.1157], [-0.157, 0.2045], [-1.424, 0.2045], [-1.436, 0.1988], [-1.4411, 0.1868], [-1.451, 0.08], [-1.451, 0], [-1.3915, 0], [-1.3915, 0.1852], [-0.1945, 0.1852], [-0.1945, 0.1157]], M.pression), liquideY([[hs, 0], [hs, 0.1008], [-0.3637, 0.1008], [-0.3637, 0]], M.pression), liquideY([[hs - 0.02, 0], [hs - 0.02, 0.1008], [hs - 0.0006, 0.1008], [hs - 0.0006, 0]], M.pression, { n: 36 }))); P('Huile sale, avant le papier', avant); P('Huile propre, après le papier', apres); avec('Huile dans le bol', autour);
+  // Huit filets : quatre hauteurs de traversée, des deux côtés ; ceux de droite font le tour par derrière. À la sortie, chacun garde son rang
+  const filets = [], noirs = [], U = (j) => -0.049 + j * 0.014; for (let j = 0; j < 8; j++) {
+    const s = j % 2 ? 1 : -1, i = j >> 1, y = [-0.33, -0.5, -0.68, -1.12][i] - (s > 0 ? 0.07 : 0), c = s * [0.072, 0.05, 0.03, 0.01][i], rang = s < 0 ? i : 7 - i, v = U(7 - rang), z = rang < 4 ? -0.052 : 0, dx = ((j % 4) - 1.5) * 0.014;
+    const entre = [[-0.98, U(j)], [-0.36, U(j)], [-0.215 + dx, U(j) * 0.9 - 0.006], [-0.168 + dx, -0.085], [-0.166 + dx, -0.15], ...(s < 0 ? [[-0.188, -0.178]] : [...[200, 235, 270, 305, 340].map((a) => [0.168 * Math.cos(a * RAD), -0.176, 0.168 * Math.sin(a * RAD)]), [0.188, -0.178]]), [s * 0.195, -0.215], [s * 0.195, y + 0.035], [s * 0.184, y + 0.004]];
+    noirs.push(entre); filets.push([...entre, [s * 0.144, y - 0.004], [s * 0.1, y - 0.004], [c, y + 0.05], [c, -0.39], [c * 0.8, -0.2], [c * 0.76, -0.104, z * 0.5], [c * 0.72 + 0.012, -0.072, z], [0.09, -0.06 + 0.45 * (v + 0.06), z], [0.19, v], [0.4, v], [0.98, v]]);
+  }
+  // Dérivation ouverte : l'huile sale passe par les trous du siège, contourne le disque et sort sans avoir vu le papier
+  const fuite = [[1, 0.0045], [-1, 0.0045], [1, -0.0035], [-1, -0.0035]].map(([s, e]) => [[-0.2, s * 0.04 + e], [-0.125, s * 0.029 + e], [-0.05, s * 0.028 + e * 0.6], [-0.0335, s * 0.036 + e * 0.5], [-0.0265, s * 0.0535], [-0.004, s * 0.0615 + e], [0.11, s * 0.056 + e * 2], [0.24, s * 0.034 + e * 2], [0.4, s * 0.028 + e * 2], [0.98, s * 0.028 + e * 2]]);
+  const neuf = copieNeuve(pap, bol, papier); P('Élément neuf dans le bol nettoyé', neuf);
+  vieDuFiltre({ P, T }, { cotes, pap, m: M.pression, avec, jeu, neuf, filets, noirs, fuite, tete: [avant, apres], bol: autour, fond: { r: 0.17, r0: 0, y: -1.4385 }, levee: -0.27, regler: (p, ouv, dp) => { const d = 0.036 * ouv, a = 0.011 * part(dp, 3.4, 5); clapet.position.x = d; ressortD.regler(px(668, 0)[0] + d, px(941, 0)[0]); aimant.position.y = -a; ressortI.regler(0.112, 0.176 - a); bouton.position.y = 0.03 * (part(p, 15, 15.15) - part(p, 31.5, 31.9)); } });
 }
 
-/** Filtre à cartouche : l'huile traverse le papier de dehors en dedans ; colmaté, le clapet de dérivation s'ouvre. */
-export function filtre({ P, T }, { dehors = false, place = false }) {
-  const xt = place ? 0.32 : 0.75;
-  const o = ouvert(15, 165), W = (...x) => { const g = groupe(...x); g.rotation.z = Math.PI / 2; return g; };
-  P('Tête du filtre', W(revol([[0.42, 0], [0.42, 0.03], [0.5, 0.03], [0.5, 0.1], [0.42, 0.1], [0.42, 0.26], [0.7, 0.26], [0.7, 0]], M.gris, o))); P('Bol', W(revol([[-0.5, 0], [-0.5, 0.2], [-0.46, 0.24], [0.42, 0.24], [0.42, 0.222], [-0.44, 0.222], [-0.475, 0.19], [-0.475, 0]], M.sombre, o)));
-  const pap = new THREE.MeshStandardMaterial({ color: 0xe8d9a8, roughness: 0.9, side: THREE.DoubleSide }), el = groupe(), nb = 44; for (let i = 0; i < nb; i++) { const a = 168 * RAD + (i / nb) * (TAU - 156 * RAD), b = boite(0.76, 0.052, 0.004, pap); b.position.set(-0.03, ...polaire(0.146, a)); b.rotation.x = a + (i % 2 ? 0.25 : -0.25); el.add(b); }
-  if (!dehors) P('Cartouche plissée', W(el, bague(-0.42, -0.4, 0.0, 0.18, M.acier, o), bague(0.35, 0.37, 0.05, 0.18, M.acier, o), revol([[-0.4, 0.105], [-0.4, 0.112], [0.35, 0.112], [0.35, 0.105]], M.acier, o)));
-  const cl = groupe(maille(new THREE.SphereGeometry(0.045, 24, 16), M.bronze)), rs = ressort(0.034, 0.006, 5); rs.rotation.z = Math.PI / 2; if (!dehors) P('Clapet de dérivation', cl, rs);
-  const E = [[-xt, 0.58, 0], [-0.3, 0.58, 0], [-0.205, 0.45, 0.02], [-0.205, 0.1, 0.03]], tra = [0.28, 0.12, -0.04, -0.2, -0.34].map((y) => [[-0.205, y + 0.06, 0.04], [-0.13, y, 0.05], [-0.04, y + 0.02, 0.03], [0, y + 0.16, 0]]), S = [[0, -0.2, 0], [0, 0.4, 0], [0.12, 0.58, 0], [xt, 0.58, 0]], D = [[-0.3, 0.6, 0.02], [-0.1, 0.64, 0.02], [0.05, 0.6, 0.02], [0.3, 0.58, 0]];
-  const fE = flux(E, M.retour, { n: 18, r: 0.015, dispersion: 0.01 }), fT = tra.map((l) => flux(l, M.retour, { n: 5, r: 0.012 })), fS = flux(S, M.retour, { n: 18, r: 0.015, dispersion: 0.01 }), fD = flux(D, M.huile, { n: 10, r: 0.015 });
-  P("Arrivée d'huile sale", tuyau([[-xt, 0.58, 0], [-0.26, 0.58, 0]], 0.05, dehors ? M.caoutchouc : M.verre), fE); P('Huile propre', tuyau([[0.26, 0.58, 0], [xt, 0.58, 0]], 0.05, dehors ? M.caoutchouc : M.verre), fS); if (!dehors) { P("Huile à travers le papier", ...fT); P('Dérivation', fD); }
-  const sal = groupe(...Array.from({ length: 60 }, (_, i) => en(maille(new THREE.SphereGeometry(0.0075, 8, 6), M.noir), -0.177 - 0.006 * Math.sin(i * 3.1), -0.38 + 0.72 * ((i * 0.618) % 1), 0.09 * Math.sin(i * 7.7)))); if (!dehors) P('Saletés arrêtées', sal);
-  const g = ancienManometre(-0.55, 0.88, 0, 0.12); P('Indicateur de colmatage', g, tuyau([[-0.55, 0.63, 0], [-0.55, 0.78, 0]], 0.016, M.acier));
-  const c = [fE, ...fT, fS, fD].map(coule), propre = new THREE.Color(0xe8d9a8), sale = new THREE.Color(0x5a4a30);
-  T((t) => { const p = phase(t, 16), k = part(p, 0.05, 0.65), der = part(p, 0.68, 0.74) - part(p, 0.97, 1); pap.color.copy(propre).lerp(sale, k); sal.children.forEach((q, i) => { q.visible = i / 60 < k; }); g.regler(0.12 + 0.62 * k); cl.position.set(0, 0.53 + 0.055 * der, 0); rs.position.set(0, 0.56 + 0.055 * der, 0); rs.scale.x = 0.11 - 0.055 * der; const q = 1 - 0.85 * k; c[0](t, 0.35); for (let i = 1; i <= 5; i++) c[i](t, 0.45 * q); fD.visible = der > 0.3; c[6](t, 0.35); c[7](t, 0.6 * der); });
-}
-
-filtre.vue = [0.12, 0.3, 1];
-filtre.hors = /^Indicateur/;
+function filtreRetour(atelier) { filtrePression(atelier); }
+filtre.vue = [0.12, 0.4, 1];
+filtre.ecorche = true;
+filtre.hors = /^(Boyau|Réservoir)/;
