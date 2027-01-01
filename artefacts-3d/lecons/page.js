@@ -46,7 +46,7 @@ const viewer = new Viewer($('scene'), {
   onSelect: (chemin) => toucher(chemin),
   insets: () => { const l = $('scene').clientWidth, h = $('scene').clientHeight, c = $('carte'), barre = ecran && tous ? 54 : 0; // les catégories passent en haut de l'image
     if (ecran && !c.hidden) return l > h ? { top: 20 + barre, bottom: 76, left: c.offsetWidth + 24, right: 20 } : { top: c.offsetHeight + 24 + barre, bottom: 124, left: 14, right: 14 };
-    return l >= 620 ? { top: 48 + barre / 2, bottom: 76, left: 165, right: 165 } : { top: 46 + barre / 2, bottom: 112, left: 14, right: 14 }; },
+    return l >= 620 ? { top: c.hidden ? 48 + barre / 2 : c.offsetHeight + 24, bottom: 76, left: 165, right: 165 } : { top: c.hidden ? 46 + barre / 2 : Math.min(c.offsetHeight + 20, h * 0.5), bottom: 112, left: 14, right: 14 }; }, // la carte ouverte ne cache pas ce qu'elle explique
 });
 viewer.setLabels(false); suivreCamera(viewer.scene);
 /** Contour blanc de la pièce touchée. */
@@ -92,6 +92,42 @@ const AUTOUR = [[0, 0], ...[9, 18, 27].flatMap((d) => Array.from({ length: 8 }, 
     let mieux = 0, d = Infinity; lieu.liste.forEach((q, i) => { for (const g of q.racines) { const x = new THREE.Box3().setFromObject(g).distanceToPoint(h.point); if (x < d) { d = x; mieux = i; } } });
     return [String(mieux), 'proche'];
   };
+  // Où qu'on touche la foreuse, un mécanisme répond : celui que sert le boyau touché, sinon le plus proche (distance à sa forme, pas à sa boîte).
+  const brut = viewer._pick;
+  /** Points pris sur la forme d'un mécanisme, pour mesurer de près sans parcourir toute sa géométrie. */
+  const nuage = (q, racines) => (q.nuage ||= (() => {
+    const pts = [], m = new THREE.Matrix4();
+    for (const g of racines) { g.updateWorldMatrix(true, true); g.traverse((o) => {
+      if (!o.isMesh || o.userData.isEdges || o.userData.flux) return;
+      const P = o.geometry.attributes.position, pas_ = Math.max(1, Math.ceil(P.count / 40)), n = o.isInstancedMesh ? o.count : 0;
+      if (n) for (let j = 0; j < n; j += Math.ceil(n / 20)) { o.getMatrixAt(j, m); pts.push(new THREE.Vector3().fromBufferAttribute(P, 0).applyMatrix4(m).applyMatrix4(o.matrixWorld)); }
+      else for (let j = 0; j < P.count; j += pas_) pts.push(new THREE.Vector3().fromBufferAttribute(P, j).applyMatrix4(o.matrixWorld));
+    }); }
+    return pts;
+  })());
+  const ecart = (pts, p) => { let d = Infinity; for (const v of pts) d = Math.min(d, v.distanceToSquared(p)); return Math.sqrt(d); };
+  /** Le mécanisme le plus proche ; malus : l'électricité, dont les câbles traversent toute la machine, ne gagne que de près. */
+  const voisin = (liste, mesure, malus) => { let mieux = liste[0], d = Infinity; for (const q of liste) { const x = mesure(nuage(q, q.racines)) + (electrique(q.lecon) ? malus : 0); if (x < d) { d = x; mieux = q; } } return mieux; };
+  viewer.plusProche = (p) => voisin(lieu.liste, (pts) => ecart(pts, p), 0.2);
+  viewer._pick = (e) => {
+    const c = brut(e); if (!lieu || e.type === 'pointermove' || e.type === 'dblclick') return c;
+    const b = c?.[0] === 'boyau' ? c[1] : -1; if (!pleine && c && b < 0 && c[1] !== 'proche') return c;
+    const tuyaux = conduitsDe(viewer.model); if (!lieu.tous && !pleine && b >= 0 && lieu.habits.get(tuyaux[b].meshes[0])?.emissiveMap) return c; // un boyau de la leçon : sa fiche
+    let p = null;
+    if (b >= 0) { for (const [dx, dy] of AUTOUR) { const h = viser(e, dx, dy, tuyaux[b].meshes)[0]; if (h) { p = h.point; break; } } p ||= new THREE.Box3().setFromObject(tuyaux[b].meshes[0]).getCenter(new THREE.Vector3()); }
+    else { const h = pleine ? viser(e, 0, 0, [viewer.model.root]).find(({ object }) => !(lieu.complet || lieu).objets.some((g) => dans(object, g))) : visible(e, 0, 0); if (h) p = h.point; }
+    if (lieu.tous) {
+      const servis = b >= 0 ? lieu.liste.filter((q) => q.boyaux.includes(tuyaux[b])) : []; let q;
+      if (p) q = voisin(servis.length ? servis : lieu.liste, (pts) => ecart(pts, p), 0.2);
+      else { const r = toile.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, v = new THREE.Vector3(); // à côté de la foreuse : le plus proche à l'écran
+        q = voisin(lieu.liste, (pts) => { let d = Infinity; for (const k of pts) { v.copy(k).project(viewer.camera); if (v.z < 1) d = Math.min(d, Math.hypot(((v.x + 1) / 2) * r.width - x, ((1 - v.y) / 2) * r.height - y)); } return d; }, 40); }
+      const i = String(lieu.liste.indexOf(q)); return b >= 0 ? [i, 'boyau', b, !!servis.length] : [i, 'proche'];
+    }
+    if (!p) return pleine ? ['pleine'] : null;
+    let pres = null, d = 0.15; // une seule leçon : sa pièce la plus proche à moins de 15 cm, sinon le mécanisme voisin
+    for (const q of lieu.objets[0].userData.parts || []) { if (!q.userData.partRef) continue; const x = ecart(nuage({}, [q]), p); if (x < d) { d = x; pres = q.userData.partRef; } }
+    return pres ? (pleine ? ['pleine'] : [pres]) : ['autre', p, b];
+  };
   // Un doigt tremble : jusqu'à 14 px, c'est encore toucher (la visionneuse s'arrête à 5). Et après un zoom à deux doigts, celui qui reste ne tourne pas la vue.
   const doigts = new Map(); let pince = false;
   toile.addEventListener('pointerdown', (e) => { if (e.isPrimary) { doigts.clear(); pince = false; } doigts.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]); if (doigts.size > 1) pince = true; doser(e); }, true);
@@ -134,9 +170,17 @@ function direBoyau(i) {
   if (sert.length) pas_.before(el('p', sert.length > 1 ? 'Il sert à ces mécanismes :' : 'Il sert à ce mécanisme :')); else if (ici) pas_.before(el('p', `Il sert à : ${lecon.nom}.`));
   legender();
 }
+/** Depuis une leçon, l'endroit touché appartient à un autre mécanisme : retour à la foreuse entière, sur celui-là. */
+async function autreMecanisme(p, b) {
+  const id = lieu.id; categorie = ''; foreuse = id; $('foreuse').value = id; touche = null; menu(); await montrerTous(id, true);
+  if (!lieu?.tous || lieu.id !== id || !$('attente').hidden) return;
+  const h = b >= 0 ? conduitsDe(viewer.model)[b] : null, s = h ? lieu.liste.findIndex((q) => q.boyaux.includes(h)) : -1, i = s >= 0 ? s : lieu.liste.indexOf(viewer.plusProche(p));
+  toucher(b >= 0 ? [String(i), 'boyau', b, s >= 0] : [String(i), 'proche']);
+}
 /** Réagit tout de suite sur la 3D : contour blanc, carte qui dit ce que c'est, et la vue s'en approche. */
 function toucher(chemin) {
   if (mode !== 'lecons') return;
+  if (chemin?.[0] === 'autre') { autreMecanisme(chemin[1], chemin[2]); return; }
   if (chemin?.[0] === 'boyau') { direBoyau(chemin[1]); return; }
   boyau = null; if (chemin?.[0] === 'pleine') chemin = null;
   if (pleine) { pleine = false; habiller(); boutonDehors(); if (!lieu?.tous) { cadrerLieu(); return; } }
@@ -144,7 +188,7 @@ function toucher(chemin) {
     const i = chemin ? +chemin[0] : -1, deja = choisi === i; choisi = i; if (i < 0) { fermerCarte(); return; }
     const q = lieu.liste[i]; if (deja && !chemin[1]) { ouvrir(q.lecon); return; }
     habiller(); cerner(); const b = new THREE.Box3().setFromObject(q.racines[0]), t = b.getSize(new THREE.Vector3()), dir = viewer.camera.position.clone().sub(viewer.controls.target).normalize();
-    carte(q.nom, `${chemin[1] ? "C'est le mécanisme le plus proche de l'endroit touché. " : ''}${q.lecon.role}${q.boyaux.length ? ` ${q.boyaux.length > 1 ? 'Ses' : 'Son'} ${compte(q)} ${q.boyaux.length > 1 ? 'sont montrés' : 'est montré'}.` : q.lecon.trajet ? ' Ses boyaux ne sont pas dans le modèle 3D.' : ''}`, [['Comprendre', () => ouvrir(q.lecon), true], ["Voir l'ensemble", () => { fermerCarte(); cadrerTous(); }]]);
+    carte(q.nom, `${chemin[1] === 'boyau' ? (chemin[3] ? 'Le boyau touché sert à ce mécanisme. ' : "C'est le mécanisme le plus proche du boyau touché. ") : chemin[1] ? "C'est le mécanisme le plus proche de l'endroit touché. " : ''}${q.lecon.role}${q.boyaux.length ? ` ${q.boyaux.length > 1 ? 'Ses' : 'Son'} ${compte(q)} ${q.boyaux.length > 1 ? 'sont montrés' : 'est montré'}.` : q.lecon.trajet ? ' Ses boyaux ne sont pas dans le modèle 3D.' : ''}`, [['Comprendre', () => ouvrir(q.lecon), true], ...(chemin[1] === 'boyau' ? [['Voir le boyau', () => toucher(['boyau', chemin[2]])]] : []), ["Voir l'ensemble", () => { fermerCarte(); cadrerTous(); }]]);
     b.expandByVector(t.multiplyScalar(0.25).addScalar(0.12)); viewer.frame({ box: b, dir: dir.toArray() });
     return;
   }
