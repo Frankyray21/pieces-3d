@@ -239,7 +239,7 @@ function orbitalCarre({ m, z, place = false }) {
   const vrai = (...l) => l.filter(Boolean), dos = souder(arriere, boulons, cordon(xb), cordon(xd));
   const pieces = [
     ['Corps avant, à bride', souder(avant, entre, cordon(0.09), cordon(xa))], ['Corps arrière, à deux orifices', dos], ['Arbre creux et joint à lèvre', groupe(tourne, souder(moyeu, levre), dents)], ['Roulements coniques', roulements], ['Cardan', c1], ['Rotor à six dents', rotor], ['Anneau à sept rouleaux', groupe(ouverte, entiere, rouleaux)],
-    ["Chambres d'huile", cases], ['Plaque à canaux', groupe(plaqueM, plaqueV, ...(suivie ? [canaux] : []))], ['Disque distributeur', disque], ['Petit cardan du disque', c2], ["Plaque d'équilibrage et rondelle ressort", equilibre], ['Huile des galeries', ga, gb],
+    ["Chambres d'huile", cases], ['Plaque à canaux', groupe(plaqueM, ...(suivie ? [canaux] : []))], ['Plaque à canaux, en verre ici', plaqueV], ['Disque distributeur', disque], ['Petit cardan du disque', c2], ["Plaque d'équilibrage et rondelle ressort", equilibre], ['Huile des galeries', ga, gb],
     ['Orifice A', bA, ...vrai(fa)], ['Orifice B', bB, ...vrai(fb)], ['Drain', boyau(0.071, 0, 0.0095, 0.142), ...vrai(fd)],
   ];
   const scies = Array.from({ length: n }, (_, i) => i).filter((i) => !pleins.includes(i)); // chambres, canaux et rouleaux emportés par la scie
