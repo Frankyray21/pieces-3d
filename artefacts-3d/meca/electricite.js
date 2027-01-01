@@ -209,7 +209,7 @@ export const APPAREILS = {
     L.boite(-a, a, -b, b, 0.8, 2.6, T.noir, 0.12).boite(-a, a, b - 1.25, b, 2.6, 3.3, T.noir, 0.1).boite(-a, a, -b, -b + 2, 2.6, 3.3, T.noir, 0.1); for (const s of [-1, 1]) for (const x of [-a * 0.52, a * 0.52]) L.vis(x, s * (b - 0.62), 3.3, 0.28);
     L.boite(-c, c, y0, y1, 2.6, 2.9, T.boitier); for (const x of [-c, c]) for (const y of [y0, y1]) L.boite(x - 0.05, x + 0.05, y - 0.05, y + 0.05, 2.9, 6.6, T.blanc); for (const y of [y0, y1]) L.boite(-c, c, y - 0.06, y + 0.06, 6.5, 6.62, T.blanc); for (const x of [-c, c]) L.boite(x - 0.06, x + 0.06, y0, y1, 6.5, 6.62, T.blanc);
     L.cyl([0, -1.35, 4.2], [0, 0.35, 4.2], Math.min(0.85, a * 0.62), T.cuivre, 14).cyl([0, -1.5, 4.2], [0, -1.35, 4.2], a * 0.72, T.blanc, 14).cyl([0, 0.35, 4.2], [0, 0.5, 4.2], a * 0.72, T.blanc, 14).boite(-0.3, 0.3, 0.5, 0.72, 2.9, 4.5, T.acier).boite(-0.28, 0.28, 1.9, 2.3, 2.9, 5, T.cuivre).rond(0, 1.9, 0.2, 5, 5.15, T.zingue, 8);
-    L.boite(a * 0.2, a * 0.78, -1.62, -1.2, 6.5, 6.75, T.ledVert); return { w, h, d: 7, n: 2, e: w * 0.5, z: 2, et: [0, -b + 1.1, 3.32, w - 0.1, 1.7], armature: true };
+    L.boite(a * 0.2, a * 0.78, 1.95, 2.35, 6.5, 6.75, T.ledVert); return { w, h, d: 7, n: 2, e: w * 0.5, z: 2, et: [0, -b + 1.1, 3.32, w - 0.1, 1.7], armature: true };
   },
   min: (L) => { // minuterie sur rail
     L.boite(-1.1, 1.1, -4.4, 4.4, 0.8, 4.6, T.clair, 0.1).boite(-1.1, 1.1, -2.5, 2.5, 4.6, 6.6, T.clair, 0.12).rond(0, 1.35, 0.72, 6.6, 7, T.blanc, 16, 0.08).plat(-0.06, 0.06, 1.35, 2, 7.01, T.vide).rond(0, -0.2, 0.55, 6.6, 7, T.blanc, 14, 0.08).plat(-0.05, 0.05, -0.2, 0.3, 7.01, T.vide).boite(-0.8, -0.3, -1, -0.75, 6.6, 6.75, T.ledVert);

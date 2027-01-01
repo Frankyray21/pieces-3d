@@ -49,10 +49,10 @@ const STM = { nom: 'STM-1500', feuilles: 'P095, P024, P025, P084 à P094', dispo
   ],
   porte: [
     ['AU', 'au', -21.5, 58, "arrêt d'urgence", CHAMPIGNON, 'au'],
-    ['GC-START', 'pb', -12.4, 51.8, 'bouton du contrôle de terre', "On le tient quelques secondes : il ferme la boucle le temps que la mine donne le 600 V et que R1 prenne la relève.", 'gcb', { t: 'noir' }],
-    ['START', 'pb', -4.6, 51.8, 'bouton de départ', 'Vert. Il ferme la chaîne de démarrage un instant.', 'dep', { t: 'vert' }], ['STOP', 'pb', 2.6, 51.8, "bouton d'arrêt normal", 'Rouge. Il arrête le moteur, mais tout reste sous tension.', 'jamais', { t: 'rouge' }], ['RESET', 'pb', 9.8, 51.8, 'bouton de réarmement', "Il efface un défaut du démarreur, une fois la cause trouvée.", 'reset', { t: 'sarcelle' }],
-    ['POWER-ON', 'led', -12.4, 61.8, 'voyant sous tension', 'Vert : le 120 V de la commande est là.', 'v120', { t: 'ledVert' }], ['READY', 'led', -4.6, 61.8, 'voyant prêt', "Vert : le relais Bender n'a pas vu de fuite.", 'pret', { t: 'ledVert' }], ['FAULT', 'led', 2.6, 61.8, 'voyant défaut du démarreur', 'Rouge, allumé par un contact du démarreur.', 'jamais', { t: 'ledRouge' }],
-    ['LOW-OIL', 'led', 9.8, 61.8, "voyant d'huile basse", "Rouge. Il s'allume quand R5 lâche.", 'jamais', { t: 'ledRouge' }], ['GND-FAULT', 'led', 17.6, 61.8, 'voyant fuite à la terre', 'Rouge. Le même bouton réarme le relais Bender.', 'fauteR', { t: 'ledRouge' }],
+    ['GC-START', 'pb', -13.2, 51.8, 'bouton du contrôle de terre', "On le tient quelques secondes : il ferme la boucle le temps que la mine donne le 600 V et que R1 prenne la relève.", 'gcb', { t: 'noir' }],
+    ['START', 'pb', -5.8, 51.8, 'bouton de départ', 'Vert. Il ferme la chaîne de démarrage un instant.', 'dep', { t: 'vert' }], ['STOP', 'pb', 1.6, 51.8, "bouton d'arrêt normal", 'Rouge. Il arrête le moteur, mais tout reste sous tension.', 'jamais', { t: 'rouge' }], ['RESET', 'pb', 9, 51.8, 'bouton de réarmement', "Il efface un défaut du démarreur, une fois la cause trouvée.", 'reset', { t: 'sarcelle' }],
+    ['POWER-ON', 'led', -13.2, 61.8, 'voyant sous tension', 'Vert : le 120 V de la commande est là.', 'v120', { t: 'ledVert' }], ['READY', 'led', -5.8, 61.8, 'voyant prêt', "Vert : le relais Bender n'a pas vu de fuite.", 'pret', { t: 'ledVert' }], ['FAULT', 'led', 1.6, 61.8, 'voyant défaut du démarreur', 'Rouge, allumé par un contact du démarreur.', 'jamais', { t: 'ledRouge' }],
+    ['LOW-OIL', 'led', 9, 61.8, "voyant d'huile basse", "Rouge. Il s'allume quand R5 lâche.", 'jamais', { t: 'ledRouge' }], ['GND-FAULT', 'led', 16.4, 61.8, 'voyant fuite à la terre', 'Rouge. Le même bouton réarme le relais Bender.', 'fauteR', { t: 'ledRouge' }],
     ['PRISES', 'prise', 17.6, 52.2, 'prises 120 V protégées', "Le schéma en montre deux ; une seule est dessinée. Elles coupent toutes seules à la moindre fuite : elles protègent la personne, pas le moteur.", 'v120'],
   ],
   fils: [
@@ -228,9 +228,9 @@ const CUBEX = { nom: 'Cubex 5200', feuilles: 'F24 à F28', disposition: 'schema'
     V(['OL', 'M1', 'LT1', 'M'], ['depart', 'phases'], ['M1', 'OL', 'M']), V(['AU', 'RS', 'CORDE', 'CONSOLE', 'LT10', 'DISJ'], ['terre', '24', 'phases'], ['LT10', 'RS', 'DISJ', 'CORDE'])],
   champ: [
     ['M', 'moteur', '4>F10>5', 'moteur 115 HP, 1000 V, 50 Hz', "C'est ce qu'écrit le manuel. À vérifier sur la plaque : une mine du Québec est à 60 Hz, souvent à 600 V.", 'force', 'run'],
+    ['CORDE', 'corde', 'F14>4>35', "corde d'arrêt d'urgence du mât", "On la tire n'importe où le long du mât. Le relais de sécurité lâche, la boucle s'ouvre et la mine coupe le câble.", '24', 'sur'],
     ['TX', 'trans', '3>19', 'transformateur 2 kVA, 1000 à 120 V', 'Il est posé hors du coffret. Il donne le 120 V de la commande.', '600', 'v600', { retour: ['120', 'v120'] }],
     ['CONSOLE', 'ecran', '7', 'console IP67', "Deux claviers, deux manettes, deux potentiomètres, un sélecteur déplacement ou forage, un écran couleur et un arrêt d'urgence. Cet arrêt est en série avec la corde du mât. Un seul câble à huit fils la relie.", 'can', 'dc'],
-    ['CORDE', 'corde', 'F14>4>35', "corde d'arrêt d'urgence du mât", "On la tire n'importe où le long du mât. Le relais de sécurité lâche, la boucle s'ouvre et la mine coupe le câble.", '24', 'sur'],
     ['FORAGE', 'boite', '4>9', 'boîte de commande du forage', 'Automate Danfoss. Sorties : eau 25, centreur 26, charge et décharge 27, air 29, avance 30, avance rapide 31, rotation 32, poussée 33, retenue 34, coins 35.', 'can', 'dc'],
     ['SV-FOR', 'valve', '4>16', 'électrovannes de forage', "Chaque section a sa bobine. L'automate y envoie un courant variable : plus de courant, plus d'huile.", 'sortie', 'ordre'],
     ['MISE', 'boite', '4>10', 'boîte de commande de mise en place', 'Automate Danfoss. Sorties : table 11, bascule 13, piston cannelé 8, huile du marteau 10, pointeaux 15 et 17, coulisse 19, pivot 21, translation 20.', 'can', 'dc'],
