@@ -299,7 +299,7 @@ function orbitalCarre({ m, z, place = false }) {
   }, regler(t, sens) {
     const u = -z * t, A = sens > 0 ? M.pression : M.retour, B = sens > 0 ? M.retour : M.pression; rotor.position.set(0, ec * Math.cos(u), ec * Math.sin(u)); rotor.rotation.x = t; if (scieR.visible) scieR.regler(u, t); rouleaux.regler(u); cases.regler(u, sens); if (suivie) canaux.regler(u, sens);
     tourne.rotation.x = t; dents.regler(t); r1.tourner(t * k1); r2.tourner(t * k2); disque.rotation.x = t; pencher(c1, 0.036, 0.075, u, t); pencher(c2, 0.163, -0.036, u, t);
-    for (const o of [ga, huile[0], fa]) if (o) teinter(o, A); for (const o of [gb, huile[1], fb]) if (o) teinter(o, B); if (suivie) { fa.avancer(((t / TAU) * 21) / 11); fb.avancer(((t / TAU) * 15) / 8); fd.avancer(Math.abs(t) / TAU); } // un nombre entier de tronçons par tiers de tour : la boucle se referme
+    for (const o of [ga, huile[0], fa]) if (o) teinter(o, A); for (const o of [gb, huile[1], fb]) if (o) teinter(o, B); if (suivie) { fa.avancer(((t / TAU) * 21) / 11); fb.avancer(((t / TAU) * 15) / 8); fd.avancer((sens * t) / TAU); } // un nombre entier de tronçons par tiers de tour : la boucle se referme
   } };
 }
 
@@ -335,11 +335,11 @@ export const poserOrbital = (P, mo, nom = 'Moteur orbital') => {
   P(`${nom} : corps`, mo.corps, mo.fond); P(`${nom} : stator et rouleaux`, mo.anneau); P(`${nom} : rotor`, mo.rotor); P(`${nom} : chambres d'huile`, mo.cases); P(`${nom} : arbre`, mo.arbre);
 };
 
-/** Leçon du moteur orbital. Fenêtres : l'ensemble en coupe [0, 12], le distributeur vu de dos [16, 20], le rotor seul [24, 36], le cardan [40, 52], le sens inverse [56, 68]. Un tour d'arbre dure 12 s ; un tiers de tour remet déjà la même image. */
+/** Leçon du moteur orbital. Fenêtres : l'ensemble en coupe [0, 12], le distributeur vu de dos [16, 20], le rotor seul [24, 36], le cardan [40, 52], le sens inverse [56, 68]. Un tour d'arbre dure 12 s, ou 6 s dans la première et la dernière : leur départ est calé pour que la chambre sciée soit en train de se remplir au quart, au milieu et aux trois quarts de la fenêtre, comme le texte le dit. */
 export function orbital({ P, T }, { z = 6, place = false }) {
   const e = 2, mo = orbitalCarre({ m: M.noir, z, place });
   for (const [nom, ...l] of mo.pieces) { const g = groupe(...l); g.scale.setScalar(e); P(nom, g); }
-  T((t) => { const vue = place || t < 14 || t >= 54 ? 'coupe' : t < 22 ? 'disque' : t < 38 ? 'rotor' : 'cardan', sens = !place && t >= 54 ? -1 : 1; mo.montrer(vue); mo.regler((sens > 0 ? t : 56 - t) * 30 * RAD, sens); });
+  T((t) => { const vue = place || t < 14 || t >= 54 ? 'coupe' : t < 22 ? 'disque' : t < 38 ? 'rotor' : 'cardan', sens = !place && t >= 54 ? -1 : 1; mo.montrer(vue); mo.regler((place || (t >= 14 && t < 54) ? 30 * t : t < 14 ? 10 + 60 * t : 41.5 - 60 * (t - 56)) * RAD, sens); });
 }
 orbital.vue = [0.3, 0.42, 1]; orbital.ecorche = true;
 
