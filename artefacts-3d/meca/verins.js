@@ -14,7 +14,7 @@ const perce = (axe, a, b, r, u = 0, v = 0) => foret(axe, a, b, r, u, v, M.usine,
 /** Plusieurs solides qui ne se touchent pas, en un seul outil de taille. */
 const lot = (...s) => souder(groupe(...s));
 /** Solide cuit, sans les éclats que la taille laisse : des triangles de moins de trois centièmes de millimètre de haut, qui scintillent au travers du reste. */
-const tailler = (cle, f) => cuire(cle.join('|'), () => {
+export const tailler = (cle, f) => cuire(cle.join('|'), () => {
   const b = f(), G = b.geometry, P = G.attributes.position, I = G.index, lots = G.groups.length ? G.groups : [{ start: 0, count: I ? I.count : P.count, materialIndex: 0 }], idx = [], gr = [], a = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3();
   for (const { start, count, materialIndex } of lots) { const t0 = idx.length; for (let i = start; i < start + count; i += 3) { const k = I ? [I.getX(i), I.getX(i + 1), I.getX(i + 2)] : [i, i + 1, i + 2]; a.fromBufferAttribute(P, k[0]); c.fromBufferAttribute(P, k[1]).sub(a); d.fromBufferAttribute(P, k[2]).sub(a); const l = Math.max(c.length(), d.length(), c.distanceTo(d)); if (c.cross(d).length() > l * 3e-5) idx.push(...k); } gr.push([t0, idx.length - t0, materialIndex]); }
   G.setIndex(idx); G.clearGroups(); for (const q of gr) G.addGroup(...q); return b;
@@ -27,12 +27,12 @@ const tube = (pts, r, m, n = 12, c = 12) => maille(new THREE.TubeGeometry(new TH
 /** Filet en zigzag entre xa et xb, pour la ligne d'un assemblage vissé vu en coupe. */
 const filets = (xa, xb, r, h, n) => Array.from({ length: n * 2 + 1 }, (_, i) => [xa + ((xb - xa) * i) / (n * 2), r + (i % 2 ? h : -h)]);
 /** Trait sombre d'un filet vu en coupe : il remplit exactement le jeu entre les deux pièces vissées, du bord a au bord b (sinon la lumière passe au travers). */
-const trait = (a, b, ou, m = M.joint) => revol([...a, ...b], m, { n: 8, ...fen(ou), coupe: m });
+export const trait = (a, b, ou, m = M.joint) => revol([...a, ...b], m, { n: 8, ...fen(ou), coupe: m });
 const miroir = (o) => { const g = groupe(o); g.scale.x = -1; return g; };
 
 /* ---------- Huile ---------- */
 /** Huile d'une chambre annulaire : volume clair, et tronçons qui suivent le bout fermé. L'huile neuve apparaît du côté de l'orifice (porte 0 : petit x, 1 : grand x). */
-function chambre(r0, r1, ou, porte) {
+export function chambre(r0, r1, ou, porte) {
   const o = huile(ou), v = volume(r0, r1, M.huile, { ...o, brut: true, n: 48 }); if (!huileSuivie()) return v;
   const e = r1 - r0, pas = 0.05, l = pas * 0.5, N = 23, S = new THREE.Vector3(1, 1, 1), gr = exemplaires(revol([[0, r0 + e * 0.1], [1, r0 + e * 0.1], [1, r1 - e * 0.1], [0, r1 - e * 0.1]], M.huile, { ...o, coupe: M.huile, n: 18 }).geometry, M.huile, N), g = groupe(v, gr), fond = v.regler;
   gr.userData.flux = true; gr.castShadow = false;

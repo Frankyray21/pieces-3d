@@ -17,7 +17,7 @@ const DEMI = { a0: Math.PI / 2, da: Math.PI }; // la même moitié enlevée, pou
 const PASF = 0.1, AXE = new THREE.Vector3(1, 0, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
 let gelule = null;
 /** Tronçons d'huile, tous au même écart : suivre(k) choisit le trajet, avancer(n) donne le nombre d'écarts parcourus. Deux filets bout à bout se suivent sans couture. */
-function filet(trajets, m, r = 0.02) {
+export function filet(trajets, m, r = 0.02) {
   gelule ||= new THREE.CapsuleGeometry(1, 1, 2, 8).rotateZ(Math.PI / 2);
   const L = Object.fromEntries(Object.entries(trajets).map(([nom, pts]) => {
     const c = courbe(pts), l = c.getLength(), S = Math.ceil(l / 0.012), Q = Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S));
@@ -91,7 +91,7 @@ function embout(A, B, r) {
 /** Boyau de démonstration et ses deux embouts. */
 const durite = (pts, r, m) => groupe(maille(new THREE.TubeGeometry(courbe(pts), pts.length * 7, r, 10), m), embout(pts[0], pts[1], r), embout(pts.at(-1), pts.at(-2), r));
 /** Manomètre léger, cadran vers +Z, queue au point d'origine : regler(0 à 1). rouge : réglage de la soupape marqué sur le cadran ; deux : une aiguille rouge (pompe) et une verte (ligne LS). */
-function cadran(r, rouge, deux) {
+export function cadran(r, rouge, deux) {
   const y = r * 2, A = (k) => ((225 - 270 * k) * Math.PI) / 180, trait = (k, a, b, l, m) => { const q = maille(new THREE.PlaneGeometry(l, (b - a) * r).translate(0, ((a + b) / 2) * r, r * 0.13), m); q.rotation.z = A(k) - Math.PI / 2; return q; };
   const fixe = souder(en(surZ(revol(arrondir([[-r * 0.3, 0], [-r * 0.3, r * 0.9, r * 0.1], [r * 0.1, r], [r * 0.1, r * 1.1], [r * 0.22, r * 1.1, r * 0.04], [r * 0.22, r * 0.94], [r * 0.12, r * 0.94], [r * 0.12, 0]], 0, 2), M.chrome, { n: 32 })), 0, y), surY(barre(0, r * 1.2, r * 0.2, M.chrome), six(r * 0.25, r * 0.6, r * 0.34, M.chrome)), en(maille(new THREE.CircleGeometry(r * 0.94, 32).translate(0, 0, r * 0.125), M.teflon), 0, y), ...Array.from({ length: 11 }, (_, i) => en(trait(i / 10, 0.66, 0.86, r * 0.035, M.noir), 0, y)), ...(rouge ? [en(trait(rouge, 0.56, 0.92, r * 0.07, M.rouge), 0, y)] : []));
   const aiguille = (m, l, z) => en(maille(new THREE.ShapeGeometry(new THREE.Shape([[-0.045, -0.2], [0.045, -0.2], [0.014, l], [-0.014, l]].map(([a, b]) => new THREE.Vector2(a * r, b * r)))).translate(0, 0, r * z), m), 0, y), A1 = aiguille(deux ? M.rouge : M.noir, 0.74, 0.16), A2 = deux ? aiguille(M.ressort, 0.62, 0.145) : null, g = groupe(fixe, A1, ...(deux ? [A2] : []));

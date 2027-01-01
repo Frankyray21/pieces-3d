@@ -97,7 +97,7 @@ function mailleVive(nv, I, m) {
 }
 const noter = (t, k, x, y, z) => { t[3 * k] = x; t[3 * k + 1] = y; t[3 * k + 2] = z; };
 /** Tranches hachurées dans l'autre sens, comme au dessin d'atelier : deux pièces voisines ne se confondent pas. Se fait une fois les pièces soudées. */
-function contreHachure(o) {
+export function contreHachure(o) {
   o.traverse((q) => {
     if (!q.isMesh || q.material !== M.coupe) return; const g = q.geometry.clone().scale(-1, 1, 1), I = g.index ? Array.from(g.index.array) : Array.from({ length: g.attributes.position.count }, (_, i) => i);
     for (let i = 0; i < I.length; i += 3) { const k = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = k; } g.setIndex(I); q.geometry = g; q.scale.x = -1;

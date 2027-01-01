@@ -42,7 +42,7 @@ function anneau(x0, x1, ri, re, m, o = null, n = 48) {
 const garde = (o, a, marge = 0) => { const q = (((a - o.a0) % TAU) + TAU) % TAU; return o.da > TAU - 1e-3 || (q > marge && q < o.da - marge); };
 /** Les deux roulements coniques d'un moyeu tournant, montés en O (petits bouts face à face), bagues intérieures fixes sur la fusée. xs : [[x0, x1] de gauche, [x0, x1] de droite], en mm.
  *  Les bagues sont coupées et, dans l'ouverture, les rouleaux sont ôtés. rouleaux.tourner(angle du moyeu) : une paire de rouleaux par exemplaire. */
-function roulementsCones(xs, r0, r1, o) {
+export function roulementsCones(xs, r0, r1, o) {
   const h = r1 - r0, bagues = [], parts = [], n = 36, N = { n: 46, ...o };
   xs.forEach(([x0, x1], i) => {
     const L = x1 - x0, X = (k) => (i ? x0 + k * L : x1 - k * L), C = (l) => l.map(([k, j]) => [X(k), r0 + j * h]);

@@ -210,12 +210,12 @@ function meche(R, L) {
   return souder(maille(g, M.sombre), revol([[-R * 0.62, 0], [-R * 0.62, R * 0.97], [0, 0]], M.acier, { n: 20 }), barre(-L - 0.2, -L + 0.01, R * 0.86, M.acier));
 }
 /** Embout de boyau au bout a, le boyau partant vers b : douille sertie sur le boyau, puis écrou à six pans au bout. */
-function embout(a, b, r) {
+export function embout(a, b, r) {
   const d = r * 0.98, g = groupe(revol([[-r * 3, d], [-r * 3, r * 1.26], ...[0, 1].flatMap((i) => [[-r * (2.8 - i * 0.95), r * 1.4], [-r * (2.1 - i * 0.95), r * 1.4], [-r * (2 - i * 0.95), r * 1.26]]), [-r * 0.9, d]], M.zingue, { n: 16 }), ecrou(-r * 0.95, r * 0.67, d, M.zingue, r * 1.72));
   g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...a).sub(new THREE.Vector3(...b)).normalize()); g.position.set(...a); return g;
 }
 /** Boyau court, un embout à chaque bout ; n : facettes en long. */
-const boyau = (pts, r, n) => groupe(maille(new THREE.TubeGeometry(courbe(pts), n, r, 10), estFerme() ? M.caoutchouc : M.verre), embout(pts[0], pts[1], r), embout(pts.at(-1), pts.at(-2), r));
+export const boyau = (pts, r, n) => groupe(maille(new THREE.TubeGeometry(courbe(pts), n, r, 10), estFerme() ? M.caoutchouc : M.verre), embout(pts[0], pts[1], r), embout(pts.at(-1), pts.at(-2), r));
 /** Les guides et joints du vérin du kit, en moins de matières : il est petit, ici. */
 function alleger(v) { const noirs = new Set([M.bronze, M.teflon, M.polyurethane]); v.children.slice(0, 2).forEach((g, i) => { g.traverse((o) => { if (o.isMesh) o.material = noirs.has(o.material) ? M.joint : o.material === M.acier || o.material === M.fonte ? (i ? M.sombre : M.gris) : o.material; }); souder(g); }); return v; }
 
