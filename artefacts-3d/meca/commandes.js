@@ -186,11 +186,11 @@ function bancCentral({ P, T }, { dehors, place, sorte, tranches }) {
   if (!vu) { leviers[0].rotation.x = 0; recu?.regler(0.15, H, H); mano.regler(0); T(() => {}); return; }
   // ---- filets d'huile : chaque trajet entier, dans les passages
   const dh = pose ? [] : null, hP = dh || boyau.P, hA = dh || boyau.A, hB = dh || boyau.B, hT = dh || boyau.T, rP = [[xe, YB, 0.14], [xe, YC, 0.14]], fond = (s) => [[X0, -0.056, s * (zA + 0.03)], [X0, -0.056, s * (zT - 0.02)], [X0, -0.095, s * zT], [X0, YC, s * zT], [xc, YC, s * zT], [xc, YC, -0.2], [xc, YB, -0.2], ...hT];
-  const aller = (s, h) => [...hP, ...rP, [xe, 0.16, 0.1], [xe - 0.08, yG, 0], [X0 + 0.06, yG, 0], [X0, yG - 0.02, 0], [X0, 0.212, 0.008 * s], [X0 - 0.01, 0.176, 0.052 * s], [X0, 0.166, 0.11 * s], [X0, 0.158, 0.165 * s], [X0, 0.1, 0.19 * s], [X0, 0.056, 0.22 * s], [X0, 0.056, 0.268 * s], [X0 - 0.06, 0.06, 0.3 * s], [X0 - 0.086, 0, zA * s], [X0 - 0.06, -0.062, zA * s], [X0, -0.1, zA * s], [X0, YB, zA * s], ...h];
-  const central = (x) => [[x + 0.1, YC, zU], [x, YC, zU], [x, -0.09, zU], [x, -0.056, -0.025], [x, -0.056, 0.025], [x, -0.09, zD], [x, YC, zD]];
+  const aller = (s, h) => [...hP, ...rP, [xe, -0.1, 0.07], [xe, 0.06, 0], [xe - 0.04, yG, 0], [X0 + 0.06, yG, 0], [X0, yG - 0.02, 0], [X0, 0.212, 0.008 * s], [X0 - 0.01, 0.176, 0.052 * s], [X0, 0.166, 0.11 * s], [X0, 0.158, 0.165 * s], [X0, 0.1, 0.19 * s], [X0, 0.056, 0.22 * s], [X0, 0.056, 0.268 * s], [X0 - 0.06, 0.06, 0.3 * s], [X0 - 0.086, 0, zA * s], [X0 - 0.06, -0.062, zA * s], [X0, -0.1, zA * s], [X0, YB, zA * s], ...h];
+  const avant = (x) => [[x + 0.1, YC, zU], [x, YC, zU], [x, -0.09, zU], [x, -0.056, -0.03]], apres = (x) => [[x, -0.056, 0.005], [x, -0.056, 0.03], [x, -0.09, zD], [x, YC, zD]];
   const fA = filet({ A: aller(1, hA), B: aller(-1, hB), S: [...hP, ...rP, [xe, yS, 0.14], [xe, yS, 0.262]] }, M.pression), fR = filet({ N: [[xc, YC, zD], [xc, YC, -0.2], [xc, YB, -0.2], ...hT], B: [...[...hB].reverse(), [X0, YB, -zA], [X0, -0.1, -zA], ...fond(-1)], A: [...[...hA].reverse(), [X0, YB, zA], [X0, -0.1, zA], ...fond(1)], S: [[xe + 0.03, yS, 0.285], [xe + 0.046, yS, 0.33], [xe + 0.04, yS, 0.41], [xe, yS - 0.03, zT], [xe, YC, zT], [xc, YC, zT], [xc, YC, -0.2], [xc, YB, -0.2], ...hT] }, M.retour);
-  const fC = clos ? null : filet({ C: [...hP, ...rP, ...central(X[2]), ...central(X[1]), ...central(X0), [xc, YC, zD]] }, H);
-  P("Huile qui va au récepteur", fA); P('Huile qui revient au réservoir', fR); if (fC) P('Huile du passage central', fC);
+  const fC = clos ? null : [filet({ C: [...hP, ...rP, ...avant(X[2]), ...apres(X[2]), ...avant(X[1]), ...apres(X[1]), ...avant(X0), apres(X0)[0]] }, H), filet({ C: [...apres(X0), [xc, YC, zD]] }, H)]; // avant et après la portée qui étrangle
+  P("Huile qui va au récepteur", fA); P('Huile qui revient au réservoir', fR); if (fC) P('Huile du passage central', ...fC);
   // ---- mouvement : position du levier, puis débits et pression qui en découlent
   const D = 30, kc = 192, kw = 128, kr = 20, V0 = 5.2, po = 0.5;
   const LEV = clos ? [[0, 0], [5.4, 0], [6.6, 1], [11, 1], [12, 0], [13.4, 0], [14.6, -1], [19.4, -1], [20.4, 0], [24, 0], [D, 0]] : [[0, 0], [5.4, 0], [7.4, 1], [9.8, 1], [10.7, 0], [11.8, 0], [13.6, -1], [16, -1], [16.9, 0], [17.9, 0], [19.2, 0.575], [22.4, 0.575], [23.1, 0], [24, 0], [25, 1], [28.9, 1], [29.7, 0], [D, 0]];
@@ -220,7 +220,7 @@ function bancCentral({ P, T }, { dehors, place, sorte, tranches }) {
     const ouvre = 0.03 * borne(q[7]); poussoir.position.x = 0.265 + ouvre; resS.regler(0.301 + ouvre, 0.765);
     mano.regler(p * (clos ? 2500 / 3000 : 1) * 0.8);
     if (moteur) axe.rotation.x = q[5]; else recu.regler(q[9], pa ? chaud : at ? M.retour : H, pb ? chaud : bt ? M.retour : H);
-    if (fC) { fC.visible = oc > 0; fC.avancer(q[2]); }
+    if (fC) { teinter(fC[0], chaud); for (const f of fC) { f.visible = oc > 0; f.avancer(q[2]); } }
     fA.visible = coule || fuit; if (fA.visible) { fA.suivre(fuit ? 'S' : s > 0 ? 'A' : 'B'); fA.avancer(fuit ? q[4] : q[3]); }
     fR.visible = coule || fuit || (!clos && oc > 0); if (fR.visible) { fR.suivre(coule ? (s > 0 ? 'B' : 'A') : fuit ? 'S' : 'N'); fR.avancer(coule ? q[3] : fuit ? q[4] : q[2]); }
   });
