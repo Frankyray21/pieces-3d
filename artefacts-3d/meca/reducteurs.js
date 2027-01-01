@@ -87,7 +87,7 @@ function reducteurDeRoue({ P, T }, { sortie = 'roue', dehors = false, m = M.roug
   const tournants = exemplaires(anneau(0, 2.5, 33, 44.6, M.acier, null, 40).geometry, M.acier, 7), fixes = exemplaires(anneau(0, 2.5, 36, { n: 24, r0: 45, r1: 49.6 }, M.bronze, si(OF), 44).geometry, M.bronze, 6);
   P("Frein : disques d'acier, sur l'arbre", tournants); P('Frein : disques de bronze, dans la fusée', fixes);
   const arbreFrein = souder(arbre(mm([[2, 5, 26], [5, 27, 30], [27, 34, 34], [34, 77, 29], [77, 116, 31.2]]), M.acier, { creux: 14.4 * K, n: 26 }), cannelures(78 * K, 115.5 * K, 31.2 * K, 20, 3 * K, M.acier)); P('Arbre de frein', arbreFrein);
-  const traits = exemplaires(new THREE.BoxGeometry(2.5 * K, 1.4 * K, 6 * K).translate(1.25 * K, 0, 0), M.jaune, 8), long = new THREE.Vector3(41 / 2.5, 1, 0.9), un = new THREE.Vector3(1, 1, 1); P('Trait de peinture', traits);
+  const traits = exemplaires(new THREE.BoxGeometry(2.5 * K, 1.4 * K, 12 * K).translate(1.25 * K, 0, 0), M.jaune, 9), long = new THREE.Vector3(41 / 2.5, 1, 0.75), fin = new THREE.Vector3(33 / 2.5, 0.9, 0.45); P('Trait de peinture', traits); // un même trait : tranche des disques, arbre de frein, arbre d'entrée
 
   // Huile de desserrage : raccord sur la bride, conduit, chambre derrière l'épaulement du piston
   const chambre = volume(51 * K, 60.2 * K, M.pression, { ...OF, brut: true }), trajet = [pt(12, 142), pt(12, 65.3), pt(67.9, 65.3), pt(67.9, 57)];
@@ -132,8 +132,8 @@ function reducteurDeRoue({ P, T }, { sortie = 'roue', dehors = false, m = M.roug
     const h = -a / RAPPORT + lib, p1 = h * WR.portes[0], so = a + lib * WR.rapport; mo.tourner(a); arbreFrein.rotation.x = entree.rotation.x = a; s1.rotation.x = so; plateau.rotation.x = s2.rotation.x = p1; sat1.tourner(so, p1); sat2.tourner(p1, 0);
     for (const q of moyeu) q.rotation.x = h; rl.rouleaux.tourner(h);
     const s = 5 * fr; mobile.position.x = -s * K; ress.regler(31 * K, (69.8 - s) * K);
-    for (let j = 0; j < 13; j++) { const x = (113.4 - (j + 1) * 2.5 - (s * (j + 0.4)) / 13) * K, i = j >> 1; if (j % 2) fixes.placer(i, x, 0, 0); else { tournants.placer(i, x, 0, 0, a); traits.placer(i, x, ...polaire(44.3 * K, a), a, un); } }
-    traits.placer(7, 35 * K, ...polaire(28.8 * K, a), a, long); fixes.fini(); tournants.fini(); traits.fini(); entree.position.x = goupille.position.x = -16 * K * cap; return s;
+    for (let j = 0; j < 13; j++) { const x = (113.4 - (j + 1) * 2.5 - (s * (j + 0.4)) / 13) * K, i = j >> 1; if (j % 2) fixes.placer(i, x, 0, 0); else { tournants.placer(i, x, 0, 0, a); traits.placer(i, x, ...polaire(44.3 * K, a), a, UN); } }
+    traits.placer(7, 35 * K, ...polaire(28.8 * K, a), a, long); traits.placer(8, (117 - 16 * cap) * K, ...polaire(9.6 * K, a), a, fin); fixes.fini(); tournants.fini(); traits.fini(); entree.position.x = goupille.position.x = -16 * K * cap; return s;
   };
   T((t) => {
     const r = regime(t), s = poser(r.a * TAU, r.f, r.lib, r.cap), q = r.p ? M.pression : M.retour; chambre.regler((66 - s) * K, 70 * K, q); teinter(conduit, q); if (filet) { filet.avancer(s * 0.11); teinter(filet, q); }
@@ -244,7 +244,8 @@ function entrainementDeChenille({ P, T }, { etages = 3, frein = true, place = fa
     entree.rotation.x = a; for (let i = 0; i < menes.length; i++) menes[i].rotation.x = h * W.portes[i]; for (let i = 0; i < N; i++) sats[i].tourner(h * W.solaires[i], h * W.portes[i]); rl.rouleaux.tourner(h);
   };
   const montrer = (ouvre) => { for (const q of [entier, couvA, barA]) q.visible = !ouvre; for (const q of [ouvertC, couvB, barB, bagues, rl.rouleaux, joint, ...dedans]) q.visible = ouvre; };
-  if (place) { montrer(!ferme); T((t) => { const a = 6 * TAU * navette(t % 14, 0.8, 6.4, 7.4, 13); tournerTout(a, -a / R, !ferme); }); return; } // posé sur la foreuse : le réducteur et son barbotin seuls
+  const TOURS = (N === 3 ? 6 : 4) * TAU; // réducteur ouvert : autant de part et d'autre du milieu, pour que la coupe reste tournée vers l'œil
+  if (place) { montrer(!ferme); T((t) => { const a = TOURS * scene(1000 + (t % 14)).tours; tournerTout(a, -a / R, !ferme); }); return; } // posé sur la foreuse : le réducteur et son barbotin seuls
 
   // Chenille : ses pièces répétées, le longeron, ses galets, la roue folle et son tendeur ; une seconde chenille, en miroir, pour tourner sur place
   const geo = pieces(), lots = ['Maillons : flasques du fond', 'Axes et bagues', 'Tuiles', 'Maillons : flasques de devant'].map((nom, i) => { const q = exemplaires(geo[i], [M.sombre, M.acier, M.fonte, M.sombre][i], MAILLONS); P(nom, q); piste.push(q); return q; }), peinte = exemplaires(geo[2], M.jaune, 2); P('Tuile peinte en jaune', peinte); piste.push(peinte); const lot2 = exemplaires(geo[4], M.fonte, MAILLONS);
@@ -256,10 +257,10 @@ function entrainementDeChenille({ P, T }, { etages = 3, frein = true, place = fa
   const sol = terrain(); P('Sol', horsTaille(sol));
 
   const A = [0, 0], B = [0, 0];
-  const derouler = (th, sens2, fl, ote) => { // pose les maillons ; th : angle du barbotin ; sens2 : sens de la seconde chenille (0 : absente) ; fl : flèche du brin du haut, mm ; ote : flasques de devant ôtés devant le barbotin
+  const derouler = (th, sens2, fl, ote) => { // pose les maillons ; th : angle du barbotin ; sens2 : sens de la seconde chenille (0 : absente) ; fl : flèche du brin du haut, mm ; ote : flasques de devant ôtés près du barbotin
     const E = entraxe(fl);
     for (let i = 0; i < MAILLONS; i++) {
-      const u = i + th / ALPHA; surBoucle(u, fl, E, A); surBoucle(u + 1, fl, E, B); let a = Math.atan2(B[1] - A[1], B[0] - A[0]); const v = ((u % MAILLONS) + MAILLONS) % MAILLONS, cache = ote && (v < N1 + 0.4 || v > MAILLONS - 1.2); // flasques de devant ôtés sur le barbotin
+      const u = i + th / ALPHA; surBoucle(u, fl, E, A); surBoucle(u + 1, fl, E, B); let a = Math.atan2(B[1] - A[1], B[0] - A[0]); const cache = ote && (i < 7 || i > 29); // les douze maillons qui passent sur le barbotin pendant cette scène
       for (let k = 0; k < 4; k++) lots[k].placer(i, 0, A[0] * K, A[1] * K, a, (k === 3 && cache) || (k === 2 && !i) ? RIEN : UN); if (!i) peinte.placer(0, 0, A[0] * K, A[1] * K, a, UN); if (!sens2) continue;
       surBoucle(i + (sens2 * th) / ALPHA, fl, E, A); surBoucle(i + 1 + (sens2 * th) / ALPHA, fl, E, B); a = Math.atan2(B[1] - A[1], B[0] - A[0]); lot2.placer(i, -VOIE * K, A[0] * K, A[1] * K, a, i ? UN : RIEN); if (!i) peinte.placer(1, -VOIE * K, A[0] * K, A[1] * K, a, UN);
     }
@@ -267,17 +268,17 @@ function entrainementDeChenille({ P, T }, { etages = 3, frein = true, place = fa
   };
   T((t) => {
     const r = scene(t), ouvre = r.coupe && !ferme, deux = r.deux && !ouvre; montrer(ouvre); for (const q of piste) q.visible = !ouvre; autre.visible = lot2.visible = traverse.visible = sol.visible = deux;
-    if (r.coupe) { const a = r.tours * TAU; tournerTout(a, -a / R, ouvre); if (!ferme) return; }
+    if (r.coupe) { const a = r.tours * TOURS; tournerTout(a, -a / R, ouvre); if (!ferme) return; }
     const th = r.maillons * ALPHA; if (!r.coupe) tournerTout(-th * R, th, false); const E = derouler(th, deux ? -1 : 0, r.fleche, r.ote && !ferme); bati.regler(E, th);
     if (deux) { simple.rotation.x = -th; avant2.position.z = bati.avant.position.z; avant2.children[0].rotation.x = (-th * R1) / 157; sol.rotation.y = (r.maillons * PAS) / (VOIE / 2); }
   });
 }
 const UN = new THREE.Vector3(1, 1, 1), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6);
-/** État de la chenille à l'instant t : maillons avancés, fleche du brin du haut (mm), deux : les deux chenilles ; au-delà de 1000 s, coupe : réducteur ouvert, sans la chenille, tours du moteur.
+/** État de la chenille à l'instant t : maillons avancés, fleche du brin du haut (mm), deux : les deux chenilles ; au-delà de 1000 s, coupe : réducteur ouvert, sans la chenille ; tours : part de la course du moteur, de -0,5 à 0,5.
  *  Cycle de 44 s : la chenille avance et recule ; on détend puis on retend ; les deux chenilles tournent en sens contraires. */
 function scene(t) {
   const z = { maillons: 0, fleche: 24, deux: false, coupe: false, tours: 0, ote: false };
-  if (t >= 1000) { z.coupe = true; z.tours = 6 * navette(t - 1000, 0.8, 6.4, 7.4, 13); return z; }
+  if (t >= 1000) { z.coupe = true; z.tours = navette(t - 1000, 0.8, 6.4, 7.4, 13) - 0.5; return z; }
   const u = t % 44;
   if (u < 14) { z.ote = true; z.maillons = 4 * navette(u, 0.8, 6.1, 7, 12.3); z.fleche = 24 + 20 * part(u, 12.6, 13.9); return z; }
   if (u < 28) { let k = 0; for (let i = 0; i < 4; i++) k += part(u, 15.2 + i * 1.3, 16 + i * 1.3) / 4; z.fleche = 44 - 30 * k + 30 * part(u, 24.6, 27); return z; }
@@ -314,4 +315,4 @@ function terrain() {
 export function reducteur(outils, o = {}) { return (o.sortie || 'barbotin') === 'barbotin' ? entrainementDeChenille(outils, o) : reducteurDeRoue(outils, o); }
 reducteur.ecorche = true;
 reducteur.hors = /^(Roue|Longeron|Galets|Tendeur|Seconde|Traverses|Sol|Maillons|Axes et bagues|Tuile)/;
-reducteur.vue = (o) => ((o?.sortie || 'barbotin') === 'barbotin' ? [0.82, 0.38, 0.5] : [0.5, 0.5, 0.72]);
+reducteur.vue = (o) => ((o?.sortie || 'barbotin') === 'barbotin' ? [0.82, 0.38, 0.5] : [0.74, 0.42, 0.62]);
