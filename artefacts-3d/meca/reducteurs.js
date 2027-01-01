@@ -74,23 +74,24 @@ function reducteurDeRoue({ P, T }, { sortie = 'roue', dehors = false, m = M.roug
     tour([[0, 0], [0, 143], [20, 143], [20, 118], [31, 118], [31, 109], [22, 105], [22, 84], [48, 84], [50, 78], [50, 70], [129, 70], [129, 67.5], [146, 67.5], [146, 0]], M.gris, { n: 56 }, 1.2),
     ...gradins(mm([[-6, 9, 63.5], [8, 70, 60.5], [69, 80, 51], [79, 152, 50]]), M.usine, 48), percer(foret('y', 65 * K, 150 * K, 2.4 * K, 12 * K, 0, M.usine, 14)), percer(foret('x', 9.6 * K, 70 * K, 2.4 * K, 65.3 * K, 0, M.usine, 14)), percer(foret('y', 56 * K, 65.3 * K, 2 * K, 67.9 * K, 0, M.usine, 14)), ferme ? null : quartier(-20, 110)));
   peler(corpsFusee.children[0], (x, r, nx, nr) => x > 21 && (r < 108 || nr < -0.3)).children.slice().forEach((c) => corpsFusee.add(c));
+  const arret = disque(113.6, 116.2, 43.5, 50.4, M.usine, { ...OF, n: 40 }); // anneau élastique où s'appuie la pile de disques
   const nez = Array.from({ length: 24 }, (_, i) => (i * TAU) / 24).filter((a) => garde(OF, a, 0.05)).map((a) => { const b = boite(65 * K, 5 * K, 6 * K, M.usine); b.position.set(113 * K, ...polaire(47.6 * K, a)); b.rotation.x = a; return b; });
   const prise = embout(pt(12, 143), [0, Math.cos(aH), Math.sin(aH)], 7);
-  P('Fusée fixe', souder(groupe(corpsFusee, ...nez, couronneVis({ n: 12, r: 130 * K, x: 20 * K, a0: 15 * RAD, d: 14 * K, o: si(OF), m: M.usine }), prise)));
+  P('Fusée fixe', souder(groupe(corpsFusee, arret, ...nez, couronneVis({ n: 12, r: 130 * K, x: 20 * K, a0: 15 * RAD, d: 14 * K, o: si(OF), m: M.usine }), prise)));
 
   // Frein : support et ses deux roulements, douze ressorts, piston étagé, sept disques d'acier qui tournent, six disques de bronze tenus par la fusée
-  P('Frein : support et roulements', souder(tour([[5, 47.6], [5, 60.2], [31, 60.2], [31, 40], [27.2, 40], [27.2, 47.6]], M.fonte, { ...FENTE, n: 40 }, 0.8), disque(0, 4.6, 34, 63.2, M.fonte, { ...FENTE, n: 40 }), ...[5, 16].flatMap((x) => [disque(x + 0.2, x + 10.8, 42.4, 47.5, M.rectifie, { ...FENTE, n: 36 }), disque(x + 0.2, x + 10.8, 30, 35, M.rectifie, { n: 36 }), ...Array.from({ length: 14 }, (_, i) => (i * TAU) / 14).filter((a) => garde(FENTE, a, 0.05)).map((a) => maille(new THREE.SphereGeometry(4.6 * K, 7, 5).translate((x + 5.5) * K, ...polaire(38.7 * K, a)), M.rectifie))])));
-  const mobile = souder(groupe(cuire(`reducteur-piston${f}`, () => soustraire(tour([[48, 35], [48, 60.2], [66, 60.2], [66, 50.7], [80.5, 50.7], [80.5, 35]], M.acier, { n: 48 }, 0.8), ...(ferme ? [] : [39, 69].map((a) => { const o = foret('x', 40 * K, 70 * K, 5.6 * K, 47 * K, 0, M.acier, 14); o.rotation.x = a * RAD; return o; })), ferme ? null : quartier(39, 69))), torique(56 * K, 59.4 * K, 3 * K, FENTE), torique(75 * K, 49.9 * K, 3 * K, FENTE)));
+  P('Frein : support et roulements', souder(tour([[5, 47.6], [5, 60.2], [31, 60.2], [31, 40], [27.2, 40], [27.2, 47.6]], M.fonte, { ...FENTE, n: 40 }, 0.8), disque(0, 4.6, 34, 63.2, M.fonte, { ...FENTE, n: 40 }), ...[5, 16].flatMap((x) => [disque(x + 0.2, x + 10.8, 42.4, 47.5, M.rectifie, { ...FENTE, n: 36 }), disque(x + 0.2, x + 10.8, 30, 35, M.rectifie, { n: 36 }), ...(ferme ? [] : [39, 69].map((a) => a * RAD)).map((a) => maille(new THREE.SphereGeometry(4.6 * K, 12, 8).translate((x + 5.5) * K, ...polaire(38.7 * K, a)), M.rectifie))])));
+  const mobile = souder(groupe(cuire(`reducteur-piston${f}`, () => soustraire(tour([[48, 35], [48, 60.2], [66, 60.2], [66, 50.7], [80.5, 50.7], [80.5, 35]], M.acier, { n: 42 }, 0.8), ...(ferme ? [] : [39, 69].map((a) => { const o = foret('x', 40 * K, 70 * K, 5.6 * K, 47 * K, 0, M.acier, 14); o.rotation.x = a * RAD; return o; })), ferme ? null : quartier(39, 69))), torique(56 * K, 59.4 * K, 3 * K, FENTE), torique(75 * K, 49.9 * K, 3 * K, FENTE)));
   P('Frein : piston', mobile);
-  const ress = ressortVif(4.3 * K, 1.25 * K, 5.5, { places: Array.from({ length: 12 }, (_, i) => polaire(47 * K, (39 + 30 * i) * RAD)), seg: 8 }); P('Frein : douze ressorts', ress);
-  const tournants = exemplaires(anneau(0, 2.5, { n: 20, r0: 34.6, r1: 31.6 }, 44.6, M.acier, null, 44).geometry, M.acier, 7), fixes = exemplaires(anneau(0, 2.5, 36, { n: 24, r0: 45, r1: 49.6 }, M.bronze, si(OF), 44).geometry, M.bronze, 6);
+  const ress = ressortVif(4.3 * K, 1.25 * K, 5.5, { places: Array.from({ length: 12 }, (_, i) => polaire(47 * K, (39 + 30 * i) * RAD)), seg: 7 }); P('Frein : douze ressorts', ress);
+  const tournants = exemplaires(anneau(0, 2.5, 33, 44.6, M.acier, null, 40).geometry, M.acier, 7), fixes = exemplaires(anneau(0, 2.5, 36, { n: 24, r0: 45, r1: 49.6 }, M.bronze, si(OF), 44).geometry, M.bronze, 6);
   P("Frein : disques d'acier, sur l'arbre", tournants); P('Frein : disques de bronze, dans la fusée', fixes);
-  const arbreFrein = souder(arbre(mm([[2, 5, 26], [5, 27, 30], [27, 34, 34], [34, 77, 29], [77, 116, 31.2]]), M.acier, { creux: 14.4 * K, n: 32 }), cannelures(78 * K, 115.5 * K, 31.2 * K, 20, 3 * K, M.acier)); P('Arbre de frein', arbreFrein);
+  const arbreFrein = souder(arbre(mm([[2, 5, 26], [5, 27, 30], [27, 34, 34], [34, 77, 29], [77, 116, 31.2]]), M.acier, { creux: 14.4 * K, n: 26 }), cannelures(78 * K, 115.5 * K, 31.2 * K, 20, 3 * K, M.acier)); P('Arbre de frein', arbreFrein);
   const traits = exemplaires(new THREE.BoxGeometry(2.5 * K, 1.4 * K, 6 * K).translate(1.25 * K, 0, 0), M.jaune, 8), long = new THREE.Vector3(41 / 2.5, 1, 0.9), un = new THREE.Vector3(1, 1, 1); P('Trait de peinture', traits);
 
   // Huile de desserrage : raccord sur la bride, conduit, chambre derrière l'épaulement du piston
   const chambre = volume(51 * K, 60.2 * K, M.pression, { ...OF, brut: true }), trajet = [pt(12, 142), pt(12, 65.3), pt(67.9, 65.3), pt(67.9, 57)];
-  const conduit = maille(new THREE.TubeGeometry(coude(trajet), 24, 1.9 * K, 8), M.pression), filet = huileSuivie() ? flux([trajet[0], pt(12, 90), pt(12.5, 66), pt(40, 65.3), pt(67, 65), trajet[3]], M.pression, { n: 11, r: 1.5 * K }) : null;
+  const conduit = maille(new THREE.TubeGeometry(coude(trajet), 24, 1.9 * K, 8), M.pression), filet = huileSuivie() ? flux([trajet[0], pt(12, 90), pt(12.5, 66), pt(40, 65.3), pt(67, 65), trajet[3]], M.pression, { n: 7, r: 1.5 * K }) : null;
   P('Huile de desserrage du frein', chambre, conduit, ...(filet ? [filet] : []));
 
   // Arbre d'entrée : cannelé aux deux bouts, glisse de 16 mm vers le moteur quand on débraye
@@ -165,7 +166,7 @@ function roue(o) {
   const tole = (p, e) => { const n = p.map((_, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }); return [...p.map(([x, r], i) => [x + (n[i][0] * e) / 2, r + (n[i][1] * e) / 2]), ...p.map(([x, r], i) => [x - (n[i][0] * e) / 2, r - (n[i][1] * e) / 2]).reverse()]; };
   const N = { a0: o.a0, da: o.da }, J = { ...N, coupe: M.alu }, g = groupe(tour(tole([[59.5, 129], [59.5, 166], [68, 174], [112, 178]], 7), M.alu, J, 0), tour(tole([[76, 210], [80, 194], [104, 191], [114, 181], [228, 181], [238, 191], [262, 194], [266, 210]], 6), M.alu, J, 0));
   const pneu = tole([[88, 199], [78, 212], [72, 250], [71, 290], [80, 330], [98, 350], [171, 357], [244, 350], [262, 330], [271, 290], [270, 250], [264, 212], [254, 199]], 15);
-  g.add(revol(mm(pneu), M.caoutchouc, { n: 72, ...N, coupe: M.caoutchouc }), couronneVis({ n: 16, r: 155 * K, x: 63 * K, d: 16 * K, genre: 'goujon', rondelle: false, o: N, m: M.alu }));
+  g.add(revol(mm(pneu), M.caoutchouc, { n: 64, ...N, coupe: M.caoutchouc }), couronneVis({ n: 16, r: 155 * K, x: 63 * K, d: 16 * K, genre: 'goujon', rondelle: false, o: N, m: M.alu }));
   for (let i = 0; i < 40; i++) for (const s of [-1, 1]) { const a = ((i + (s > 0 ? 0.5 : 0)) * TAU) / 40; if (!garde(N, a, 0.06)) continue; const b = boite(84 * K, 12 * K, 30 * K, M.caoutchouc); b.position.set((171 + s * 48) * K, ...polaire(365 * K, a)); b.rotation.x = a; b.rotateY(s * 0.25); g.add(b); }
   return souder(g);
 }
@@ -202,7 +203,7 @@ function pieces() {
   const tete = (x, u) => { const v = vis({ d: 12 * K, rondelle: false }); v.rotation.y = Math.PI / 2; v.position.set(x * K, u * PAS * K, -(0.42 + e) * PAS * K); return v; };
   const tuile = [plaque(profil, -107 * K, -15 * K, M.peinture), plaque(profil, 15 * K, 107 * K, M.peinture), plaque(bout(0.03, 0.34), -15 * K, 15 * K, M.peinture), plaque(bout(0.66, 0.97), -15 * K, 15 * K, M.peinture), ...[-27.5, 27.5].flatMap((x) => [0.28, 0.72].map((u) => tete(x, u)))];
   const reunir = (l) => { l.forEach((g) => g.traverse((q) => { if (q.isMesh) q.material = M.fonte; })); return souder(...l).children[0].geometry; };
-  return [reunir(flasques(-1)), reunir(axes), reunir(tuile), reunir(flasques(1))];
+  return [reunir(flasques(-1)), reunir(axes), reunir(tuile), reunir(flasques(1)), reunir([...flasques(-1), ...flasques(1), plaque(profil, -107 * K, 107 * K, M.fonte)])]; // le dernier : maillon simple, pour la seconde chenille
 }
 
 function entrainementDeChenille({ P, T }, { etages = 3, frein = true, place = false, dehors = false, m = M.rouge }) {
@@ -246,29 +247,29 @@ function entrainementDeChenille({ P, T }, { etages = 3, frein = true, place = fa
   if (place) { montrer(!ferme); T((t) => { const a = 6 * TAU * navette(t % 14, 0.8, 6.4, 7.4, 13); tournerTout(a, -a / R, !ferme); }); return; } // posé sur la foreuse : le réducteur et son barbotin seuls
 
   // Chenille : ses pièces répétées, le longeron, ses galets, la roue folle et son tendeur ; une seconde chenille, en miroir, pour tourner sur place
-  const geo = pieces(), lots = ['Maillons : flasques du fond', 'Axes et bagues', 'Tuiles', 'Maillons : flasques de devant'].map((nom, i) => { const q = exemplaires(geo[i], [M.sombre, M.acier, M.fonte, M.sombre][i], MAILLONS * 2); P(nom, q); piste.push(q); return q; }), peinte = exemplaires(geo[2], M.jaune, 2); P('Tuile peinte en jaune', peinte); piste.push(peinte);
+  const geo = pieces(), lots = ['Maillons : flasques du fond', 'Axes et bagues', 'Tuiles', 'Maillons : flasques de devant'].map((nom, i) => { const q = exemplaires(geo[i], [M.sombre, M.acier, M.fonte, M.sombre][i], MAILLONS); P(nom, q); piste.push(q); return q; }), peinte = exemplaires(geo[2], M.jaune, 2); P('Tuile peinte en jaune', peinte); piste.push(peinte); const lot2 = exemplaires(geo[4], M.fonte, MAILLONS);
   const bati = chassisDeChenille(separe); P('Longeron', bati.longeron); P('Roue folle et sa chape', bati.avant); P('Galets', bati.galets); P('Tendeur', bati.verin, bati.tige, bati.graisse, bati.ressort); piste.push(bati.longeron, bati.avant, bati.galets, bati.verin, bati.tige, bati.graisse, bati.ressort);
   // Seconde chenille, en miroir : les mêmes pièces, sans le dedans
-  const autre = groupe(), copie = (q) => { const c = q.clone(); autre.add(c); return c; }, avant2 = copie(bati.avant), tourne2 = souder(groupe(...[entier, couvA, barA].map((q) => q.clone()))); copie(bati.galets);
-  autre.add(tourne2, souder(groupe(bati.longeron.clone(), fusee.clone(), tour([[xm - 128, 0], [xm - 128, 76], [xm - 112, 82], [xm, 82], [-78, 70], [-78, 0]], M.gris, { n: 32 }, 2)))); autre.scale.x = -1; autre.position.x = -VOIE * K; P('Seconde chenille', horsTaille(autre));
+  const autre = groupe(), avant2 = bati.avant.clone(), simple = souder(groupe(barbotin(null), tour([[-34, 0], [-34, 122], [-16, 122], [-16, 91], [fin + 8, 91], [fin + 8, 0]], M.acier, { n: 36 }, 1.5)));
+  autre.add(avant2, bati.galets.clone(), simple, souder(groupe(bati.longeron.clone(), tour([[xm - 128, 0], [xm - 128, 76], [xm - 112, 82], [xm, 82], [-78, 82], [-78, 124], [-60, 124], [-60, 0]], M.gris, { n: 32 }, 2)))); autre.scale.x = -1; autre.position.x = -VOIE * K; P('Seconde chenille', horsTaille(autre), horsTaille(lot2));
   const traverse = souder(groupe(...[330, 760].map((z) => { const b = boite((VOIE - 110) * K, 84 * K, 110 * K, M.gris); b.position.set((-VOIE / 2) * K, 0, z * K); return b; }))); P('Traverses du châssis', horsTaille(traverse));
   const sol = terrain(); P('Sol', horsTaille(sol));
 
   const A = [0, 0], B = [0, 0];
   const derouler = (th, sens2, fl, ote) => { // pose les maillons ; th : angle du barbotin ; sens2 : sens de la seconde chenille (0 : absente) ; fl : flèche du brin du haut, mm ; ote : flasques de devant ôtés devant le barbotin
-    const E = entraxe(fl), n = sens2 ? MAILLONS * 2 : MAILLONS;
-    for (let i = 0; i < n; i++) {
-      const j = i < MAILLONS ? 0 : 1, u = (i % MAILLONS) + ((j ? sens2 : 1) * th) / ALPHA; surBoucle(u, fl, E, A); surBoucle(u + 1, fl, E, B);
-      const a = Math.atan2(B[1] - A[1], B[0] - A[0]), x = j ? -VOIE * K : 0; const v = ((u % MAILLONS) + MAILLONS) % MAILLONS, cache = ote && (v < N1 + 0.4 || v > MAILLONS - 1.2); // flasques de devant ôtés sur le barbotin
-      for (let k = 0; k < 4; k++) lots[k].placer(i, x, A[0] * K, A[1] * K, a, (k === 3 && cache) || (k === 2 && i % MAILLONS === 0) ? RIEN : UN); if (i % MAILLONS === 0) peinte.placer(j, x, A[0] * K, A[1] * K, a, UN);
+    const E = entraxe(fl);
+    for (let i = 0; i < MAILLONS; i++) {
+      const u = i + th / ALPHA; surBoucle(u, fl, E, A); surBoucle(u + 1, fl, E, B); let a = Math.atan2(B[1] - A[1], B[0] - A[0]); const v = ((u % MAILLONS) + MAILLONS) % MAILLONS, cache = ote && (v < N1 + 0.4 || v > MAILLONS - 1.2); // flasques de devant ôtés sur le barbotin
+      for (let k = 0; k < 4; k++) lots[k].placer(i, 0, A[0] * K, A[1] * K, a, (k === 3 && cache) || (k === 2 && !i) ? RIEN : UN); if (!i) peinte.placer(0, 0, A[0] * K, A[1] * K, a, UN); if (!sens2) continue;
+      surBoucle(i + (sens2 * th) / ALPHA, fl, E, A); surBoucle(i + 1 + (sens2 * th) / ALPHA, fl, E, B); a = Math.atan2(B[1] - A[1], B[0] - A[0]); lot2.placer(i, -VOIE * K, A[0] * K, A[1] * K, a, i ? UN : RIEN); if (!i) peinte.placer(1, -VOIE * K, A[0] * K, A[1] * K, a, UN);
     }
-    for (const q of lots) { q.count = n; q.fini(); } peinte.count = sens2 ? 2 : 1; peinte.fini(); return E;
+    for (const q of lots) q.fini(); if (sens2) lot2.fini(); peinte.count = sens2 ? 2 : 1; peinte.fini(); return E;
   };
   T((t) => {
-    const r = scene(t), ouvre = r.coupe && !ferme, deux = r.deux && !ouvre; montrer(ouvre); for (const q of piste) q.visible = !ouvre; autre.visible = traverse.visible = sol.visible = deux;
+    const r = scene(t), ouvre = r.coupe && !ferme, deux = r.deux && !ouvre; montrer(ouvre); for (const q of piste) q.visible = !ouvre; autre.visible = lot2.visible = traverse.visible = sol.visible = deux;
     if (r.coupe) { const a = r.tours * TAU; tournerTout(a, -a / R, ouvre); if (!ferme) return; }
     const th = r.maillons * ALPHA; if (!r.coupe) tournerTout(-th * R, th, false); const E = derouler(th, deux ? -1 : 0, r.fleche, r.ote && !ferme); bati.regler(E, th);
-    if (deux) { tourne2.rotation.x = -th; avant2.position.z = bati.avant.position.z; avant2.children[0].rotation.x = (-th * R1) / 157; sol.rotation.y = (r.maillons * PAS) / (VOIE / 2); }
+    if (deux) { simple.rotation.x = -th; avant2.position.z = bati.avant.position.z; avant2.children[0].rotation.x = (-th * R1) / 157; sol.rotation.y = (r.maillons * PAS) / (VOIE / 2); }
   });
 }
 const UN = new THREE.Vector3(1, 1, 1), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6);
@@ -288,7 +289,7 @@ function chassisDeChenille(separe) {
   const plaqueArriere = plaque(stade(138 * K, 76 * K, [0, 320 * K]), -92 * K, -78 * K, M.gris, [cercle(80 * K, 40)]);
   const longeron = souder(groupe(...(separe ? [pave(-92, -78, -76, 76, 148, 396)] : [plaqueArriere]), pave(-80, -50, -60, 60, 215, 380), pave(-58, -50, -70, 70, 205, 930), pave(50, 58, -70, 70, 205, 520), pave(50, 58, -70, 70, 520, 522, c), pave(-58, 58, 60, 70, 205, 520), pave(-58, 2, 60, 70, 520, 930), pave(2, 4, 60, 70, 520, 930, c), pave(-58, 58, -70, -60, 205, 1000), pave(-52, 52, -60, 60, 520, 534),
     ...zs.flatMap((z) => [-1, 1].map((s) => pave(s > 0 ? 50 : -62, s > 0 ? 62 : -50, yg - 16, -66, z - 24, z + 24))), ...[-1, 1].map((s) => pave(s > 0 ? 50 : -62, s > 0 ? 62 : -50, 66, yp + 16, 573, 613))));
-  const geoGalet = souder(tour([[-46, 14], [-46, 50], [-41, 50], [-39, 38], [39, 38], [41, 50], [46, 50], [46, 14]], M.fonte, { n: 20 }, 0.8), bague(-64 * K, 64 * K, 0, 13 * K, M.fonte, { n: 14 }), ...[0, 120, 240].flatMap((a) => [-46, 46].map((x) => en(bague((x - 1.5) * K, (x + 1.5) * K, 0, 5 * K, M.fonte, { n: 6 }), 0, ...polaire(30 * K, a * RAD))))).children[0].geometry;
+  const geoGalet = souder(tour([[-46, 14], [-46, 50], [-41, 50], [-39, 38], [39, 38], [41, 50], [46, 50], [46, 14]], M.fonte, { n: 20 }, 0.8), bague(-64 * K, 64 * K, 0, 13 * K, M.fonte, { n: 14 }), ...[0, 120, 240].map((a) => en(bague(44.5 * K, 47.5 * K, 0, 5 * K, M.fonte, { n: 6 }), 0, ...polaire(30 * K, a * RAD)))).children[0].geometry;
   const galets = exemplaires(geoGalet, M.fonte, 6), petit = new THREE.Vector3(1, 30 / 38, 30 / 38);
   // Roue folle lisse : bande de roulement, nervure entre les flasques, voile percé
   const folle = souder(groupe(tour([[-42, 140], [-42, 157], [-15, 157], [-12, 175], [12, 175], [15, 157], [42, 157], [42, 140]], M.fonte, { n: 44 }, 1.5), plaque(cercle(142 * K, 44), -8 * K, 8 * K, M.fonte, Array.from({ length: 6 }, (_, i) => cercle(24 * K, 14, ...polaire(92 * K, (i * TAU) / 6)))), disque(-38, 38, 18, 46, M.fonte, { n: 28 }), disque(-72, 72, 0, 18, M.fonte, { n: 20 })));
