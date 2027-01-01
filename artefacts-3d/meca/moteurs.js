@@ -90,6 +90,20 @@ function chambresHuile(z, x0, x1, N = 21) {
 }
 
 /* ---------- Pièces communes aux deux corps ---------- */
+/** Maille dont les sommets sont réécrits à chaque image : nv sommets, triangles I. */
+function mailleVive(nv, I, m) {
+  const g = new THREE.BufferGeometry(); for (const [k, t] of [['position', 3], ['normal', 3], ['uv', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(nv * t), t)); g.setIndex(I);
+  const o = maille(g, m); o.frustumCulled = false; o.userData.vif = true; return o;
+}
+const noter = (t, k, x, y, z) => { t[3 * k] = x; t[3 * k + 1] = y; t[3 * k + 2] = z; };
+/** Tranches hachurées dans l'autre sens, comme au dessin d'atelier : deux pièces voisines ne se confondent pas. Se fait une fois les pièces soudées. */
+function contreHachure(o) {
+  o.traverse((q) => {
+    if (!q.isMesh || q.material !== M.coupe) return; const g = q.geometry.clone().scale(-1, 1, 1), I = g.index ? Array.from(g.index.array) : Array.from({ length: g.attributes.position.count }, (_, i) => i);
+    for (let i = 0; i < I.length; i += 3) { const k = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = k; } g.setIndex(I); q.geometry = g; q.scale.x = -1;
+  });
+  return o;
+}
 /** Petite retouche de la vitesse d'une cage de roulement : en un tour d'arbre, elle avance d'un nombre entier de rouleaux, donc la boucle de l'étape se referme sans saut. */
 const calage = (r) => { const n = 0.44 * r.roulants.children[0].count; return Math.round(n) / n; };
 /** Contour de cannelures à flancs droits : n dents de r0 à r1, larges d'une part k du pas. */
@@ -121,6 +135,42 @@ function rotorDente(z, x0, x1, { N = 240, n = 12, r0 = 0.0146, r1 = 0.0176, marq
   const corps = maille(plaque(profilRotor(z, N), x0, x1, M.acier, [contourCannele(n, r0, r1, 0.56)]).geometry, M.acier), g = groupe(corps); corps.userData.net = true;
   if (marque) { const [y, w] = polaire(0.0478, Math.PI / z), p = plaque(cercle(0.0036, 20, y, w), x1, x1 + 0.0003, M.jaune); p.userData.net = true; g.add(p); }
   return g;
+}
+/** Rotor coupé par la même scie que le corps, pour voir les têtes des cardans dans ses cannelures. La scie reste en place et lui tourne : sa forme est donc réécrite à chaque image. regler(u, t). */
+function rotorScie(z, x0, x1, { n = 12, r0 = 0.0146, r1 = 0.0176 } = {}) {
+  const { ec } = TRAIN, S = 110, V = S + 1, prof = profilRotor(z, 320), N = prof.length, angle = new Float64Array(N + 1), rayon = new Float64Array(N + 1), pa = Math.PI - A0 * RAD, da = Math.PI + 2 * A0 * RAD, pas = TAU / n, I = [];
+  const carreau = (a, b, c, d, envers) => I.push(...(envers ? [a, c, b, b, c, d] : [a, b, c, b, d, c])), bande = (b, envers) => { for (let k = 0; k < S; k++) carreau(b * V + k, (b + 1) * V + k, b * V + k + 1, (b + 1) * V + k + 1, envers); };
+  bande(0, true); bande(2, false); bande(4, true); bande(6, false); // dehors, alésage, bout avant, bout arrière
+  for (let i = 0; i < 5 * n; i++) { const b = 8 * V + 4 * i; carreau(b, b + 1, b + 2, b + 3, i % 5 === 2 || i % 5 === 4); } // dents du moyeu : dessus, deux flancs, deux bouts
+  const acier = mailleVive(8 * V + 20 * n, I, M.acier), tranche = mailleVive(8, [0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6], M.coupe), g = groupe(acier, tranche), [P, R, Q, U] = [acier, tranche].flatMap((o) => ['position', 'normal'].map((k) => o.geometry.attributes[k].array));
+  tranche.scale.x = -1; for (const o of g.children) o.userData.net = true; // hachure inversée : abscisses de signe contraire, remises à l'endroit par l'échelle
+  for (let k = 0; k < V; k++) for (let b = 4; b < 8; b++) noter(R, b * V + k, b < 6 ? -1 : 1, 0, 0);
+  for (let k = 0; k < 8; k++) { const f = k < 4 ? pa + da : pa, e = k < 4 ? 1 : -1; noter(U, k, 0, -e * Math.sin(f), e * Math.cos(f)); }
+  const K = new Float64Array(8), COINS = [[1, 1, 2, 2], [0, 0, 1, 1], [3, 3, 2, 2], [0, 1, 3, 2], [0, 1, 3, 2]]; let cy = 0, cz = 0;
+  const rond = (r, c, s) => cy * c + cz * s + Math.sqrt(r * r - (cy * s - cz * c) ** 2); // de l'axe du moteur à un cercle centré sur le rotor, dans la direction (c, s)
+  const vers = (r, f) => { const c = Math.cos(f), s = Math.sin(f), q = rond(r, c, s); return Math.atan2(q * s - cz, q * c - cy); }; // le même point, vu du centre du rotor
+  const fond = (f, t) => { const q = (vers((r0 + r1) / 2, f) - t) / pas - 0.5; return rond(Math.abs(q - Math.round(q)) < 0.21 ? r0 : r1, Math.cos(f), Math.sin(f)); }; // la scie tombe sur une dent ou dans un creux
+  const deux = (b, k, y, w, ny, nw) => { noter(P, b * V + k, x0, y, w); noter(P, (b + 1) * V + k, x1, y, w); noter(R, b * V + k, 0, ny, nw); noter(R, (b + 1) * V + k, 0, ny, nw); };
+  g.regler = (u, t) => {
+    cy = ec * Math.cos(u); cz = ec * Math.sin(u); const ct = Math.cos(t), st = Math.sin(t);
+    for (let j = 0, a = 0; j <= N; j++) { const p = prof[j % N], y = cy + p[0] * ct - p[1] * st, w = cz + p[0] * st + p[1] * ct; let b = Math.atan2(w, y); if (j) while (b < a - 1) b += TAU; angle[j] = a = b; rayon[j] = Math.hypot(y, w); } // le profil, vu de l'axe du moteur
+    for (let k = 0, j = 0; k < V; k++) {
+      const f = pa + (da * k) / S, c = Math.cos(f), s = Math.sin(f), h = angle[0] + ((((f - angle[0]) % TAU) + TAU) % TAU); if (h < angle[j]) j = 0; while (j < N - 1 && angle[j + 1] <= h) j++;
+      const r = rayon[j] + ((h - angle[j]) / (angle[j + 1] - angle[j])) * (rayon[j + 1] - rayon[j]), q = rond(r1, c, s); deux(0, k, r * c, r * s, 0, 0); deux(2, k, q * c, q * s, (cy - q * c) / r1, (cz - q * s) / r1);
+      noter(P, 4 * V + k, x0, q * c, q * s); noter(P, 5 * V + k, x0, r * c, r * s); noter(P, 6 * V + k, x1, q * c, q * s); noter(P, 7 * V + k, x1, r * c, r * s);
+    }
+    for (let k = 0; k < V; k++) { const a = 3 * Math.max(0, k - 1), b = 3 * Math.min(S, k + 1), y = P[b + 1] - P[a + 1], w = P[b + 2] - P[a + 2], l = Math.hypot(y, w); noter(R, k, 0, w / l, -y / l); noter(R, V + k, 0, w / l, -y / l); }
+    // dents du moyeu, arrêtées au plan de coupe
+    const a0 = vers(r0, pa) + 0.008, a1 = vers(r1, pa) + 0.008; let b0 = vers(r0, pa + da) - 0.008, b1 = vers(r1, pa + da) - 0.008; while (b0 < a0) b0 += TAU; while (b1 < a1) b1 += TAU;
+    for (let i = 0; i < n; i++) {
+      const m = (a0 + b0) / 2 - Math.PI, f = m + (((((i + 0.5) * pas + t - m) % TAU) + TAU) % TAU), c = Math.cos(f), s = Math.sin(f);
+      for (let j = 0; j < 4; j++) { const haut = j === 1 || j === 2, v = f + (j < 2 ? -1 : 1) * pas * (haut ? 0.17 : 0.25), e = haut ? borne(v, a0, b0) : borne(v, a1, b1), r = haut ? r0 : r1; K[2 * j] = cy + r * Math.cos(e); K[2 * j + 1] = cz + r * Math.sin(e); }
+      for (let j = 0; j < 5; j++) for (let e = 0; e < 4; e++) { const k = 8 * V + 20 * i + 4 * j + e, q = COINS[j][e]; noter(P, k, j === 3 || (j < 3 && !(e % 2)) ? x0 : x1, K[2 * q], K[2 * q + 1]); if (j === 0) noter(R, k, 0, -c, -s); else if (j < 3) noter(R, k, 0, j === 1 ? s : -s, j === 1 ? -c : c); else noter(R, k, j === 3 ? -1 : 1, 0, 0); }
+    }
+    for (let b = 0; b < 2; b++) { const f = b ? pa : pa + da, k = 3 * (b ? 0 : S), c = Math.cos(f), s = Math.sin(f), q = fond(f, t); noter(Q, 4 * b, -x0, q * c, q * s); noter(Q, 4 * b + 1, -x1, q * c, q * s); noter(Q, 4 * b + 2, -x0, P[k + 1], P[k + 2]); noter(Q, 4 * b + 3, -x1, P[k + 1], P[k + 2]); }
+    for (const o of g.children) o.geometry.attributes.position.needsUpdate = o.geometry.attributes.normal.needsUpdate = true;
+  };
+  g.regler(0, 0); return g;
 }
 const spin = new Map();
 /** Angle dont un rouleau a tourné quand la direction du rotor, vue de lui, vaut f : il roule sans glisser sur le rotor. Trois quarts de tour par orbite, à 4 % près. */
@@ -207,10 +257,10 @@ function orbitalCarre({ m, z, place = false }) {
   const oreilles = [[0.0677, 0.0677], [-0.0677, -0.0677]], bride = enveloppe([...cercle(0.078, 48), ...oreilles.flatMap(([y, w]) => cercle(0.022, 24, y, w))]);
   const avant = cuit('avant', () => soustraire(unir(carre(-0.0292, 0.09), foret('x', -0.06, -0.02, 0.077, 0, 0, m, 48), plaque(bride, -0.0812, -0.0572, m), foret('x', -0.0932, -0.08, 0.0743, 0, 0, M.usine, 48)),
     foret('x', -0.1, -0.062, 0.052, 0, 0, M.usine, 40), ...(clos ? [] : gradins([[-0.07, -0.05, 0.037], [-0.057, 0.1, 0.062]])), ...oreilles.filter((q) => clos || q[1] < 0).map(([y, w]) => foret('x', -0.1, -0.05, 0.0125, y, w)), foret('y', 0.05, 0.1, 0.0105, 0.071, 0), clos ? null : gorge(0.09), scie));
-  const entre = cuit('entre', () => soustraire(carre(0.09, xa, 0.002), ...(clos ? [] : [foret('x', 0.08, 0.11, 0.022), ...passe(0.08, 0.11), gorge(xa)]), scie));
+  const entre = cuit('entre', () => soustraire(carre(0.09, xa, 0.002), ...(clos ? [] : [foret('x', 0.08, 0.0903, 0.062), foret('x', 0.08, 0.11, 0.022), ...passe(0.08, 0.11), gorge(xa)]), scie));
   const arriere = cuit('arrière', () => soustraire(carre(xd, xf, 0.004), ...(clos ? [] : gradins([[0.15, 0.184, 0.06], [0.18, 0.205, 0.044], [0.2, 0.236, 0.034]])), foret('y', 0.062, 0.11, 0.0165, xA, zP), foret('y', 0.062, 0.11, 0.0165, xB, -zP),
     ...(clos ? [] : [radial(0.05, 0.085, 0.011, xA, A0), radial(0.024, 0.078, 0.011, xB, aB)]), ...demi.map((s) => pave(0.209, 0.3, -0.038, 0.038, s > 0 ? 0.046 : -0.2, s > 0 ? 0.2 : -0.046, m)), scie));
-  const boulons = semis(coins.map(([y, w]) => [xf, y, w]), [1, 0, 0], { d: 0.02, rondelle: false }), cannele = cannelures(-0.176, -0.109, 0.0272, 14, 0.0046), levre = levres(-0.0785, -0.063, 0.034, 0.052, COUPE);
+  const boulons = semis(coins.map(([y, w]) => [xf, y, w]), [1, 0, 0], { d: 0.02, rondelle: false, m: M.usine }), cannele = cannelures(-0.176, -0.109, 0.0272, 14, 0.0046), levre = levres(-0.0785, -0.063, 0.034, 0.052, COUPE);
   if (clos) {
     const bout = souder(arbre([[-0.177, -0.107, 0.0272], [-0.107, -0.06, 0.034]]), cannele, levre);
     return { pieces: [['Corps avant, à bride', avant, entre], ['Anneau à rouleaux', carre(xa, xb, 0.002)], ['Plaque à canaux', carre(xb, xd, 0.002)], ['Corps arrière et ses quatre vis', souder(arriere, boulons), plaquette([0.03, 0, 0.0902], [0, 0, 1], 0.075, 0.042)], ["Arbre cannelé et joint à lèvre", bout],
@@ -219,7 +269,7 @@ function orbitalCarre({ m, z, place = false }) {
   // Anneau, rouleaux, rotor, chambres ; l'anneau est ouvert en coupe, ou entier pour la vue de dos
   const bord = contourAnneau(n), vis4 = [1, -1].flatMap((s) => [1, -1].map((p) => cercle(0.0105, 20, p * 0.07, s * 0.07)));
   const ouverte = cuit('anneau', () => soustraire(carre(xa, xb, 0.002), plaque(bord, xa - 0.01, xb + 0.01, M.rectifie), ...passe(0.09, 0.15, M.rectifie), gorge(xb, M.rectifie), scie)), entiere = groupe(plaque(contourCarre(0.0893, 0.0253), xa + 0.0004, xb, M.sombre, [bord, ...vis4]), plaque(contourCarre(0.09, 0.026), xa, xb - 0.0012, m, [contourCarre(0.0892, 0.0252)]), ...vis4.map((c) => plaque(c, xa + 0.0002, xa + 0.0006, m)), torique(xb, 0.08, 0.0022, {}, m)); souder(entiere);
-  const rouleaux = rouleauxAnneau(z, xa + 0.0006, xb - 0.0004), rotor = rotorDente(z, xa + 0.0004, xb - 0.0006), cases = chambresHuile(z, xa + 0.0008, xb - 0.0014);
+  const rouleaux = rouleauxAnneau(z, xa + 0.0006, xb - 0.0004), rotor = rotorDente(z, xa + 0.0004, xb - 0.0006), scieR = rotorScie(z, xa + 0.0004, xb - 0.0006), cases = chambresHuile(z, xa + 0.0008, xb - 0.0014);
   // Plaque à canaux : en métal dans la coupe, en verre pour la vue de dos
   const Lc = Math.hypot(xd - xb, 0.058 - LUM.r), bc = Math.atan2(0.058 - LUM.r, xb - xd), oblique = (i) => { const q = maille(new THREE.CylinderGeometry(LUM.trou, LUM.trou, Lc * 1.5, 18).rotateZ(bc - Math.PI / 2).translate((xb + xd) / 2, (0.058 + LUM.r) / 2, 0), M.usine); q.rotation.x = ((i + 0.5) * TAU) / n; return q; }, pleins = Array.from({ length: n }, (_, i) => i).filter((i) => !i || ((i + 0.5) * TAU) / n > Math.PI - A0 * RAD);
   const plaqueM = cuit('canaux', () => soustraire(carre(xb, xd, 0.002), foret('x', 0.12, 0.17, 0.02), ...pleins.map(oblique), ...passe(0.12, 0.17), gorge(xd), scie)), plaqueV = plaque(contourCarre(0.0895, 0.0255), xb + 0.0006, xd - 0.0006, M.verre, [cercle(0.02, 24)]);
@@ -228,7 +278,7 @@ function orbitalCarre({ m, z, place = false }) {
   // Arbre creux sur deux roulements coniques, joint à lèvre, cardans. Le moyeu est coupé comme le corps : c'est une pièce ronde, sa coupe ne tourne pas.
   const tourne = net(souder(arbre([[-0.177, -0.107, 0.0272], [-0.107, -0.03, 0.034], [-0.03, -0.008, 0.041], [-0.008, 0.018, 0.036]]), cannele)), moyeu = revol(arrondir([[0.018, 0.0178], [0.018, 0.0345], [0.056, 0.0345, 0.002], [0.056, 0.0178]], 0, 2), M.acier, COUPE);
   const dents = dentsMoyeu(0.0215, 0.054, 0.0147, 0.0182, 12, M.acier), r1 = conique(-0.056, -0.03, 0.034, 0.062, COUPE, -1), r2 = conique(-0.008, 0.018, 0.036, 0.062, COUPE, 1); for (const r of [r1, r2]) for (const q of r.roulants.children.slice(1)) { q.userData.vif = false; r.add(q); } // les cages, rondes, n'ont pas besoin de tourner
-  const roulements = souder(groupe(r1, r2, bague(-0.03, -0.008, 0.0555, 0.062, M.sombre, COUPE), bague(0.0184, 0.0216, 0.056, 0.062, M.sombre, COUPE)));
+  const roulements = contreHachure(souder(groupe(r1, r2, bague(-0.03, -0.008, 0.0555, 0.062, M.sombre, COUPE), bague(0.0184, 0.0216, 0.056, 0.062, M.sombre, COUPE))));
   const c1 = cardan(0.075), c2 = cardan(-0.036, { l: 0.01, rb: 0.0082 }), k1 = calage(r1), k2 = calage(r2);
   // Huile des deux galeries du corps arrière, orifices et drain
   const verser = (l) => revol(l, M.pression, { ...COUPE, coupe: M.pression }), ga = verser([[0.1553, 0.0429], [0.1553, 0.0594], [0.1835, 0.0594], [0.1835, 0.0439], [0.1719, 0.0439], [0.1719, 0.0429]]), gb = verser([[0.1718, 0], [0.1718, 0.0265], [0.1985, 0.0265], [0.1985, 0.03], [0.205, 0.03], [0.205, 0.0335], [0.2355, 0.0335], [0.2355, 0]]);
@@ -236,18 +286,18 @@ function orbitalCarre({ m, z, place = false }) {
   const bA = boyau(xA, zP, 0.0128, 0.172), bB = boyau(xB, -zP, 0.0128, 0.172);
   const fa = suivie && flux([[xA, h1, zP], [xA, h2, zP], [xA, 0.094, zP], pol(0.074, A0, xA - 0.001), pol(0.0525, A0 - 7, 0.17), ...[-15, -60, -105, -150, -198].map((a) => pol(0.0515, a, 0.168))], M.pression, { n: 26, r: 0.006 });
   const fb = suivie && flux([[0.176, -0.006, -0.011], [0.204, -0.004, -0.011], pol(0.028, aB, xB - 0.006), pol(0.066, aB, xB), [xB, 0.094, -zP], [xB, h2, -zP], [xB, h1, -zP]], M.retour, { n: 18, r: 0.006 }), fd = suivie && flux([[0.071, 0.05, 0], [0.071, 0.095, 0], [0.071, h3, 0]], M.huile, { n: 7, r: 0.0042 });
-  const vrai = (...l) => l.filter(Boolean), dos = souder(arriere, boulons, cordon(xb), cordon(xd));
+  const vrai = (...l) => l.filter(Boolean), dos = contreHachure(souder(arriere, boulons, cordon(xb), cordon(xd))); contreHachure(ouverte);
   const pieces = [
-    ['Corps avant, à bride', souder(avant, entre, cordon(0.09), cordon(xa))], ['Corps arrière, à deux orifices', dos], ['Arbre creux et joint à lèvre', groupe(tourne, souder(moyeu, levre), dents)], ['Roulements coniques', roulements], ['Cardan', c1], ['Rotor à six dents', rotor], ['Anneau à sept rouleaux', groupe(ouverte, entiere, rouleaux)],
+    ['Corps avant, à bride', souder(avant, entre, cordon(0.09), cordon(xa))], ['Corps arrière, à deux orifices', dos], ['Arbre creux et joint à lèvre', groupe(tourne, souder(moyeu, levre), dents)], ['Roulements coniques', roulements], ['Cardan', c1], ['Rotor à six dents', rotor, scieR], ['Anneau à sept rouleaux', groupe(ouverte, entiere, rouleaux)],
     ["Chambres d'huile", cases], ['Plaque à canaux', groupe(plaqueM, ...(suivie ? [canaux] : []))], ['Plaque à canaux, en verre ici', plaqueV], ['Disque distributeur', disque], ['Petit cardan du disque', c2], ["Plaque d'équilibrage et rondelle ressort", equilibre], ['Huile des galeries', ga, gb],
     ['Orifice A', bA, ...vrai(fa)], ['Orifice B', bB, ...vrai(fb)], ['Drain', boyau(0.071, 0, 0.0095, 0.142), ...vrai(fd)],
   ];
   const scies = Array.from({ length: n }, (_, i) => i).filter((i) => !pleins.includes(i)); // chambres, canaux et rouleaux emportés par la scie
-  return { pieces, montrer(vue) { // 'coupe' : tout le moteur, ouvert ; 'disque' : vu de dos, sans le corps arrière ; 'rotor' : sans le disque non plus
-    const coupe = vue === 'coupe'; voir(coupe, dos, equilibre, ga, gb, plaqueM, ouverte); voir(!coupe, entiere); voir(vue === 'disque', plaqueV); voir(vue !== 'rotor', disque, c2, canaux); voir(vue === 'rotor', rotor.children[1]); voir(coupe, bA, bB, fa, fb);
+  return { pieces, montrer(vue) { // 'coupe' : tout le moteur, ouvert ; 'cardan' : le rotor est scié aussi ; 'disque' : vu de dos, sans le corps arrière ; 'rotor' : sans le disque non plus
+    const coupe = vue === 'coupe' || vue === 'cardan'; voir(coupe, dos, equilibre, ga, gb, plaqueM, ouverte); voir(!coupe, entiere); voir(vue === 'disque', plaqueV); voir(vue !== 'rotor', disque, c2, canaux); voir(vue === 'rotor', rotor.children[1]); voir(vue !== 'cardan', rotor.children[0]); voir(vue === 'cardan', scieR); voir(coupe, bA, bB, fa, fb);
     cases.coupe = coupe; rouleaux.absents = canaux.absents = coupe ? scies : [];
   }, regler(t, sens) {
-    const u = -z * t, A = sens > 0 ? M.pression : M.retour, B = sens > 0 ? M.retour : M.pression; rotor.position.set(0, ec * Math.cos(u), ec * Math.sin(u)); rotor.rotation.x = t; rouleaux.regler(u); cases.regler(u, sens); if (suivie) canaux.regler(u, sens);
+    const u = -z * t, A = sens > 0 ? M.pression : M.retour, B = sens > 0 ? M.retour : M.pression; rotor.position.set(0, ec * Math.cos(u), ec * Math.sin(u)); rotor.rotation.x = t; if (scieR.visible) scieR.regler(u, t); rouleaux.regler(u); cases.regler(u, sens); if (suivie) canaux.regler(u, sens);
     tourne.rotation.x = t; dents.regler(t); r1.tourner(t * k1); r2.tourner(t * k2); disque.rotation.x = t; pencher(c1, 0.036, 0.075, u, t); pencher(c2, 0.163, -0.036, u, t);
     for (const o of [ga, huile[0], fa]) if (o) teinter(o, A); for (const o of [gb, huile[1], fb]) if (o) teinter(o, B); if (suivie) { fa.avancer(((t / TAU) * 21) / 11); fb.avancer(((t / TAU) * 15) / 8); fd.avancer(Math.abs(t) / TAU); } // un nombre entier de tronçons par tiers de tour : la boucle se referme
   } };
@@ -289,7 +339,7 @@ export const poserOrbital = (P, mo, nom = 'Moteur orbital') => {
 export function orbital({ P, T }, { z = 6, place = false }) {
   const e = 2, mo = orbitalCarre({ m: M.noir, z, place });
   for (const [nom, ...l] of mo.pieces) { const g = groupe(...l); g.scale.setScalar(e); P(nom, g); }
-  T((t) => { const vue = place || t < 14 || t >= 38 ? 'coupe' : t < 22 ? 'disque' : 'rotor', sens = !place && t >= 54 ? -1 : 1; mo.montrer(vue); mo.regler((sens > 0 ? t : 56 - t) * 30 * RAD, sens); });
+  T((t) => { const vue = place || t < 14 || t >= 54 ? 'coupe' : t < 22 ? 'disque' : t < 38 ? 'rotor' : 'cardan', sens = !place && t >= 54 ? -1 : 1; mo.montrer(vue); mo.regler((sens > 0 ? t : 56 - t) * 30 * RAD, sens); });
 }
 orbital.vue = [0.3, 0.42, 1]; orbital.ecorche = true;
 
@@ -324,17 +374,16 @@ function fontesBrise(peinture, fin = true) {
 
 /** Barillet coupé à mi-hauteur : son dehors est rond et ne change pas ; ses sept logements défilent pour de vrai dans la tranche et dans sa face avant. regler(angle). */
 function barillet(m, bouches) {
-  const { n, rb, al, col, R, f0, f1, c0, c1, xc } = BR, xr = 0.149, rr = 0.066, N = 12, G = [], geo = (nv, I) => { const g = new THREE.BufferGeometry(); for (const [k, t] of [['position', 3], ['normal', 3], ['uv', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(nv * t), t)); g.setIndex(I); return g; };
-  const piece = (g, q) => { const o = maille(g, q); o.frustumCulled = false; o.userData.vif = true; G.push(g); return [o, g.attributes.position.array, g.attributes.normal.array]; }, met = (t, k, x, y, z) => { t[3 * k] = x; t[3 * k + 1] = y; t[3 * k + 2] = z; };
+  const { n, rb, al, col, R, f0, f1, c0, c1, xc } = BR, xr = 0.149, rr = 0.066, N = 12, G = [], piece = (nv, I, q) => { const o = mailleVive(nv, I, q), { position, normal } = o.geometry.attributes; G.push(o.geometry); return [o, position.array, normal.array]; }, met = noter;
   const dehors = revol([[f0 + 0.0015, c0], [f0, c0 + 0.0015], [f0, R - 0.002], [f0 + 0.002, R], [xr, R], [dosBarillet(rr), rr], [dosBarillet(0.05), 0.05], [dosBarillet(c1), c1], [xc, c1], [xc, c0]], m, { a0: Math.PI / 2, da: Math.PI, n: 52 }).children[0]; dehors.removeFromParent();
   // tranche : six rectangles de chaque côté, autour du logement que le plan traverse
-  const [T, Tp, Tn] = piece(geo(48, Array.from({ length: 12 }, (_, q) => [0, 1, 2, 0, 2, 3].map((k) => k + 4 * q)).flat()), M.coupe); for (let k = 0; k < 48; k++) met(Tn, k, 0, 1, 0);
+  const [T, Tp, Tn] = piece(48, Array.from({ length: 12 }, (_, q) => [0, 2, 1, 0, 3, 2].map((k) => k + 4 * q)).flat(), M.coupe); T.scale.x = -1; for (let k = 0; k < 48; k++) met(Tn, k, 0, 1, 0); // hachure inversée, comme celle du bloc arrière
   // parois du logement traversé : tube, fond, passage vers la glace
-  const tri = (b, k) => { const v = b + 2 * k; return [v, v + 2, v + 1, v + 1, v + 2, v + 3]; }, [A, Ap, An] = piece(geo(12 * (N + 1), Array.from({ length: 6 }, (_, q) => Array.from({ length: N }, (_, k) => tri(q * 2 * (N + 1), k))).flat(2)), M.usine);
+  const tri = (b, k) => { const v = b + 2 * k; return [v, v + 2, v + 1, v + 1, v + 2, v + 3]; }, [A, Ap, An] = piece(12 * (N + 1), Array.from({ length: 6 }, (_, q) => Array.from({ length: N }, (_, k) => tri(q * 2 * (N + 1), k))).flat(2), M.usine);
   // bouches des logements sur la face avant
-  const [B, Bp, Bn] = bouches ? piece(geo(n * (N + 1), Array.from({ length: n }, (_, i) => Array.from({ length: N - 1 }, (_, k) => [i * (N + 1), i * (N + 1) + k + 2, i * (N + 1) + k + 1])).flat(2)), M.noir) : []; if (B) for (let k = 0; k < n * (N + 1); k++) met(Bn, k, -1, 0, 0);
+  const [B, Bp, Bn] = bouches ? piece(n * (N + 1), Array.from({ length: n }, (_, i) => Array.from({ length: N - 1 }, (_, k) => [i * (N + 1), i * (N + 1) + k + 2, i * (N + 1) + k + 1])).flat(2), M.noir) : []; if (B) for (let k = 0; k < n * (N + 1); k++) met(Bn, k, -1, 0, 0);
   const g = groupe(dehors, T, A, ...(B ? [B] : []));
-  const rect = (q, s, xa, xb, za, zb) => { met(Tp, q, xa, 0, s * za); met(Tp, q + 1, xa, 0, s * zb); met(Tp, q + 2, xb ?? dosBarillet(zb), 0, s * zb); met(Tp, q + 3, xb ?? dosBarillet(za), 0, s * za); };
+  const rect = (q, s, xa, xb, za, zb) => { met(Tp, q, -xa, 0, s * za); met(Tp, q + 1, -xa, 0, s * zb); met(Tp, q + 2, -(xb ?? dosBarillet(zb)), 0, s * zb); met(Tp, q + 3, -(xb ?? dosBarillet(za)), 0, s * za); };
   g.regler = (t) => {
     const vu = [null, null];
     for (let i = 0; i < n; i++) {
@@ -344,7 +393,7 @@ function barillet(m, bouches) {
     }
     for (const s of [0, 1]) {
       const b = vu[s], sg = s ? -1 : 1, zc = b ? b[1] : rb, y = b ? b[0] : 0, w = b ? Math.sqrt(al * al - y * y) : 0, k = Math.min(w, Math.sqrt(Math.max(0, col * col - y * y))), q = s * 24;
-      rect(q, sg, f0, xc, c0, zc - w); rect(q + 4, sg, xc, null, c1, zc - w); rect(q + 8, sg, f0, null, zc + w, rr); rect(q + 20, sg, f0, xr, rr, R); met(Tp, q + 23, dosBarillet(rr), 0, sg * rr); rect(q + 12, sg, f1, null, zc - w, zc - k); rect(q + 16, sg, f1, null, zc + k, zc + w);
+      rect(q, sg, f0, xc, c0, zc - w); rect(q + 4, sg, xc, null, c1, zc - w); rect(q + 8, sg, f0, null, zc + w, rr); rect(q + 20, sg, f0, xr, rr, R); met(Tp, q + 23, -dosBarillet(rr), 0, sg * rr); rect(q + 12, sg, f1, null, zc - w, zc - k); rect(q + 16, sg, f1, null, zc + k, zc + w);
       const o = s * 6 * (N + 1), f = b ? Math.acos(borne(-y / al, -1, 1)) : Math.PI, h = b ? Math.acos(borne(-y / col, -1, 1)) : Math.PI, xd = dosBarillet(zc);
       for (let j = 0; j <= N; j++) {
         const u = f + ((TAU - 2 * f) * j) / N, v = h + ((TAU - 2 * h) * j) / N, cu = Math.cos(u), su = Math.sin(u) * sg, cv = Math.cos(v), sv = Math.sin(v) * sg, z = sg * zc;
@@ -378,18 +427,14 @@ function glace(fin = true) {
   const huile = (s, nom, m) => cuire(`axe brisé|lumière ${nom}`, () => intersecter(haricot(s, g + 0.0035, 0.2, 0.0077, m, 1), ((q) => { q.material = m; return q; })(dos())));
   return { plat, huile: fin ? [huile(1, 'A', M.pression), huile(-1, 'B', M.retour)] : [] };
 }
-/** Huile des logements : une colonne par piston, rouge ou bleue, son passage vers la glace, et des tronçons qui suivent le piston. regler(angle, tête d'un piston d'angle a, sens). */
-function huileLogements(grains) {
-  const { n, rb, al, col, f1, L } = BR, geo = new THREE.CylinderGeometry(al * 0.975, al * 0.975, 1, grains ? 18 : 12).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), pas = 0.0165, K = 5, deux = [M.pression, M.retour], colonnes = deux.map((m) => exemplaires(geo, m, 2 * n)), lots = grains ? deux.map((m) => exemplaires(new THREE.CylinderGeometry(al * 0.9, al * 0.9, 0.0085, 16).rotateZ(-Math.PI / 2), m, n * K)) : [], g = groupe(...colonnes, ...lots), e = new THREE.Vector3();
-  for (const o of g.children) { o.castShadow = false; o.userData.vif = true; } for (const o of colonnes) o.userData.dense = true; for (const o of lots) o.userData.flux = true;
+/** Huile des logements : une colonne pleine par piston, rouge ou bleue, et son passage vers la glace. Pleine, parce qu'un rouge clair devant un bleu donnerait du violet. regler(angle, tête d'un piston d'angle a, sens). */
+function huileLogements(fin) {
+  const { n, rb, al, col, f1 } = BR, geo = new THREE.CylinderGeometry(al * 0.975, al * 0.975, 1, fin ? 24 : 12).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), g = groupe(...[M.pression, M.retour].map((m) => exemplaires(geo, m, 2 * n))), e = new THREE.Vector3(), q = [0, 0];
+  for (const o of g.children) { o.castShadow = false; o.userData.vif = o.userData.net = true; }
   g.regler = (t, tete, sens) => {
-    const q = [0, 0], r = [0, 0];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + t, c = Math.sin(a) * sens > 0 ? 0 : 1, y = rb * Math.cos(a), z = rb * Math.sin(a), x = tete(a);
-      colonnes[c].placer(q[c]++, x, y, z, 0, e.set(f1 - x, 1, 1)); colonnes[c].placer(q[c]++, f1, y, z, 0, e.set(dosBarillet(rb) - f1, col / al, col / al));
-      if (grains) for (let k = 0; k < K; k++) { const h = x + 0.0065 + k * pas; if (h < f1 - 0.0045) lots[c].placer(r[c]++, h, y, z); }
-    }
-    for (const c of [0, 1]) for (const [o, k] of [[colonnes[c], q[c]], ...(grains ? [[lots[c], r[c]]] : [])]) { if (!k) o.placer(0, f1, 0, 0, 0, RIEN); o.count = Math.max(1, k); o.fini(); }
+    q[0] = q[1] = 0;
+    for (let i = 0; i < n; i++) { const a = (i / n) * TAU + t, c = Math.sin(a) * sens > 0 ? 0 : 1, y = rb * Math.cos(a), z = rb * Math.sin(a), x = tete(a), o = g.children[c]; o.placer(q[c]++, x, y, z, 0, e.set(f1 - x, 1, 1)); o.placer(q[c]++, f1, y, z, 0, e.set(dosBarillet(rb) - f1, col / al, col / al)); }
+    for (let c = 0; c < 2; c++) { const o = g.children[c]; if (!q[c]) o.placer(0, f1, 0, 0, 0, RIEN); o.count = Math.max(1, q[c]); o.fini(); }
   };
   return g;
 }
@@ -405,12 +450,12 @@ function corpsBrise({ m, detail = false, bout = -0.12, ports = false, tilt = BR.
   out.flasque = detail ? groupe(axe, retenue) : souder(groupe(axe, retenue)); if (detail) net(out.flasque);
   // Roulements coniques montés en opposition, joint à lèvre
   let roul;
-  if (detail) { const a = conique(-0.064, -0.039, 0.0205, 0.0602, MOITIE, -1), b = conique(-0.031, -0.006, 0.0205, 0.0602, MOITIE, 1); for (const q of [a, b]) for (const c of q.roulants.children.slice(1)) { c.userData.vif = false; q.add(c); } const ka = calage(a), kb = calage(b); roul = { tourner(t) { a.tourner(t * ka); b.tourner(t * kb); } }; out.roulements = souder(groupe(a, b, bague(-0.039, -0.031, 0.05, 0.0602, M.sombre, MOITIE))); out.carter.add(souder(groupe(levres(-0.088, -0.074, 0.0198, 0.036, MOITIE)))); }
+  if (detail) { const a = conique(-0.064, -0.039, 0.0205, 0.0602, MOITIE, -1), b = conique(-0.031, -0.006, 0.0205, 0.0602, MOITIE, 1); for (const q of [a, b]) for (const c of q.roulants.children.slice(1)) { c.userData.vif = false; q.add(c); } const ka = calage(a), kb = calage(b); roul = { tourner(t) { a.tourner(t * ka); b.tourner(t * kb); } }; out.roulements = souder(groupe(a, b, bague(-0.039, -0.031, 0.05, 0.0602, M.sombre, MOITIE))); contreHachure(out.roulements); contreHachure(out.arriere); out.carter.add(souder(groupe(levres(-0.088, -0.074, 0.0198, 0.036, MOITIE)))); }
   else { const g = exemplaires(new THREE.CylinderGeometry(0.0062, 0.0062, 0.021, 8).rotateZ(Math.PI / 2), M.chrome, 26); for (let i = 0; i < 26; i++) g.placer(i, i % 2 ? -0.0185 : -0.0515, ...polaire(0.0395, (i * TAU) / 26)); g.fini(); g.userData.vif = true; roul = { tourner(t) { g.rotation.x = 0.44 * t; } }; out.carter.add(g); }
   out.carter.add(semis(trous.map(([y, z]) => [-0.068, y, z]), [1, 0, 0], { d: 0.0175, rondelle: detail, m: detail ? M.zingue : M.usine })); if (!detail) souder(out.carter);
   if (!detail && !estFerme()) { const pr = revol([[-0.036, 0], [-0.036, 0.0147], [0.036, 0.0147], [0.036, 0]], M.usine, { n: 10 }); pr.rotation.z = Math.PI / 2; out.arriere.add(incline(max, en(groupe(pr), x))); souder(out.arriere); } // piston de réglage, tout simple
   // Barillet, glace, axe central et son ressort : ils balancent ensemble autour du pivot
-  const bar = barillet(detail ? M.sombre : M.sombre, detail), { plat, huile } = glace(detail), cols = huileLogements(suivie && detail); out.barillet = bar; out.glace = plat; out.lumieres = huile.map(net);
+  const bar = barillet(detail ? M.sombre : M.sombre, detail), { plat, huile } = glace(detail), cols = huileLogements(detail); out.barillet = bar; out.glace = plat; out.lumieres = huile.map(net);
   const penche = []; out.penche = (...o) => { const g = incline(tilt, ...o); penche.push(g); return g; }; out.cols = cols; if (!detail) out.fut = out.penche(bar, plat, cols);
   if (detail) {
     const B = Array.from({ length: 9 }, (_, i) => { const a = Math.PI - (i / 8) * 2.5; return [0.0105 * Math.cos(a), 0.0105 * Math.sin(a)]; }), tige = revol([...B, [0.05, 0.0063], [0.053, 0.0063], [0.053, 0.0108], [0.057, 0.0108], [0.057, 0.0063], [0.158, 0.0063], [0.159, 0.005], [0.159, 0]], M.acier, { n: 24 }), res = ressortVif(0.0091, 0.0014, 9); res.regler(0.057, xc); net(tige); out.axe = groupe(tige, res);
