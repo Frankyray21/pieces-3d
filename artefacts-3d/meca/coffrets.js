@@ -1,101 +1,55 @@
 // Circuit de commande d'une foreuse électrique, d'après son vrai schéma (schemas.js) : chaque composant du coffret, sa porte levée au-dessus,
 // les fils colorés par circuit et les appareils posés sur la foreuse. Un fil ne s'éclaire que quand le schéma le met sous tension.
-// Repère du coffret : celui d'electricite.js (X à droite, Y en haut, Z vers la porte, 0,62 × 0,82 m) ; la porte occupe Y 0,45 à 0,65.
-// Les formes sont des principes ; le tracé des fils et les cotes sont supposés.
+// Repère du coffret : celui d'electricite.js (X à droite, Y en haut, Z vers la porte), en centimètres depuis le centre ; la platine est à Z = -8,5.
+// Les formes sont celles des séries nommées aux manuels, sans marque ; le tracé des fils dans les goulottes et les cotes du coffret sont supposés.
 import * as THREE from 'three';
-import { M, TAU, RAD, groupe, maille, en, boite, barre, tuyau, flux, courbe, teinter } from './outils.js';
-import { COULEURS } from './electricite.js';
+import { borne, groupe, part } from './outils.js';
+import { APPAREILS, COULEURS, FIL, MOBILES, TEINTES as T, allumer, barreTerre, cable, cableur, caisson, goulottes, lot, peintures, plaquePoignee, planche, porte, pulser, rail, reserve } from './electricite.js';
 import { SCHEMAS, piece } from './schemas.js';
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), CM = 0.01;
-const std = (color, k = 0.6, plus = {}) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.45, ...plus });
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ZP = -8.5, PORTE = 8.5; // platine ; face de la porte levée, devant la platine
 /** Couleur de chaque circuit : loin du rouge et du bleu, gardés pour l'huile. */
 export const CIRCUITS = { terre: ['#e8edf2', 'Contrôle de terre'], 600: ['#ffd23a', '600 V'], 120: ['#ff7ab8', '120 V'], depart: ['#ff9d3c', 'Chaîne de démarrage'], 24: ['#2fd3c0', '24 V ou 12 V continu'], sortie: ['#b6f03c', 'Sorties vers les appareils'], can: ['#c9a6ff', 'Réseau CAN'], mesure: ['#9fb4c8', 'Mesures'] };
-const VIF = {}, GRAIN = {}, MORT = std(0x56606b, 0); for (const [k, [c]] of Object.entries(CIRCUITS)) { VIF[k] = std(c, 0.45); GRAIN[k] = std(c, 1.1); }
-const PH = COULEURS.phases.map((c) => std(c, 0.45)), PHG = COULEURS.phases.map((c) => std(c, 0.9));
-const LED = { off: std(0x39414a, 0), vert: std(0x37d067, 1.1), rouge: std(0xff3a30, 1.2), jaune: std(0xffc53a, 1) };
-const mat = (c, r = 0.55, m = 0.1) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-const N = { boitier: mat(0x2a2f36), clair: mat(0xc9ced4), gris: mat(0x8b939c), bleu: mat(0x2f5e8f), vert: mat(0x3a7a55), beige: mat(0xd6cfbb), jaune: mat(0xf0b91e), rouge: mat(0xc3221c), rail: mat(0xaab2ba, 0.35, 0.7), fond: mat(0xe3e6e8, 0.8) };
+const teinte = (c) => [new THREE.Color(c).getHex(), 0], ENCRE = Object.fromEntries(Object.entries(CIRCUITS).map(([k, [c]]) => [k, teinte(c)])); ENCRE.phases = teinte(COULEURS.phases[1]); ENCRE.force = ENCRE.phases; ENCRE.vert = teinte(COULEURS.terre);
 const net = (o) => { o.traverse((q) => { q.userData.net = true; }); return o; };
-const rond = (r, h, m) => maille(new THREE.CylinderGeometry(r, r, h, 24).rotateX(Math.PI / 2), m);
 
 // ---------------------------------------------------------------- horloge du circuit
-/** Instants (s) : contrôle de terre, 120 V, départ, sorties, défaut, arrêt d'urgence. */
-export const TEMPS = { boucle: 5.2, mine: 6.8, ferme: 9.8, depart: 15, compresseur: 16.8, sorties: 22, defaut: 27.8, coupe: 28.9, rearme: 32, repart: 32.7, urgence: 35, fin: 40 };
-/** État du circuit à l'instant t : ce qui est sous tension, collé ou allumé. */
-export function etat(t, s) {
-  const Q = TEMPS, arret = t > Q.urgence, gc = t > (s.bouton ? Q.boucle + 0.2 : 4.4) && !arret, sous = gc && t > Q.mine, disj = t > Q.ferme, v600 = sous && disj;
-  const v120 = v600 && t > Q.ferme + 0.5, dc = v120 && t > Q.ferme + 1.2, sur = dc && !arret, fauteR = v120 && t > Q.coupe && t < Q.rearme;
-  const depuis = !sur || fauteR ? -1 : t > Q.repart ? t - Q.repart : t > Q.depart && t < Q.coupe ? t - Q.depart : -1, run = depuis > 0.15;
-  const dC = s.deux && sur && t > Q.compresseur ? t - Q.compresseur : -1, runC = dC > 0.15;
-  return { toujours: true, jamais: false, v0: sous, sous, disj, gc, v600, v120, dc, dc2: v120 && t > Q.ferme + 1.2, sur, fauteR, pret: v120 && !fauteR, arret, run, runC, repos: dc && !run,
-    gcb: s.bouton && t > Q.boucle && t < Q.boucle + 0.8, dep: (t > Q.depart - 0.1 && t < Q.depart + 0.6) || (t > Q.repart - 0.1 && t < Q.repart + 0.6), depC: s.deux && t > Q.compresseur - 0.1 && t < Q.compresseur + 0.6, reset: t > Q.rearme && t < Q.rearme + 0.5,
-    etoile: run && depuis < 2.1, triangle: run && depuis > 2.35, etoileC: runC && dC < 2.1, triangleC: runC && dC > 2.35, chaine: sur && !fauteR && (depuis > -0.5 && depuis !== -1), chaineC: runC,
-    faute: t > Q.defaut && t < Q.coupe, force: run ? (depuis < 2 ? 1.5 : 1) : 0, ordre: sur && ((t > Q.sorties && t < Q.sorties + 2.1) || (t > Q.sorties + 2.9 && t < Q.sorties + 4.9)) };
+/** Instants (s). Avant reprise, la foreuse tourne ; puis on repart de zéro. Avec un bouton de contrôle de terre : fermer le disjoncteur, tenir le bouton,
+ *  la mine donne la tension, le relais tient, lâcher. Sans bouton : la boucle est déjà fermée, la mine donne la tension, puis on ferme. */
+export const TEMPS = { reprise: 4, ferme: 4.8, appuie: 6, mine: 7.1, tient: 8, lache: 8.8, boucle: 4.4, mineSeule: 6.4, fermeSeul: 9.8, depart: 15, compresseur: 16.8, sorties: 22, defaut: 27.8, coupe: 28.9, rearme: 32, repart: 32.7, urgence: 35, fin: 40 };
+const SEUILS = [4, 9.4, 14, 21.2, 27.3, 33.85], etape = (t) => { const i = SEUILS.findIndex((s) => t < s); return i < 0 ? 6 : i; };
+/** État du circuit à l'instant t : ce qui est sous tension, collé ou allumé. À l'arrêt d'urgence, le contact s'ouvre d'abord ; la mine coupe un instant après. */
+export function etat(t0, s) {
+  const Q = TEMPS, t = t0 < Q.reprise ? 21.1 : t0, urgence = t > Q.urgence, b = s.bouton, ferme = b ? Q.ferme : Q.fermeSeul, mine = b ? Q.mine : Q.mineSeule, disj = t > ferme;
+  const gc = t > (b ? Q.appuie + 0.15 : Q.boucle) && t < Q.urgence + (s.corde ? 0.5 : 0), v0 = t > mine && t < Q.urgence + (s.corde ? 1.3 : 0.45), v600 = v0 && disj, la = Math.max(mine, ferme) + 0.5, v120 = v600 && t > la, dc = v120 && t > la + 0.5, sur = dc && !urgence, fauteR = v120 && t > Q.coupe && t < Q.rearme;
+  const depuis = !sur || fauteR ? -1 : t > Q.repart ? t - Q.repart : t > Q.depart && t < Q.coupe ? t - Q.depart : -1, run = depuis > 0.15, dC = s.deux && sur && t > Q.compresseur ? t - Q.compresseur : -1, runC = dC > 0.15;
+  return { toujours: true, jamais: false, v0, disj, gc, v600, v120, dc, dc2: dc, sur, autor: sur, pretA: sur && !fauteR, pret: v120 && !fauteR, fauteR, au: urgence && !s.corde, chute: dc && urgence, tire: urgence && !!s.corde, run, runC, repos: dc && !run, tient: b && v120 && t > Q.tient && !urgence,
+    gcb: b && t > Q.appuie && t < Q.lache, dep: (t > Q.depart - 0.15 && t < Q.depart + 0.6) || (t > Q.repart - 0.15 && t < Q.repart + 0.6), depC: s.deux && t > Q.compresseur - 0.15 && t < Q.compresseur + 0.6, reset: t > Q.rearme - 0.1 && t < Q.rearme + 0.45,
+    etoile: run && depuis < 2.1, triangle: run && depuis > 2.4, etoileC: runC && dC < 2.1, triangleC: runC && dC > 2.4, six: run && (depuis < 2.1 || depuis > 2.4), sixC: runC && (dC < 2.1 || dC > 2.4),
+    faute: t > Q.defaut && t < Q.coupe, ordre: sur && !fauteR && ((t > Q.sorties && t < Q.sorties + 2.1) || (t > Q.sorties + 2.9 && t < Q.sorties + 4.9)) };
 }
 
-// ---------------------------------------------------------------- étiquettes : une seule image pour tout le coffret
-function planche(textes) {
-  if (typeof document === 'undefined') return () => null;
-  const col = 4, L = 256, H = 64, n = Math.ceil(textes.length / col), c = document.createElement('canvas'); c.width = L * col; c.height = H * n;
-  const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle';
-  textes.forEach((t, i) => { const X = (i % col) * L, Y = Math.floor(i / col) * H; x.fillStyle = '#12161b'; x.fillRect(X, Y, L, H); x.fillStyle = '#ffffff'; let p = 50; do { x.font = `700 ${p}px "Arial Narrow", Arial, sans-serif`; p -= 2; } while (x.measureText(t).width > L - 16); x.fillText(t, X + L / 2, Y + H / 2 + 2); });
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const m = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
-  return (t, l) => { const i = textes.indexOf(t), g = new THREE.PlaneGeometry(l, l / 4), uv = g.attributes.uv; for (let k = 0; k < 4; k++) uv.setXY(k, ((i % col) + uv.getX(k)) / col, 1 - (Math.floor(i / col) + 1 - uv.getY(k)) / n); return new THREE.Mesh(g, m); };
-}
-
-// ---------------------------------------------------------------- composants : { g, w, h, maj(allumé, état, t) }, en mètres, dos contre la plaque (z = 0)
-const led = (x, y, z, r = 0.0032) => en(maille(new THREE.SphereGeometry(r, 12, 8), LED.off), x, y, z);
-const bloc = (w, h, d, m, y = 0) => en(boite(w, h, d, m), 0, y, d / 2);
-const bornes = (w, h, d, n = 3) => [-1, 1].flatMap((s) => Array.from({ length: n }, (_, i) => en(rond(Math.min(0.004, (w / n) * 0.3), 0.003, M.acier), ((i + 0.5) / n - 0.5) * w * 0.86, s * h * 0.43, d)));
-const temoin = (w, h, corps, l, couleur = 'vert') => ({ g: groupe(...corps, l), w, h, maj: (on) => teinter(l, on ? LED[couleur] : LED.off) });
-const disjoncteur = (w, h) => { const lev = groupe(en(boite(w * 0.2, h * 0.16, 0.022, N.clair), 0, 0, 0.01)); lev.position.set(0, 0, 0.056); return { g: groupe(bloc(w, h, 0.05, N.boitier), bloc(w * 0.5, h * 0.34, 0.058, N.gris), ...bornes(w, h, 0.051), lev), w, h, maj: (on, s) => { lev.position.y = (s.disj ? 1 : -1) * h * 0.08; } }; };
-const COMPOSANTS = {
-  disj: () => disjoncteur(0.09, 0.15), disj2: () => disjoncteur(0.075, 0.12),
-  mcb: () => { const lev = en(boite(0.007, 0.012, 0.012, N.boitier), 0, 0, 0.046); return { g: groupe(bloc(0.018, 0.075, 0.04, N.clair), bloc(0.018, 0.036, 0.046, N.clair), ...bornes(0.018, 0.075, 0.041, 1), lev), w: 0.018, h: 0.075, maj: (on) => { lev.position.y = on ? 0.007 : -0.007; } }; },
-  fus: () => temoin(0.018, 0.07, [bloc(0.018, 0.07, 0.036, N.beige), en(rond(0.0055, 0.05, M.verre).rotateX(Math.PI / 2), 0, 0, 0.04), ...bornes(0.018, 0.07, 0.037, 1)], led(0, 0.022, 0.038, 0.0026), 'jaune'),
-  ssw: () => { // démarreur progressif : trois ponts de thyristors derrière une façade ouverte
-    const puces = [], corps = [bloc(0.15, 0.24, 0.02, N.boitier), ...[-1, 1].map((s) => en(boite(0.15, 0.05, 0.075, N.boitier), 0, s * 0.095, 0.045)), ...[-1, 1].map((s) => en(boite(0.006, 0.14, 0.075, N.boitier), s * 0.072, 0, 0.045)), ...bornes(0.13, 0.24, 0.084)];
-    for (let i = 0; i < 3; i++) for (const s of [-1, 1]) { const p = en(rond(0.013, 0.014, PH[i].clone()), (i - 1) * 0.044, s * 0.026, 0.034); puces.push([p, i, s]); corps.push(p); }
-    for (let i = 0; i < 3; i++) corps.push(en(boite(0.012, 0.13, 0.006, M.cuivre), (i - 1) * 0.044, 0, 0.024));
-    const l = led(0.05, 0.095, 0.084, 0.005); return { g: groupe(...corps, l), w: 0.15, h: 0.24, maj: (on, s, t) => { teinter(l, s.fauteR ? LED.rouge : s.v120 ? LED.vert : LED.off); puces.forEach(([p, i, d]) => { p.material.emissiveIntensity = on ? Math.max(0, Math.sin(t * TAU * 0.75 - (i * TAU) / 3) * d) * 1.1 : 0.02; }); } };
-  },
-  cont: () => { const nez = groupe(bloc(0.03, 0.036, 0.016, N.gris), ...[-1, 0, 1].map((i) => en(boite(0.006, 0.03, 0.004, M.cuivre), i * 0.009, 0, 0.017))), l = led(0.015, -0.03, 0.052); nez.position.z = 0.056; return { g: groupe(bloc(0.046, 0.09, 0.05, N.boitier), bloc(0.036, 0.05, 0.054, N.clair), ...bornes(0.046, 0.09, 0.051), nez, l), w: 0.046, h: 0.09, maj: (on) => { nez.position.z = on ? 0.046 : 0.058; teinter(l, on ? LED.vert : LED.off); } }; },
-  ol: () => temoin(0.046, 0.05, [bloc(0.046, 0.05, 0.05, N.clair), en(rond(0.008, 0.006, N.bleu), -0.01, 0.004, 0.052), en(rond(0.005, 0.006, N.rouge), 0.012, -0.012, 0.052), ...bornes(0.046, 0.05, 0.051)], led(0.014, 0.012, 0.052, 0.004), 'rouge'),
-  rel: () => { const lame = groupe(en(boite(0.004, 0.022, 0.003, M.cuivre), 0, 0.011, 0)), bob = barre(-0.009, 0.009, 0.0085, M.cuivre); lame.position.set(0.005, 0.002, 0.04); bob.rotation.z = Math.PI / 2; bob.position.set(-0.004, -0.004, 0.026); const l = led(-0.008, 0.022, 0.05); return { g: groupe(bloc(0.03, 0.066, 0.014, N.boitier), en(boite(0.026, 0.05, 0.034, M.verre), 0, 0.002, 0.032), bob, lame, en(rond(0.003, 0.006, M.acier), -0.002, 0.022, 0.04), l), w: 0.03, h: 0.066, maj: (on) => { lame.rotation.z = on ? 14 * RAD : -10 * RAD; teinter(l, on ? LED.vert : LED.off); } }; },
-  min: () => { const ai = groupe(en(boite(0.002, 0.01, 0.002, N.rouge), 0, 0.005, 0)); ai.position.set(0, 0.008, 0.05); const l = led(0, -0.02, 0.048), o = temoin(0.03, 0.07, [bloc(0.03, 0.07, 0.046, N.clair), en(rond(0.011, 0.003, N.fond), 0, 0.008, 0.047), ai], l, 'jaune'), m = o.maj; o.maj = (on, s, t) => { m(on); ai.rotation.z = on ? -t * 2.6 : 0; }; return o; },
-  trans: () => ({ g: groupe(...[-1, 1].map((s) => en(boite(0.09, 0.016, 0.04, M.sombre), 0, s * 0.036, 0.025)), ...[-1, 0, 1].map((s) => en(boite(0.014, 0.06, 0.04, M.sombre), s * 0.038, 0, 0.025)), ...[-1, 1].map((s) => { const b = barre(-0.026, 0.026, s < 0 ? 0.017 : 0.013, M.cuivre); b.rotation.z = Math.PI / 2; return en(b, s * 0.019, 0, 0.026); })), w: 0.09, h: 0.09, maj() {} }),
-  tore: () => { const o = maille(new THREE.TorusGeometry(0.062, 0.01, 12, 40), N.boitier); o.rotation.x = Math.PI / 2; o.scale.y = 0.62; o.position.z = 0.03; return { g: groupe(o), w: 0.14, h: 0.02, maj: (on, s) => teinter(o, s.faute && s.tore ? LED.rouge : N.boitier) }; },
-  tc: () => ({ g: groupe(...[[-0.03, 0], [0.03, 0], [0, -0.022]].map(([x, y]) => { const o = maille(new THREE.TorusGeometry(0.014, 0.006, 10, 28), N.boitier); o.rotation.x = Math.PI / 2; return en(o, x, y, 0.03); })), w: 0.09, h: 0.03, maj() {} }),
-  trd: () => temoin(0.06, 0.056, [bloc(0.06, 0.056, 0.03, N.clair), ...[-1, 0, 1].map((i) => en(boite(0.009, 0.034, 0.006, N.vert), i * 0.018, 0, 0.032))], led(0.024, 0.022, 0.032)),
-  det: () => temoin(0.026, 0.07, [bloc(0.026, 0.07, 0.045, N.clair), en(rond(0.006, 0.003, N.bleu), 0, 0.004, 0.047)], led(0, 0.022, 0.047)),
-  bender: () => { const l = led(-0.016, 0.02, 0.046, 0.004), r = led(0.016, 0.02, 0.046, 0.004); return { g: groupe(bloc(0.062, 0.07, 0.044, N.gris), en(boite(0.04, 0.018, 0.002, N.boitier), 0, -0.002, 0.045), l, r), w: 0.062, h: 0.07, maj: (on, s) => { teinter(l, on ? LED.vert : LED.off); teinter(r, s.fauteR ? LED.rouge : LED.off); } }; },
-  zener: () => ({ g: groupe(bloc(0.03, 0.03, 0.008, N.beige), en(barre(-0.008, 0.008, 0.0045, N.boitier), 0, 0, 0.014), en(barre(0.004, 0.006, 0.0048, N.clair), 0, 0, 0.014), en(barre(-0.016, 0.016, 0.001, M.acier), 0, 0, 0.014)), w: 0.03, h: 0.03, maj() {} }),
-  ps: () => temoin(0.08, 0.08, [bloc(0.08, 0.08, 0.05, N.gris), ...Array.from({ length: 6 }, (_, i) => en(boite(0.056, 0.003, 0.002, N.boitier), 0, 0.022 - i * 0.008, 0.051))], led(0.03, -0.03, 0.052, 0.004)),
-  plc: () => { const l = Array.from({ length: 8 }, (_, i) => led(-0.021 + (i % 4) * 0.014, 0.018 - Math.floor(i / 4) * 0.012, 0.042, 0.003)); return { g: groupe(bloc(0.066, 0.085, 0.04, N.boitier), en(boite(0.05, 0.03, 0.002, N.gris), 0, 0.012, 0.0405), ...[-1, 1].map((s) => en(boite(0.024, 0.016, 0.01, N.vert), s * 0.015, -0.028, 0.043)), ...l), w: 0.066, h: 0.085, maj: (on, s) => l.forEach((q, i) => teinter(q, on && (i < 2 || (i < 4 && s.run) || (i > 5 && s.ordre)) ? LED[i > 5 ? 'jaune' : 'vert'] : LED.off)) }; },
-  radio: () => { const o = temoin(0.08, 0.09, [bloc(0.08, 0.09, 0.05, N.jaune), en(barre(0, 0.06, 0.003, M.noir), 0, 0, 0)], led(0.026, -0.03, 0.052, 0.004)); const a = o.g.children[1]; a.rotation.z = Math.PI / 2; a.position.set(-0.026, 0.045, 0.03); return o; },
-  born: () => ({ g: groupe(en(boite(0.13, 0.008, 0.008, N.rail), 0, 0, 0.004), ...Array.from({ length: 14 }, (_, i) => en(boite(0.0078, 0.04, 0.03, i > 11 ? N.vert : i % 5 === 4 ? N.bleu : N.beige), -0.0585 + i * 0.009, 0, 0.02))), w: 0.13, h: 0.04, maj() {} }),
-  prise: () => temoin(0.05, 0.075, [bloc(0.05, 0.075, 0.02, N.fond), ...[-1, 1].flatMap((s) => [-1, 1].map((t) => en(boite(0.003, 0.01, 0.002, N.boitier), t * 0.007, s * 0.02, 0.021)))], led(0.016, 0, 0.021, 0.0025)),
-  boite: () => temoin(0.09, 0.08, [bloc(0.09, 0.08, 0.05, N.gris), bloc(0.08, 0.07, 0.053, N.clair)], led(0.03, 0.025, 0.055, 0.004)),
-  pb: (c = 0x2b2f35) => { const b = en(rond(0.012, 0.014, mat(c, 0.4)), 0, 0, 0.018); return { g: groupe(en(rond(0.0165, 0.01, M.acier), 0, 0, 0.005), b), w: 0.034, h: 0.034, maj: (on, s, t, f) => { b.position.z = on && f ? 0.011 : 0.018; } }; },
-  led: (c) => { const b = en(rond(0.012, 0.01, LED.off), 0, 0, 0.012); return { g: groupe(en(rond(0.0165, 0.01, M.acier), 0, 0, 0.005), b), w: 0.034, h: 0.034, maj: (on) => teinter(b, on ? LED[c] : LED.off) }; },
-  au: () => { const b = groupe(en(maille(new THREE.CylinderGeometry(0.022, 0.017, 0.014, 28).rotateX(Math.PI / 2), N.rouge), 0, 0, 0.03), en(rond(0.009, 0.026, N.boitier), 0, 0, 0.014)); return { g: groupe(en(rond(0.032, 0.004, N.jaune), 0, 0, 0.002), b), w: 0.064, h: 0.064, maj: (on) => { b.position.z = on ? -0.009 : 0; } }; },
-  // appareils posés sur la foreuse
-  moteur: () => { const r = groupe(barre(-0.13, 0.13, 0.012, M.acier), ...[0, 1, 2, 3].map((i) => { const p = groupe(en(boite(0.008, 0.055, 0.02, N.jaune), 0.125, 0.035, 0)); p.rotation.x = i * 90 * RAD; return p; })); r.position.z = 0.08; return { g: groupe(en(barre(-0.1, 0.1, 0.07, N.bleu), 0, 0, 0.08), ...[-1, 0, 1].map((i) => en(barre(i * 0.05 - 0.004, i * 0.05 + 0.004, 0.075, N.bleu), 0, 0, 0.08)), en(boite(0.07, 0.04, 0.05, N.boitier), 0, 0.08, 0.08), en(boite(0.18, 0.012, 0.12, N.boitier), 0, -0.075, 0.08), r), w: 0.24, h: 0.17, maj: (on, s, t) => { if (on) r.rotation.x = t * 7; } }; },
-  valve: () => { const ti = barre(-0.028, 0.028, 0.006, M.chrome), b = barre(-0.02, 0.02, 0.018, LED.off); ti.position.set(0.02, 0, 0.03); b.position.set(-0.045, 0, 0.03); return { g: groupe(en(boite(0.07, 0.045, 0.045, M.verre), 0.018, 0, 0.03), ti, b, en(boite(0.02, 0.018, 0.02, N.boitier), -0.045, 0.026, 0.03)), w: 0.13, h: 0.06, maj: (on) => { teinter(b, on ? GRAIN.sortie : N.gris); ti.position.x = on ? 0.032 : 0.02; } }; },
-  capteur: () => { const b = barre(-0.03, 0.02, 0.011, N.clair), n = barre(0.02, 0.03, 0.009, M.bronze); return temoin(0.07, 0.04, [en(b, 0, 0, 0.02), en(n, 0, 0, 0.02)], led(-0.022, 0.012, 0.02, 0.004)); },
-  lampe: () => { const f = en(rond(0.026, 0.006, LED.off), 0, 0, 0.034); return { g: groupe(en(rond(0.032, 0.03, N.boitier), 0, 0, 0.016), f), w: 0.064, h: 0.064, maj: (on) => teinter(f, on ? LED.jaune : LED.off) }; },
-  ecran: () => { const e = en(boite(0.08, 0.05, 0.002, LED.off), 0, 0.012, 0.031); return { g: groupe(bloc(0.11, 0.09, 0.03, N.boitier), e, ...[-1, 0, 1].map((i) => en(rond(0.006, 0.004, N.gris), i * 0.025, -0.03, 0.031))), w: 0.11, h: 0.09, maj: (on) => teinter(e, on ? VIF[24] : LED.off) }; },
-  ventil: () => { const p = groupe(...[0, 1, 2, 3, 4].map((i) => { const q = groupe(en(boite(0.02, 0.04, 0.003, N.boitier), 0, 0.024, 0)); q.children[0].rotation.y = 0.5; q.rotation.z = (i * TAU) / 5; return q; })); p.position.z = 0.02; return { g: groupe(en(maille(new THREE.TorusGeometry(0.052, 0.005, 8, 36), N.gris), 0, 0, 0.02), p), w: 0.11, h: 0.11, maj: (on, s, t) => { if (on) p.rotation.z = -t * 9; } }; },
-  batterie: () => temoin(0.11, 0.07, [bloc(0.11, 0.06, 0.06, N.boitier), en(rond(0.007, 0.02, M.sombre).rotateX(Math.PI / 2), -0.035, 0.036, 0.03), en(rond(0.007, 0.02, N.rouge).rotateX(Math.PI / 2), 0.035, 0.036, 0.03)], led(0, 0.01, 0.062, 0.004)),
+// ---------------------------------------------------------------- appareils : deux formes quand une pièce bouge (repos, travail), une seule maille à la fois
+const BOUGE = {
+  rel: (L, on) => L.pose(0, 0.6, 4.5, on ? 0 : 16, 0, 0, () => MOBILES.armature(L)), cont: (L, on) => L.pose(0, 0, on ? 7.35 : 8.1, 0, 0, 0, () => MOBILES.nez(L)),
+  pb: (L, on, o) => L.pose(0, 0, on ? 0.1 : 0.6, 0, 0, 0, () => MOBILES.poussoir(L, o)), au: (L, on) => L.pose(0, 0, on ? -1.3 : 0, 0, 0, 0, () => MOBILES.champignon(L)), auc: (L, on) => L.pose(0, 0, on ? 4.1 : 5.4, 0, 0, 0, () => MOBILES.champignon(L)),
+  corde: (L, on) => L.fil(on ? [[5, 1.9, 2.2], [9, -1.4, 2.6], [13, 1.9, 2.2]] : [[5, 1.9, 2.2], [13, 1.9, 2.2]], 0.24, T.rouge, { n: 8, pli: 0.5 }), // une corde tirée plie
+  valve: (L, on) => L.pose(on ? 1.3 : 0, 0, 0, 0, 0, 0, () => MOBILES.tiroir(L)),
 };
+const reglages = (o = {}) => ({ ...o, ...(typeof o.t === 'string' ? { t: T[o.t] } : {}) });
+/** Trace un appareil et son étiquette ; rend { o : la maille, formes : [repos, travail] ou null, tiede : couleurs froide et chaude d'un moteur, q : ce que rend l'appareil }. */
+function tracer(type, rep, opt, c, mat) {
+  const o = reglages(opt), faire = (on) => { const L = lot(), q = APPAREILS[type](L, type === 'moteur' ? { chaud: on } : o); BOUGE[type]?.(L, on, o); L.etiquette(c.case(rep), ...q.et); return [L.fini(mat), q]; }, [m, q] = faire(false);
+  if (type === 'moteur') { const c0 = m.geometry.attributes.color; return { o: m, q, formes: null, tiede: [c0, c0.array.slice(), faire(true)[0].geometry.attributes.color.array] }; }
+  return { o: m, q, formes: BOUGE[type] ? [m.geometry, faire(true)[0].geometry] : null };
+}
+const tailles = new Map(), taille = (type, opt) => { const k = type + JSON.stringify(opt || {}); if (!tailles.has(k)) tailles.set(k, APPAREILS[type](lot(), reglages(opt))); return tailles.get(k); };
 
 // ---------------------------------------------------------------- places
-const SEUL = () => ({ coffret: { c: V(-0.46, 0.56, 0), X: V(1), Z: V(0, 0, 1), k: 1 } });
+const SEUL = (s) => { const [l, h] = s.taille, k = Math.min((l > 100 ? 92 : 62) / l, 82 / h); return { coffret: { c: V(-0.15 - l * k * 0.005, 0.15 + h * k * 0.005, 0), X: V(1), Z: V(0, 0, 1), k } }; }; // posé à gauche, le bas à 15 cm du sol
 const seulChamp = (champ) => { // appareils rangés à droite du coffret, les moteurs en bas
   const mot = champ.filter((c) => c[1] === 'moteur'), autres = champ.filter((c) => c[1] !== 'moteur'), p = new Map();
-  autres.forEach((c, i) => p.set(c[0], V(0.14 + (i % 3) * 0.23, 1.14 - Math.floor(i / 3) * 0.21, 0))); mot.forEach((c, i) => p.set(c[0], V(0.2 + i * 0.36, 0.2, -0.02))); return p;
+  autres.forEach((c, i) => p.set(c[0], V(0.16 + (i % 3) * 0.235, 1.1 - Math.floor(i / 3) * 0.2, 0))); mot.forEach((c, i) => p.set(c[0], V(0.29 + i * 0.42, 0.14, 0))); return p;
 };
 /** Appareils du schéma sur le modèle de la foreuse : { repère: point }, au centre de la vraie pièce. */
 export function placeChamp(root, id, trouver) {
@@ -103,85 +57,98 @@ export function placeChamp(root, id, trouver) {
   for (const [rep, , ref] of SCHEMAS[id]?.champ || []) { const o = ref && trouver(root, ref)[0]; if (o && !b.setFromObject(o).isEmpty()) p.set(rep, b.getCenter(V())); }
   return p;
 }
-/** Cadrages d'une étape : coffret entier, porte, moitiés du coffret, tout. */
+/** Cadrages : e1 à e7, une par étape (ce dont elle parle) ; coffret, porte, bas, tout, champ. */
 export function viseesCommande(lieu, id) {
-  const seul = !lieu, { c, X, Z, k } = (lieu || SEUL()).coffret, s = SCHEMAS[id], de = (x0, y0, x1, y1) => new THREE.Box3().setFromPoints([[x0, y0], [x1, y1]].flatMap(([x, y]) => [0, 0.05].map((z) => c.clone().addScaledVector(X, x * k).addScaledVector(Z, z * k).setY(c.y + y * k))));
-  const champ = seul ? seulChamp(s.champ) : lieu.champ, tout = de(-0.31, -0.42, 0.31, 0.66); if (seul) tout.expandByPoint(V(0.7, 0.08, 0)); else for (const p of champ.values()) if (p.distanceTo(c) < 7) tout.expandByPoint(p);
-  if (!seul) { const m = tout.getCenter(V()), T0 = tout.getSize(V()), t = T0.multiplyScalar(T0.length() > 5.5 ? 0.88 : 0.62); tout.setFromCenterAndSize(m, t).union(de(-0.2, -0.3, 0.2, 0.54)); } // au plus près : le coffret reste entier
-  const face = Z.clone().addScaledVector(X, 0.16).add(V(0, 0.12)), large = seul ? face : face.clone().addScaledVector(X, 0.4).add(V(0, 0.4)), sorties = seul ? de(0.5, -0.45, 1.2, 0.66) : tout;
-  return { cadres: { coffret: de(-0.2, -0.3, 0.2, 0.54), porte: de(-0.32, 0.05, 0.32, 0.66), bas: de(-0.24, -0.34, 0.28, 0.08), tout, champ: sorties }, regards: { coffret: face, porte: face, bas: face, tout: large, champ: large } };
+  const s = SCHEMAS[id], seul = !lieu, L = (lieu || SEUL(s)).coffret, { X, Z } = L, c = L.cd || L.c, k = (L.cd ? L.kd : L.k) * 0.01, [l, h] = s.taille, haut = s.porteH[0] + s.porteH[1];
+  const en = (x, y, z) => c.clone().addScaledVector(X, x * k).addScaledVector(Z, z * k).setY(c.y + y * k), de = (x0, y0, x1, y1, z0 = ZP, z1 = 3) => new THREE.Box3().setFromPoints([en(x0, y0, z0), en(x1, y1, z1)]);
+  const champ = seul ? seulChamp(s.champ) : lieu.champ, ou = new Map([...s.comp, ...s.porte].map((q) => [q[0], q])), coffret = de(-l / 2, -h / 2, l / 2, haut), tout = coffret.clone(), pres = (p) => seul || p.distanceTo(c) < 7;
+  for (const p of champ.values()) if (pres(p)) tout.expandByPoint(p); const serrer = (b) => { if (seul) return b; const m = b.getCenter(V()), t = b.getSize(V()); return b.setFromCenterAndSize(m, t.multiplyScalar(t.length() > 5.5 ? 0.88 : 0.7)); }; if (seul) tout.expandByVector(tout.getSize(V()).multiplyScalar(-0.05)); else serrer(tout).union(coffret);
+  const face = Z.clone().addScaledVector(X, 0.16).add(V(0, 0.12)), large = seul ? face.clone() : face.clone().addScaledVector(X, 0.4).add(V(0, 0.4)), cadres = { coffret, porte: de(-l / 2, s.porteH[0], l / 2, haut), bas: de(-l / 2, -h / 2, l / 2, 0), tout, champ: seul ? new THREE.Box3(V(0.04, 0.02, -0.02), V(0.75, 1.2, 0.08)) : tout }, regards = { coffret: face, porte: face, bas: face, tout: large, champ: large };
+  for (let i = 0; i < 7; i++) { // le milieu des composants nommés, avec leur taille
+    const v = s.vues[i], noms = v && (v.cadre || v.c), b = new THREE.Box3(); let loin = false;
+    for (const n of noms || []) { const q = ou.get(n); if (q) { const t = taille(q[1], q[7]), x = t.w / 2 + 1, y = t.h / 2 + 1; b.union(de(q[2] - x, q[3] - y, q[2] + x, q[3] + y)); } else if (champ.has(n) && pres(champ.get(n))) { loin = true; const p = champ.get(n); b.expandByPoint(p.clone().subScalar(seul ? 0.1 : 0.15)).expandByPoint(p.clone().addScalar(seul ? 0.1 : 0.15)); } else if (!champ.has(n) && !s.champ.some((a) => a[0] === n)) throw new Error(`${id} : ${n} n'est pas au schéma`); }
+    cadres[`e${i + 1}`] = b.isEmpty() ? (seul ? tout : coffret) : loin && !seul ? serrer(b) : b; regards[`e${i + 1}`] = loin ? large : i % 2 ? face.clone().addScaledVector(X, -0.34) : face;
+  }
+  return { cadres, regards };
 }
 
 // ---------------------------------------------------------------- le circuit
 /** id : foreuse ; lieu : place du vrai coffret, avec lieu.champ ; marche : toujours en route, pour la vue d'ensemble (câble et moteur : alimentation()). */
-export function commande({ P, T }, { id = 'stm-1500', lieu = null, marche = false }) {
-  const s = SCHEMAS[id], L = lieu || SEUL(), { c, X, Z, k } = L.coffret, base = new THREE.Matrix4().makeBasis(X, V(0, 1), Z).scale(V(k, k, k)).setPosition(c);
-  const dans = (...o) => { const g = net(groupe(...o)); g.applyMatrix4(base); return g; }, monde = (x, y, z) => V(x, y, z).applyMatrix4(base);
-  const champ = lieu ? L.champ : seulChamp(s.champ), etiquette = planche([...s.porte, ...s.comp, ...s.champ].map((q) => q[0])), pose = new Map(), majs = [], fils = [];
-  const FOND = -0.085;
+export function commande({ P, T: bouger }, { id = 'stm-1500', lieu = null, marche = false }) {
+  const s = SCHEMAS[id], L0 = (lieu || SEUL(s)).coffret, { X, Z } = L0, centre = L0.cd || L0.c, k = L0.cd ? L0.kd : L0.k, [l, h] = s.taille, [by, bh] = s.porteH, yp = by + bh / 2;
+  const base = new THREE.Matrix4().makeBasis(X, V(0, 1), Z).scale(V(k, k, k)).setPosition(centre), dans = (...o) => { const g = groupe(...o); g.applyMatrix4(base); return net(g); }, monde = (x, y, z) => V(x * 0.01, y * 0.01, (ZP + z) * 0.01).applyMatrix4(base);
+  const poser = (o, x, y, z = 0) => { o.position.set(x * 0.01, y * 0.01, (ZP + z) * 0.01); return o; }, champ = lieu ? lieu.champ : seulChamp(s.champ);
+  const c = planche([...s.porte, ...s.comp, ...s.champ].map((q) => q[0])), peint = peintures(c.map), pieces = [], lignes = new Map(), poses = new Map(Object.entries(s.poses || {}));
+  // circuit|condition → lot, dans le repère du coffret (cm) ou dans celui de la foreuse (m)
+  const ligne = (ou, cir, cond) => { const n = `${ou}|${cir}|${cond}`; if (!lignes.has(n)) lignes.set(n, { L: lot(ou === 'c' ? 0.01 : 1), ou, cir, cond }); return lignes.get(n).L; };
 
-  P('Coffret', dans(en(boite(0.62, 0.82, 0.006, N.fond), 0, 0, FOND - 0.004), en(boite(0.62, 0.2, 0.006, N.fond), 0, 0.55, FOND - 0.004), ...[[0, 0.41, 0.62, 0.008], [0, -0.41, 0.62, 0.008], [-0.31, 0, 0.008, 0.82], [0.31, 0, 0.008, 0.82], [0, 0.65, 0.62, 0.006], [0, 0.45, 0.62, 0.006], [-0.31, 0.55, 0.006, 0.2], [0.31, 0.55, 0.006, 0.2]].map(([x, y, w, h]) => en(boite(w, h, 0.02, N.gris), x, y, FOND + 0.006))));
-  const ajouter = (q, z) => {
-    const [rep, type, x, y, nom, , cond, plus] = q, o = COMPOSANTS[type](plus), l = etiquette(rep, Math.min(0.066, Math.max(0.03, o.w * 1.05, rep.length * 0.0072)));
-    o.g.position.set(x * CM, y * CM, z); if (l) { l.position.set(0, type === 'tore' ? 0.052 : -o.h / 2 - 0.009, 0.02); o.g.add(l); }
-    P(piece(rep, nom), dans(o.g)); pose.set(rep, { x: x * CM, y: y * CM, h: o.h, w: o.w }); majs.push([o, cond]);
-  };
-  for (const q of s.comp) ajouter(q, FOND + 0.022); for (const q of s.porte) ajouter(q, FOND + 0.004);
+  // ---- tôle, porte, goulottes, rails, barre de terre
+  const gros = [s.entree, s.sortie, s.sortieC].filter((x) => x != null).map((x) => [x, s.rg || 2.1]), exits = [...new Set(s.champ.map((q) => q[7]?.de).filter((x) => x != null))], glandes = [...gros, ...exits.map((x) => [x, s.presse[1]]), s.presse]; // presse-étoupes du bas
+  P('Coffret', dans(...caisson(l, h, { murs: { g: 14, d: 3, h: 0.1, b: 14 }, glandes, plein: 14 }).map((o) => poser(o, 0, 0))));
+  P('Porte du coffret', dans(...porte(l, bh, { battants: s.battants || 1, fond: -PORTE, dessus: (L) => { if (s.poignee) L.pose(s.poignee[0], s.poignee[1] - yp, 0, 0, 0, 0, () => plaquePoignee(L)); for (const [type, x, y, o] of s.decorPorte || []) L.pose(x, y - yp, 0, 0, 0, 0, () => APPAREILS[type](L, reglages(o))); } }).map((o) => { const z = o.position.z; poser(o, 0, yp, PORTE); o.position.z += z; return o; })));
+  const G = lot(); goulottes(G, s.goulottes); for (const [x0, x1, y] of s.rails || []) rail(G, x0, x1, y); for (const [type, x, y, o] of s.decor || []) G.pose(x, y, 0, 0, 0, 0, () => APPAREILS[type](G, reglages(o))); P('Goulottes et rails', dans(poser(G.fini(peint()), 0, 0)));
+  const B = lot(); for (const q of s.terre) barreTerre(B, ...q); P('Barre de terre', dans(poser(B.fini(peint()), 0, 0)));
 
-  // ---- fils : à angle droit, dans l'épaisseur entre la plaque et les composants, chacun à sa hauteur
-  let rang = 0; const entreeY = -0.41;
-  const chemin = (a, b, i) => {
-    const A = pose.get(a) || { x: s.entree * CM + (s.entree > 0 ? -0.03 : 0.03), y: entreeY, h: 0, w: 0 }, B = pose.get(b), z = FOND + 0.006 + (i % 4) * 0.0035, d = ((i % 7) - 3) * 0.0045;
-    const haut = A.y > B.y + 0.03, bas = A.y < B.y - 0.03, ya = A.y + (bas ? 1 : -1) * A.h / 2, yb = B.y + (haut ? 1 : -1) * B.h / 2, xa = A.x + d, xb = B.x + d * 0.8, m = haut || bas ? (ya + yb) / 2 + d : Math.min(ya, yb) - 0.022 + d;
-    const Q = [[xa, ya], [xa, m], [xb, m], [xb, yb]].filter(([x, y], j, l) => !j || Math.hypot(x - l[j - 1][0], y - l[j - 1][1]) > 0.002);
-    return Q.map(([x, y]) => monde(x, y, z).toArray());
-  };
-  const CIR = new Map();
-  for (const [cir, cond, ...l] of s.fils) for (const f of l) { const n = f.split('>'); for (let i = 1; i < n.length; i++) {
-    const pts = droit(chemin(n[i - 1], n[i], rang++), 0.006 * k), t = net(tuyau(pts, 0.0021 * k, VIF[cir])), g = marche ? null : net(grains(pts, GRAIN[cir], 0.0038 * k)); fils.push([t, g, cir, cond]);
-    if (!CIR.has(cir)) CIR.set(cir, []); CIR.get(cir).push(t); if (g) CIR.get(cir).push(g);
-  } }
-  for (const [cir, o] of CIR) P(`Circuit : ${CIRCUITS[cir][1]}`, ...o);
+  // ---- composants
+  const ajouter = (rep, type, nom, cond, opt, mettre) => { const a = tracer(type, rep, opt, c, peint()); P(piece(rep, nom), mettre(a.o)); pieces.push({ ...a, rep, type, cond: type === 'moteur' ? 'force' : cond, lampe: type === 'led' || type === 'ol' }); return a; };
+  for (const [rep, type, x, y, nom, , cond, opt] of s.comp) { const a = ajouter(rep, type, nom, cond, opt, (o) => dans(poser(o, x, y))); if (!poses.has(rep)) poses.set(rep, { x, y, z0: 0, q: a.q }); }
+  for (const [rep, type, x, y, nom, , cond, opt] of s.porte) { const z0 = opt?.dedans ? 0 : PORTE, a = ajouter(rep, type, nom, cond, opt, (o) => dans(poser(o, x, y, z0))); if (!poses.has(rep)) poses.set(rep, { x, y, z0, q: a.q }); }
+  const disj = s.comp.find((q) => q[1] === 'disj'), tige = poser(MOBILES.tige(lot()).fini(peint()), disj[2], disj[3]), main = s.poignee && poser(MOBILES.poignee(lot()).fini(peint()), ...s.poignee, PORTE); P('Tige de la poignée', dans(tige)); if (main) P('Poignée du disjoncteur', dans(main));
 
-  // ---- trois phases
-  const phases = [], groupes = { v0: [], v600: [], run: [] };
-  const trois = (pts, r, cond, ou) => pts.forEach((q, i) => { const t = net(tuyau(q, r, PH[i])), g = marche ? null : net(grains(q, PHG[i], r * 1.7)); phases.push([t, g, i, cond]); ou.push(t); if (g) ou.push(g); });
-  for (const [cond, l, e] of s.force) trois([-1, 0, 1].map((d) => droit(l.map(([x, y]) => monde((x + d * e) * CM, (y + d * e) * CM, FOND + 0.03 + d * 0.006).toArray()), 0.012 * k)), 0.0042 * k, cond, groupes[cond] || groupes.run);
-  P('Trois phases : arrivée', ...groupes.v0); P('Trois phases : coffret', ...groupes.v600); P('Trois phases : vers le moteur', ...groupes.run);
+  // ---- fils de commande, dans les goulottes ; une impulsion file d'un bout à l'autre du chemin
+  const relier = cableur(s.voies, poses, { haut: h / 2 }), LAM = 9;
+  for (const [cir, cond, ...chemins] of s.fils) for (const f of chemins) { let s0 = 0; const n = f.split('>').map((q) => q.split('.')); for (let i = 1; i < n.length; i++) { const [[a, sa], [b, sb]] = [n[i - 1], n[i]], cote = (q) => (q === 'h' ? 1 : q === 'b' ? -1 : 0); s0 = ligne('c', cir, cond).fil(relier(a, b, cote(sa), cote(sb)), cir === 'terre' ? 0.24 : cir === '600' ? 0.19 : 0.17, ENCRE[cir], { n: 5, plis: 2, pli: 0.6, lam: LAM, s0 }); } }
+  // ---- trois phases et conducteurs de terre
+  const rf = s.fil || 0.6; for (const [cond, ...pts] of s.force) for (const i of [-1, 0, 1]) ligne('c', 'phases', cond).fil(pts.map(([x, y, z, ex = 0, ey = 0, ez = 0]) => [x + i * ex, y + i * ey, z + i * ez]), rf, ENCRE.phases, { n: 7, pli: 1.3, lam: LAM, ph: (i + 1) / 3 });
+  for (const pts of s.terres || []) ligne('c', 'vert', 'terre').fil(pts, 0.42, ENCRE.vert, { n: 6, pli: 1.2, lam: LAM });
 
   // ---- appareils de la foreuse, avec leur câble
-  const sol = lieu ? s.yc : -0.02; let n = 0;
-  for (const [rep, type, , nom, , cir, cond] of s.champ) {
+  const sol = lieu ? s.yc : centre.y - (h / 2) * k * 0.01 - 0.05, [px, pr, pn = 1] = s.presse, gaines = lot(1); let rang = 0;
+  for (const [rep, type, , nom, , cir, cond, opt] of s.champ) {
     const p = champ.get(rep); if (!p) continue;
-    const mot = type === 'moteur', x0 = mot ? (cond === 'runC' ? s.sortieC : s.sortie) * CM : (((n * 2.3) % 40) - 20) * CM; n++;
-    if (!(mot && marche && cond === 'run')) {
-      const d = lieu ? 0.012 * (n % 6) : 0.007 * n, A = monde(x0, -0.41, FOND + 0.02), y = lieu ? Math.min(sol + d, A.y - 0.03) : A.y - 0.03 - d, Q = lieu ? [A, A.clone().setY(y), V(A.x, y, p.z + d), V(p.x + d, y, p.z + d), p.clone()] : [A, A.clone().setY(y), V(0.045 + d, y, A.z), V(0.045 + d, p.y - (mot ? 0.12 : 0.07) , A.z), V(p.x, p.y - (mot ? 0.12 : 0.07), A.z), V(p.x, p.y - 0.02, A.z)];
-      const pts = droit(Q.filter((q, i) => !i || q.distanceTo(Q[i - 1]) > 0.004).map((q) => q.toArray()), 0.03);
-      if (mot) { const e = 0.009 * k, t = []; trois([-1, 0, 1].map((i) => pts.map(([a, b, z]) => [a + i * e, b, z + i * e * 0.6])), 0.0055 * k, cond, t); P(`Câble : ${nom}`, ...t); }
-      else { const t = net(tuyau(pts, (lieu ? 0.0075 : 0.003) , VIF[cir])), g = marche ? null : net(grains(pts, GRAIN[cir], lieu ? 0.014 : 0.0055)); fils.push([t, g, cir, cond === 'arret' ? 'sur' : cond]); P(`Câble : ${nom}`, t, ...(g ? [g] : [])); }
+    const mot = type === 'moteur', a = !lieu && ajouter(rep, type, nom, cond, opt, (o) => { o.position.copy(p); return net(groupe(o)); }), q = a?.q;
+    for (const [cir2, cond2, u] of mot ? (marche && cond === 'run' ? [] : [[cir, cond, 0]]) : [[cir, cond, 0], ...(opt?.retour ? [[...opt.retour, 1]] : [])]) {
+      const n = mot ? 0 : rang++, x0 = mot ? (cond === 'runC' ? s.sortieC : s.sortie) : opt?.de != null ? opt.de + (u - 0.5) * 0.5 : px + ((n % pn) - (pn - 1) / 2) * pr * 3.1, d = (lieu ? 0.012 : 0.0075) * n, A = monde(x0, -h / 2 - 3.6, 4.2); let Q;
+      if (lieu) { const y = Math.min(s.yc + d, A.y - 0.03); Q = [A, A.clone().setY(y), V(A.x, y, p.z + d), V(p.x + d, y, p.z + d), p.clone()]; }
+      else if (mot) { const xb = p.x + q.x * 0.01, yb = p.y + q.y * 0.01, zb = p.z + q.z * 0.01, y = p.y - (cond === 'runC' ? 0.125 : 0.145), xm = p.x - 0.19; Q = [A, A.clone().setY(y), V(xm, y, A.z), V(xm, yb, zb), V(xb - 0.035, yb, zb)]; }
+      else { const xb = p.x + ((q.x ?? 0) + u * 2) * 0.01, yb = p.y + (q.y ?? -q.h / 2 + 1) * 0.01, zb = p.z + Math.min(q.z, 4) * 0.01, xm = 0.02 + d, ym = p.y - 0.088 - 0.005 * (n % 4), zr = A.z - 0.024; Q = [A, V(A.x, sol - d, zr), V(xm, sol - d, zr), V(xm, ym, zr), V(xb, ym, zb), V(xb, yb, zb)]; } // derrière les gaines des moteurs
+      const pts = Q.filter((v, i) => !i || v.distanceTo(Q[i - 1]) > 0.004);
+      if (mot) { // gaine noire ouverte au milieu ; six fils quand le départ est en étoile-triangle
+        const g = lieu ? 0.021 * k : 0.014, six = s.deux, R = [0, 1, 2].map((i) => [Math.cos(0.5 + i * 2.1) * g * 0.45, Math.sin(0.5 + i * 2.1) * g * 0.45]), o = six ? [...R, ...R.map(([x, y]) => [-x, -y])] : R, w = cable(pts, g, o, { ouverte: [0.3, 0.72], pli: 0.06, vers: Z.toArray() });
+        gaines.geo(w.L.fini(null).geometry, T.noir); w.traces.forEach((v, i) => ligne('m', 'phases', i < 3 ? cond : cond === 'run' ? 'six' : 'sixC').fil(v, g * (six ? 0.24 : 0.36), ENCRE.phases, { n: 6, pli: 0, lam: 0.09, ph: (i % 3) / 3 }));
+      } else ligne('m', cir2, cond2).fil(pts, lieu ? 0.005 : 0.0024, ENCRE[cir2], { n: 6, pli: 0.03, lam: lieu ? 0.16 : 0.09 });
     }
-    if (lieu) { // sur la foreuse, la vraie pièce est déjà là : une bague lumineuse la montre
-      if (mot && marche) continue;
-      const r = maille(new THREE.SphereGeometry(0.045, 16, 12), VIF[cir] || PH[0]), b = maille(new THREE.TorusGeometry(0.09, 0.011, 10, 36), VIF[cir] || PH[0]); const g = net(groupe(r, b)); g.position.copy(p); g.quaternion.setFromUnitVectors(V(0, 0, 1), Z); P(piece(rep, nom), g);
-      majs.push([{ maj: (on, e, t) => { const m = type === 'au' ? (on ? LED.rouge : VIF[cir]) : on ? VIF[cir] || PH[0] : MORT; teinter(r, m); teinter(b, m); g.scale.setScalar(on ? 1 + 0.18 * Math.sin(t * 5) : 1); } }, cond]);
-    } else { const o = COMPOSANTS[type](), l = etiquette(rep, 0.085); o.g.position.copy(p); if (l) { l.position.set(0, -o.h / 2 - 0.016, mot ? 0.08 : 0.03); o.g.add(l); } P(piece(rep, nom), net(o.g)); majs.push([o, cond]); }
+    if (lieu && !(mot && marche)) { // sur la foreuse, la vraie pièce est déjà là : une bague la montre
+      const B = lot(1); B.geo(new THREE.SphereGeometry(0.022, 14, 10), ENCRE[cir]).geo(new THREE.TorusGeometry(0.055, 0.007, 8, 32), ENCRE[cir]); const o = B.fini(FIL[0][0]); o.position.copy(p); o.quaternion.setFromUnitVectors(V(0, 0, 1), Z); P(piece(rep, nom), net(groupe(o))); pieces.push({ o, rep, cond, bague: cir === 'force' ? 'phases' : cir });
+    }
   }
-  // ---- défaut : là où il se produit
-  const eclat = maille(new THREE.OctahedronGeometry(0.016 * k, 0), new THREE.MeshBasicMaterial({ color: 0xff2d1f })); eclat.position.copy(monde(s.sortie * CM, -0.375, FOND + 0.05)); if (!marche) P(s.tore ? 'Fuite à la terre' : 'Moteur surchargé', net(groupe(eclat)));
+  if (!lieu) { // bout du câble de la mine, coupé : trois phases, deux terres et le fil de contrôle
+    const E = monde(s.entree, -h / 2 - 3.6, 4.2), B = V(E.x, sol - 0.05, E.z), g = 0.015, q = g * 0.44, w = cable([B.clone().add(V(s.entree > 9 ? 0.02 : -0.1, 0, 0.25)), B, E], g, [[-0.95, 0.55], [0.95, 0.55], [0, -1.1], [-1.12, -0.75], [1.12, -0.75], [0, 1.45]].map(([x, y]) => [x * q, y * q]), { nu: 0.05, pli: 0.05 });
+    gaines.geo(w.L.fini(null).geometry, T.noir); w.traces.forEach((v, i) => { const [cir, cond, r] = i < 3 ? ['phases', 'v0', 0.31] : i < 5 ? ['vert', 'terre', 0.19] : ['terre', 'gc', 0.16]; ligne('m', cir, cond).fil(v, g * r, ENCRE[cir], { n: 7, pli: 0, bouts: 1, tc: T.cuivre, lam: 0.09, ph: (i % 3) / 3 }); });
+  }
+  if (!gaines.vide()) P('Gaines des câbles de puissance', net(gaines.fini(peint())));
+  const NOMS = { v0: 'Trois phases : arrivée', v600: 'Trois phases : coffret' }, fils = [], arbres = [];
+  for (const { L, ou, cir, cond } of lignes.values()) { const o = L.fini(FIL[0][0]); P(cir === 'phases' ? NOMS[cond] || 'Trois phases : vers le moteur' : cir === 'vert' ? 'Conducteurs de terre' : `Circuit : ${CIRCUITS[cir][1]}`, ou === 'c' ? dans(poser(o, 0, 0)) : net(groupe(o))); fils.push({ o, cir, cond, loin: !!lieu && ou === 'm' && cir !== 'phases' }); }
+  if (!lieu) for (const [rep, type, , nom, , , cond] of s.champ) if (type === 'moteur' || type === 'ventil') { const axe = type === 'moteur', O = lot(); if (axe) O.pose(0, 0, -8, 0, 0, 0, () => MOBILES.arbre(O)); else MOBILES.helice(O); const o = O.fini(peint()); o.position.copy(champ.get(rep)); if (axe) o.position.z += 0.08; P(piece(rep, nom), net(groupe(o))); arbres.push([o, cond, axe]); }
+  // ---- défaut à la terre : un arc entre une phase et la tôle, à la sortie du câble
+  const arc = s.tore && !marche && lot(1); if (arc) { for (let j = 0; j < 3; j++) { const Q = []; for (let i = 0; i <= 5; i++) { const q = Math.sin((j * 3 + i + 1) * 12.9898) * 437.585, d = i % 5 ? q - Math.floor(q) - 0.5 : 0; Q.push(monde(s.sortie + 1.5 + i * 0.75 + d, -h / 2 + 3.6 - i * 0.62 + d * 1.6, 5 + (j - 1) * 0.8)); } arc.fil(Q, 0.0016 * k, T.blanc, { n: 5, pli: 0 }); } }
+  const eclair = arc && arc.fini(new THREE.MeshBasicMaterial({ color: 0xeaf7ff })); if (arc) P('Fuite à la terre', net(groupe(eclair)));
+  P('Goulottes et rails', reserve(...FIL.flat(), ...peint.toutes())); // matières prêtes à passer devant la foreuse
 
-  T((t0) => {
-    const t = marche ? TEMPS.sorties + (Math.sin(t0 * 0.9) > 0 ? 1 : 2.5) : t0 % TEMPS.fin, e = etat(t, s), onde = t0 * TAU * 0.75; e.tore = s.tore;
-    for (const [o, cond] of majs) o.maj(!!e[cond], e, t0, true);
-    for (const [f, g, cir, cond] of fils) { teinter(f, e[cond] ? VIF[cir] : MORT); if (g) { g.visible = !!e[cond]; if (g.visible) g.avancer((t0 * 0.09 * (k > 0.7 ? 1 : k)) / g.L); } }
-    for (const [f, g, i, cond] of phases) { const on = !!e[cond]; teinter(f, on ? PH[i] : MORT); if (g) { const va = on && (e.run || e.runC); g.visible = va; if (va) g.avancer(((0.045 * (e.force || 0.8)) / g.L) * Math.sin(onde - (i * TAU) / 3)); } }
-    eclat.visible = e.faute; eclat.scale.setScalar(0.8 + 0.5 * Math.abs(Math.sin(t0 * 23)));
+  const entre = new Map(s.vues.map((v, i) => [i, v && { c: new Set(v.c), f: new Set(v.f) }])); let angle = 0, tv = null;
+  bouger((t0) => {
+    const t = marche ? TEMPS.sorties + (Math.sin(t0 * 0.9) > 0 ? 1 : 2.5) : t0 % TEMPS.fin, e = etat(t, s), v = marche ? null : entre.get(etape(t)), chaleur = Math.round(24 * part(t, TEMPS.defaut, TEMPS.coupe) * (1 - part(t, TEMPS.coupe + 0.6, TEMPS.rearme + 0.5))) / 24; pulser(t0);
+    for (const q of pieces) {
+      const on = q.cond === 'force' ? e.faute && !s.tore && q.rep !== 'M-COMP' : !!e[q.cond], pale = !!v && !v.c.has(q.rep); if (q.bague) { q.o.visible = !v || v.c.has(q.rep) || v.f.has(q.bague); allumer(q.o, on ? 2 : 0, pale); continue; }
+      const m = peint(pale, q.type === 'bender' ? e.v120 : q.type === 'ol' ? false : on, q.lampe ? on : q.type === 'bender' ? e.fauteR : false); if (q.o.material !== m) q.o.material = m;
+      if (q.tiede) { const h = s.tore || q.rep === 'M-COMP' ? 0 : chaleur; if (h !== q.h) { q.h = h; const [A, a, b] = q.tiede; for (let i = 0; i < a.length; i++) A.array[i] = a[i] + (b[i] - a[i]) * h; A.needsUpdate = true; } } // le moteur surchargé rougit, puis refroidit
+      if (q.formes) { const g = q.formes[(q.type === 'corde' ? e.tire : on) ? 1 : 0]; if (q.o.geometry !== g) q.o.geometry = g; }
+    }
+    for (const { o, cir, cond, loin } of fils) { const pale = !!v && !v.f.has(cir === 'vert' ? 'vert' : cir); if (loin) o.visible = !pale; // sur la foreuse, seuls les câbles dont l'étape parle
+      if (cir === 'vert') { allumer(o, e.faute && s.tore ? 2 : 3, pale && !e.faute); continue; } const on = !!e[cond]; allumer(o, !on ? 0 : cir === 'phases' && (cond === 'v0' || cond === 'v600') && !e.run && !e.runC ? 1 : 2, pale); }
+    const ferme = s.bouton ? TEMPS.ferme : TEMPS.fermeSeul, tourne = marche || t < TEMPS.reprise ? 1 : part(t, ferme - 0.4, ferme); tige.rotation.z = (1 - tourne) * Math.PI / 2; if (main) main.rotation.z = (1 - tourne) * Math.PI / 2;
+    if (tv != null) angle += borne(t0 - tv, 0, 0.1); tv = t0; for (const [o, cond, axe] of arbres) if (e[cond]) { if (axe) o.rotation.x = angle * 7; else o.rotation.z = -angle * 9; }
+    if (eclair) eclair.visible = e.faute && Math.floor(t0 * 16) % 3 !== 0;
   });
 }
 commande.vue = [0.12, 0.12, 1];
-/** Coins serrés : un point de part et d'autre de chaque angle, pour des fils droits. */
-function droit(p, r) {
-  const v = p.map((q) => V(...q)), out = [v[0]];
-  for (let i = 1; i < v.length - 1; i++) { const a = v[i - 1].clone().sub(v[i]), b = v[i + 1].clone().sub(v[i]), q = Math.min(r, a.length() * 0.4, b.length() * 0.4); out.push(v[i].clone().add(a.setLength(q)), v[i].clone().add(b.setLength(q))); }
-  out.push(v.at(-1)); return out.map((q) => q.toArray());
-}
-function grains(pts, m, r) { const L = courbe(pts).getLength(), f = flux(pts, m, { n: Math.min(40, Math.max(2, Math.round(L / (r * 14)))), r }); f.L = L; return f; }
