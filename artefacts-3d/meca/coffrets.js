@@ -33,13 +33,14 @@ export function etat(t0, s) {
 const BOUGE = {
   rel: (L, on) => L.pose(0, 0.6, 4.5, on ? 0 : 16, 0, 0, () => MOBILES.armature(L)), cont: (L, on) => L.pose(0, 0, on ? 7.35 : 8.1, 0, 0, 0, () => MOBILES.nez(L)),
   pb: (L, on, o) => L.pose(0, 0, on ? 0.1 : 0.6, 0, 0, 0, () => MOBILES.poussoir(L, o)), au: (L, on) => L.pose(0, 0, on ? -1.3 : 0, 0, 0, 0, () => MOBILES.champignon(L)), auc: (L, on) => L.pose(0, 0, on ? 4.1 : 5.4, 0, 0, 0, () => MOBILES.champignon(L)),
-  moteur: () => 0, corde: (L, on) => L.fil(on ? [[5, 1.9, 2.2], [9, -1.4, 2.6], [13, 1.9, 2.2]] : [[5, 1.9, 2.2], [13, 1.9, 2.2]], 0.24, T.rouge, { n: 8, pli: 0.5 }), // un moteur surchargé rougit ; une corde tirée plie
+  corde: (L, on) => L.fil(on ? [[5, 1.9, 2.2], [9, -1.4, 2.6], [13, 1.9, 2.2]] : [[5, 1.9, 2.2], [13, 1.9, 2.2]], 0.24, T.rouge, { n: 8, pli: 0.5 }), // une corde tirée plie
   valve: (L, on) => L.pose(on ? 1.3 : 0, 0, 0, 0, 0, 0, () => MOBILES.tiroir(L)),
 };
 const reglages = (o = {}) => ({ ...o, ...(typeof o.t === 'string' ? { t: T[o.t] } : {}) });
-/** Trace un appareil et son étiquette ; rend { o : la maille, formes : [repos, travail] ou null, q : ce que rend l'appareil }. */
+/** Trace un appareil et son étiquette ; rend { o : la maille, formes : [repos, travail] ou null, tiede : couleurs froide et chaude d'un moteur, q : ce que rend l'appareil }. */
 function tracer(type, rep, opt, c, mat) {
   const o = reglages(opt), faire = (on) => { const L = lot(), q = APPAREILS[type](L, type === 'moteur' ? { chaud: on } : o); BOUGE[type]?.(L, on, o); L.etiquette(c.case(rep), ...q.et); return [L.fini(mat), q]; }, [m, q] = faire(false);
+  if (type === 'moteur') { const c0 = m.geometry.attributes.color; return { o: m, q, formes: null, tiede: [c0, c0.array.slice(), faire(true)[0].geometry.attributes.color.array] }; }
   return { o: m, q, formes: BOUGE[type] ? [m.geometry, faire(true)[0].geometry] : null };
 }
 const tailles = new Map(), taille = (type, opt) => { const k = type + JSON.stringify(opt || {}); if (!tailles.has(k)) tailles.set(k, APPAREILS[type](lot(), reglages(opt))); return tailles.get(k); };
@@ -96,7 +97,7 @@ export function commande({ P, T: bouger }, { id = 'stm-1500', lieu = null, march
 
   // ---- fils de commande, dans les goulottes ; une impulsion file d'un bout à l'autre du chemin
   const relier = cableur(s.voies, poses, { haut: h / 2 }), LAM = 9;
-  for (const [cir, cond, ...chemins] of s.fils) for (const f of chemins) { let s0 = 0; const n = f.split('>').map((q) => q.split('.')); for (let i = 1; i < n.length; i++) { const [[a, sa], [b, sb]] = [n[i - 1], n[i]], cote = (q) => (q === 'h' ? 1 : q === 'b' ? -1 : 0); s0 = ligne('c', cir, cond).fil(relier(a, b, cote(sa), cote(sb)), cir === '600' ? 0.19 : 0.17, ENCRE[cir], { n: 5, plis: 2, pli: 0.6, lam: LAM, s0 }); } }
+  for (const [cir, cond, ...chemins] of s.fils) for (const f of chemins) { let s0 = 0; const n = f.split('>').map((q) => q.split('.')); for (let i = 1; i < n.length; i++) { const [[a, sa], [b, sb]] = [n[i - 1], n[i]], cote = (q) => (q === 'h' ? 1 : q === 'b' ? -1 : 0); s0 = ligne('c', cir, cond).fil(relier(a, b, cote(sa), cote(sb)), cir === 'terre' ? 0.24 : cir === '600' ? 0.19 : 0.17, ENCRE[cir], { n: 5, plis: 2, pli: 0.6, lam: LAM, s0 }); } }
   // ---- trois phases et conducteurs de terre
   const rf = s.fil || 0.6; for (const [cond, ...pts] of s.force) for (const i of [-1, 0, 1]) ligne('c', 'phases', cond).fil(pts.map(([x, y, z, ex = 0, ey = 0, ez = 0]) => [x + i * ex, y + i * ey, z + i * ez]), rf, ENCRE.phases, { n: 7, pli: 1.3, lam: LAM, ph: (i + 1) / 3 });
   for (const pts of s.terres || []) ligne('c', 'vert', 'terre').fil(pts, 0.42, ENCRE.vert, { n: 6, pli: 1.2, lam: LAM });
@@ -136,10 +137,11 @@ export function commande({ P, T: bouger }, { id = 'stm-1500', lieu = null, march
 
   const entre = new Map(s.vues.map((v, i) => [i, v && { c: new Set(v.c), f: new Set(v.f) }])); let angle = 0, tv = null;
   bouger((t0) => {
-    const t = marche ? TEMPS.sorties + (Math.sin(t0 * 0.9) > 0 ? 1 : 2.5) : t0 % TEMPS.fin, e = etat(t, s), v = marche ? null : entre.get(etape(t)); pulser(t0);
+    const t = marche ? TEMPS.sorties + (Math.sin(t0 * 0.9) > 0 ? 1 : 2.5) : t0 % TEMPS.fin, e = etat(t, s), v = marche ? null : entre.get(etape(t)), chaleur = Math.round(24 * part(t, TEMPS.defaut, TEMPS.coupe) * (1 - part(t, TEMPS.coupe + 0.6, TEMPS.rearme + 0.5))) / 24; pulser(t0);
     for (const q of pieces) {
       const on = q.cond === 'force' ? e.faute && !s.tore && q.rep !== 'M-COMP' : !!e[q.cond], pale = !!v && !v.c.has(q.rep); if (q.bague) { q.o.visible = !v || v.c.has(q.rep) || v.f.has(q.bague); allumer(q.o, on ? 2 : 0, pale); continue; }
       const m = peint(pale, q.type === 'bender' ? e.v120 : q.type === 'ol' ? false : on, q.lampe ? on : q.type === 'bender' ? e.fauteR : false); if (q.o.material !== m) q.o.material = m;
+      if (q.tiede) { const h = s.tore || q.rep === 'M-COMP' ? 0 : chaleur; if (h !== q.h) { q.h = h; const [A, a, b] = q.tiede; for (let i = 0; i < a.length; i++) A.array[i] = a[i] + (b[i] - a[i]) * h; A.needsUpdate = true; } } // le moteur surchargé rougit, puis refroidit
       if (q.formes) { const g = q.formes[(q.type === 'corde' ? e.tire : on) ? 1 : 0]; if (q.o.geometry !== g) q.o.geometry = g; }
     }
     for (const { o, cir, cond, loin } of fils) { const pale = !!v && !v.f.has(cir === 'vert' ? 'vert' : cir); if (loin) o.visible = !pale; // sur la foreuse, seuls les câbles dont l'étape parle
