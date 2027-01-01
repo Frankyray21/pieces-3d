@@ -4,7 +4,7 @@
 // Les formes sont celles des séries nommées aux manuels, sans marque ; le tracé des fils dans les goulottes et les cotes du coffret sont supposés.
 import * as THREE from 'three';
 import { borne, groupe, part } from './outils.js';
-import { APPAREILS, COULEURS, FIL, MOBILES, TEINTES as T, allumer, barreTerre, cable, cableur, caisson, goulottes, lot, peintures, plaquePoignee, planche, plier, porte, pulser, rail, reserve } from './electricite.js';
+import { APPAREILS, COULEURS, FIL, MOBILES, TEINTES as T, allumer, barreTerre, cable, cableur, caisson, goulottes, lot, peintures, plaquePoignee, planche, porte, pulser, rail, reserve } from './electricite.js';
 import { SCHEMAS, piece } from './schemas.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ZP = -8.5, PORTE = 8.5; // platine ; face de la porte levée, devant la platine
@@ -110,7 +110,7 @@ export function commande({ P, T: bouger }, { id = 'stm-1500', lieu = null, march
       const n = mot ? 0 : rang++, x0 = mot ? (cond === 'runC' ? s.sortieC : s.sortie) : opt?.de != null ? opt.de + (u - 0.5) * 0.5 : px + ((n % pn) - (pn - 1) / 2) * pr * 3.1, d = (lieu ? 0.012 : 0.0075) * n, A = monde(x0, -h / 2 - 3.6, 4.2); let Q;
       if (lieu) { const y = Math.min(s.yc + d, A.y - 0.03); Q = [A, A.clone().setY(y), V(A.x, y, p.z + d), V(p.x + d, y, p.z + d), p.clone()]; }
       else if (mot) { const xb = p.x + q.x * 0.01, yb = p.y + q.y * 0.01, zb = p.z + q.z * 0.01, y = p.y - (cond === 'runC' ? 0.125 : 0.145), xm = p.x - 0.19; Q = [A, A.clone().setY(y), V(xm, y, A.z), V(xm, yb, zb), V(xb - 0.035, yb, zb)]; }
-      else { const xb = p.x + ((q.x ?? 0) + u * 2) * 0.01, yb = p.y + (q.y ?? -q.h / 2 + 1) * 0.01, zb = p.z + Math.min(q.z, 4) * 0.01, xm = 0.02 + d, ym = p.y - 0.088 - 0.005 * (n % 4); Q = [A, A.clone().setY(sol - d), V(xm, sol - d, A.z), V(xm, ym, A.z), V(xb, ym, zb), V(xb, yb, zb)]; }
+      else { const xb = p.x + ((q.x ?? 0) + u * 2) * 0.01, yb = p.y + (q.y ?? -q.h / 2 + 1) * 0.01, zb = p.z + Math.min(q.z, 4) * 0.01, xm = 0.02 + d, ym = p.y - 0.088 - 0.005 * (n % 4), zr = A.z - 0.024; Q = [A, V(A.x, sol - d, zr), V(xm, sol - d, zr), V(xm, ym, zr), V(xb, ym, zb), V(xb, yb, zb)]; } // derrière les gaines des moteurs
       const pts = Q.filter((v, i) => !i || v.distanceTo(Q[i - 1]) > 0.004);
       if (mot) { // gaine noire ouverte au milieu ; six fils quand le départ est en étoile-triangle
         const g = lieu ? 0.021 * k : 0.014, six = s.deux, R = [0, 1, 2].map((i) => [Math.cos(0.5 + i * 2.1) * g * 0.45, Math.sin(0.5 + i * 2.1) * g * 0.45]), o = six ? [...R, ...R.map(([x, y]) => [-x, -y])] : R, w = cable(pts, g, o, { ouverte: [0.3, 0.72], pli: 0.06, vers: Z.toArray() });
@@ -121,7 +121,11 @@ export function commande({ P, T: bouger }, { id = 'stm-1500', lieu = null, march
       const B = lot(1); B.geo(new THREE.SphereGeometry(0.022, 14, 10), ENCRE[cir]).geo(new THREE.TorusGeometry(0.055, 0.007, 8, 32), ENCRE[cir]); const o = B.fini(FIL[0][0]); o.position.copy(p); o.quaternion.setFromUnitVectors(V(0, 0, 1), Z); P(piece(rep, nom), net(groupe(o))); pieces.push({ o, rep, cond, bague: cir === 'force' ? 'phases' : cir });
     }
   }
-  if (!gaines.vide()) P('Gaine des câbles de moteur', net(gaines.fini(peint())));
+  if (!lieu) { // bout du câble de la mine, coupé : trois phases, deux terres et le fil de contrôle
+    const E = monde(s.entree, -h / 2 - 3.6, 4.2), B = V(E.x, sol - 0.05, E.z), g = 0.015, q = g * 0.44, w = cable([B.clone().add(V(s.entree > 9 ? 0.02 : -0.1, 0, 0.25)), B, E], g, [[-0.95, 0.55], [0.95, 0.55], [0, -1.1], [-1.12, -0.75], [1.12, -0.75], [0, 1.45]].map(([x, y]) => [x * q, y * q]), { nu: 0.05, pli: 0.05 });
+    gaines.geo(w.L.fini(null).geometry, T.noir); w.traces.forEach((v, i) => { const [cir, cond, r] = i < 3 ? ['phases', 'v0', 0.31] : i < 5 ? ['vert', 'terre', 0.19] : ['terre', 'gc', 0.16]; ligne('m', cir, cond).fil(v, g * r, ENCRE[cir], { n: 7, pli: 0, bouts: 1, tc: T.cuivre, lam: 0.09, ph: (i % 3) / 3 }); });
+  }
+  if (!gaines.vide()) P('Gaines des câbles de puissance', net(gaines.fini(peint())));
   const NOMS = { v0: 'Trois phases : arrivée', v600: 'Trois phases : coffret' }, fils = [], arbres = [];
   for (const { L, ou, cir, cond } of lignes.values()) { const o = L.fini(FIL[0][0]); P(cir === 'phases' ? NOMS[cond] || 'Trois phases : vers le moteur' : cir === 'vert' ? 'Conducteurs de terre' : `Circuit : ${CIRCUITS[cir][1]}`, ou === 'c' ? dans(poser(o, 0, 0)) : net(groupe(o))); fils.push({ o, cir, cond, loin: !!lieu && ou === 'm' && cir !== 'phases' }); }
   if (!lieu) for (const [rep, type, , nom, , , cond] of s.champ) if (type === 'moteur' || type === 'ventil') { const axe = type === 'moteur', O = lot(); if (axe) O.pose(0, 0, -8, 0, 0, 0, () => MOBILES.arbre(O)); else MOBILES.helice(O); const o = O.fini(peint()); o.position.copy(champ.get(rep)); if (axe) o.position.z += 0.08; P(piece(rep, nom), net(groupe(o))); arbres.push([o, cond, axe]); }

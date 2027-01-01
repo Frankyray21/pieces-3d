@@ -5,7 +5,7 @@
 // Repère du coffret : X vers la droite, Y vers le haut, Z vers la porte ; 0,62 × 0,82 × 0,26 m. Sur une foreuse, options.lieu donne la place
 // du vrai coffret et du vrai moteur (placeElectrique). Dans le coffret, les cotes des tracés sont en centimètres.
 import * as THREE from 'three';
-import { M, TAU, RAD, groupe, maille, en, barre, bague, revol, souder, plaque, cercle, exemplaires, part, borne } from './outils.js';
+import { M, TAU, RAD, groupe, maille, en, barre, bague, revol, souder, plaque, part, borne } from './outils.js';
 import { billes, clavette, couronneVis, vis } from './quincaillerie.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -28,7 +28,8 @@ export function plier(pts, r, n = 3) {
   const v = pts.map((p) => (p.isVector3 ? p.clone() : V(...p))).filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > 1e-4), out = [v[0]]; if (!(r > 0)) return v;
   for (let i = 1; i < v.length - 1; i++) {
     const a = v[i - 1].clone().sub(v[i]), b = v[i + 1].clone().sub(v[i]), la = a.length(), lb = b.length();
-    if (a.dot(b) / (la * lb) < -0.998) continue;
+    const e = out.at(-1).clone().sub(v[i]); if (e.dot(b) / (e.length() * lb || 1) < -0.9995) continue; // droit depuis le dernier point gardé
+    if (a.dot(b) / (la * lb) < -0.998) { out.push(v[i]); continue; } // courbe douce, déjà découpée
     const q = Math.min(r, la * 0.48, lb * 0.48), A = v[i].clone().addScaledVector(a, q / la), B = v[i].clone().addScaledVector(b, q / lb);
     for (let j = 0; j <= n; j++) { const t = j / n; out.push(A.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(v[i], 2 * t * (1 - t)).addScaledVector(B, t * t)); }
   }
@@ -415,7 +416,7 @@ export function visees(lieu = SEUL) {
   const { c, X, Z, k } = lieu.coffret, m = lieu.moteur, dans = (x0, y0, x1, y1, z0 = -8, z1 = 8) => new THREE.Box3().setFromPoints([[x0, y0, z0], [x1, y1, z1]].map(([x, y, z]) => c.clone().addScaledVector(X, x * 0.01 * k).addScaledVector(Z, z * 0.01 * k).setY(c.y + y * 0.01 * k)));
   const coffret = dans(-31, -46, 31, 42, -11, 10), moteur = new THREE.Box3().setFromCenterAndSize(m.c, V(...[0, 1, 2].map((i) => (Math.abs(m.axe.getComponent(i)) > 0.5 ? m.L * 1.2 : m.R * 1.6)))).expandByPoint(m.c.clone().add(V(0, m.axe.y > 0.5 ? 0 : m.R * 1.3, 0)));
   const cote = m.axe.y > 0.5 ? Z.clone() : V(-m.axe.z, 0, m.axe.x); if (cote.dot(Z) < 0) cote.negate();
-  const face = Z.clone().addScaledVector(X, 0.34).add(V(0, 0.3)), tout = coffret.clone().union(moteur), cable = dans(-26, -44, 24, 32, -8, 2).expandByPoint(V(c.x, lieu.sol, c.z).addScaledVector(X, -0.2 * k).addScaledVector(lieu.fuite, Math.max(0.32, 0.4 * k))), defaut = moteur.clone().union(dans(-15, -34, 2, 24, -8, 2));
+  const face = Z.clone().addScaledVector(X, 0.34).add(V(0, 0.3)), tout = coffret.clone().union(moteur), cable = dans(-27, -46, 25, -10, -8, 2).expandByPoint(V(c.x, lieu.sol, c.z).addScaledVector(X, -0.2 * k).addScaledVector(lieu.fuite, Math.max(0.32, 0.4 * k))), defaut = moteur.clone().union(dans(-15, -34, 2, 24, -8, 2));
   const biais = Z.clone().addScaledVector(X, 0.95).add(V(0, 0.42));
   return { cadres: { coffret, moteur, tout, cable, disjoncteur: dans(-24, 8, 25, 36), demarreur: dans(-19, -33, 5, 12, -8, 7), defaut, cadenas: dans(-20, 13, 0, 35) },
     regards: { coffret: face, moteur: cote.clone().addScaledVector(m.axe, 0.62).add(V(0, 0.5)), tout: face.clone().add(V(0, 0.22)), cable: face.clone().addScaledVector(X, -0.12).add(V(0, 0.18)), disjoncteur: face.clone().addScaledVector(X, 0.3), demarreur: face.clone(), defaut: face.clone().add(V(0, 0.22)), cadenas: biais.addScaledVector(X, -0.35) } };
@@ -532,7 +533,7 @@ export function alimentation({ P, T: bouger }, { demarreur = 'progressif', lieu 
   let yDep = bas; // bas des bornes de départ
   const entree = detail ? null : { lx: [-10.5, -7, -3.5], ya: 30.05 };
   // phases d'arrivée : du bout coupé jusqu'au disjoncteur
-  for (let i = 0; i < 3; i++) suivre('arrivee', [...bout(i), ...(detail ? [mon(xe[i], bas + 1, 3)] : [mon(-20.6 - 2 * i, -36.5, 2.3), mon(-20.6 - 2 * i, 32.1 + 1.25 * i, 2.3), mon(entree.lx[i], 32.1 + 1.25 * i, 2.3), mon(entree.lx[i], entree.ya - 1, 2.3)])], RP, ph[i], { ph: i / 3, n: 8, pli: 0.018 * k, bouts: 1, tc: T.cuivre });
+  for (let i = 0; i < 3; i++) suivre('arrivee', [...bout(i), ...(detail ? [mon(xe[i], bas + 1, 3)] : [mon(-20.6 - 2 * i, -36.5, 2.3), mon(-20.6 - 2 * i, 32.1 + 1.25 * i, 2.3), mon(entree.lx[i], 32.1 + 1.25 * i, 2.3), mon(entree.lx[i], entree.ya - 1, 2.3)])], RP, ph[i], { ph: i / 3, n: 7, pli: 0.018 * k, bouts: 1, tc: T.cuivre });
   if (!detail) {
     // tôle, porte, goulottes, rails
     PC('Coffret', dans(...caisson(62, 82, { glandes: [[-22.5, 2.1], [-7, 2.1 * (six ? 1.12 : 1)]] }).map((o) => poser(o, 0, 0))));
