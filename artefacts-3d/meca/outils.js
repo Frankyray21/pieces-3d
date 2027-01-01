@@ -62,6 +62,8 @@ export const ouvert = (a = -15, b = 105) => ({ get a0() { return ferme ? 0 : b *
 let ferme = false;
 /** Carters fermés (mécanisme vu de dehors) pour tout ce qui est construit ensuite ; sans effet sur ce qui existe déjà. */
 export const fermer = (oui) => { ferme = !!oui; };
+/** Le mécanisme se construit fermé, vu de dehors : un solide taillé (solide.js) ne doit alors pas être ouvert. */
+export const estFerme = () => ferme;
 let suivie = false;
 /** Huile suivie : tout ce qui est construit ensuite porte des grains d'huile, des orifices à la pompe ou au vérin ; vitrer() rend le reste transparent. */
 export const suivre = (oui) => { suivie = !!oui; };

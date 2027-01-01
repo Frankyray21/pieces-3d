@@ -1,6 +1,7 @@
 // Leçons sur les mécanismes des foreuses : rôle, étapes animées, signes extérieurs, foreuses qui le portent, sources, question.
 // Chaque famille a son fichier (l-*.js) ; celui-ci les range par catégorie, dans l'ordre du menu.
 // etapes : [titre, texte, [t0, t1] (fenêtre de l'horloge du mécanisme, jouée en boucle ; null : mouvement continu), repères [[pièce, étiquette], ...], vitesse]
+//   sixième élément, facultatif : le cadrage de l'étape (cadre.js), 'pres' ou { sur: [pièces], dir: [x, y, z], marge }.
 // vue : direction de l'œil ; zoom : cadrage serré d'un mécanisme long (les bouts sortent de l'image).
 // sur : [foreuse, composant, statut, feuille du manuel, précision, place]. place : repère dans la feuille, « VUE:a>b » depuis la vue de la
 // machine, ou « ! » quand la pièce n'est pas posée sur le modèle entier. Statuts : 'c' confirmé (manuel, fabricant ou photo), 'p' probable

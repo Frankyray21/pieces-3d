@@ -10,6 +10,7 @@ import { mecanismesDe } from '../meca/complet.js';
 import { completer } from '../meca/ajouts.js';
 import { COULEURS, ELECTRIQUES, alimentation, placeElectrique, visees } from '../meca/electricite.js';
 import { abscisse, matiereFlux } from '../systemes.js';
+import { cadreDe } from './cadre.js';
 import { coupe, couvrir, rayons, devant, ouvrable, ouvrirDevant, percevoir, suivreCamera } from './ouverture.js';
 import { boyauxRelies, ficheBoyau, lireBoyaux } from './boyaux.js';
 import { CIRCUITS, commande, placeChamp, viseesCommande } from '../meca/coffrets.js';
@@ -290,6 +291,7 @@ const electrique = (l) => l.f === alimentation || l.f === commande;
 let affiche = null; // leçon dont le mécanisme est à l'écran
 function cadrer() {
   if (electrique(affiche)) { const { cadres, regards } = affiche.f === commande ? viseesCommande(null, seule) : visees(), v = etapeDe()[5]; viewer.frame({ box: cadres[v], dir: regards[v].toArray() }); return; }
+  const c = mode === 'lecons' && !clos && cadreDe(etapeDe(), viewer.model.root.userData.parts); if (c) { viewer.frame({ box: c.box, dir: c.dir || viewer.model.view.dir }); return; }
   viewer.frame({ dir: viewer.model.view.dir, instant: true }); if (affiche.zoom) viewer.camera.position.lerp(viewer.controls.target, 1 - 1 / affiche.zoom); viewer.invalidate(); }
 const huileMontree = () => huile && !clos && !tous && mode === 'lecons' && !!lecon.trajet;
 async function montrer(l, ferme, garder = false) {
@@ -488,9 +490,9 @@ function cadrerLieu() {
   if (lieu.tous) { cadrerTous(); return; }
   const { cadres, regards } = lieu.objets[0].userData, vise = cadres && (etapeDe()[5] || 'tout');
   if (cadres) { viewer.frame({ box: cadres[vise], dir: regards[vise].toArray() }); return; }
+  const c = cadreDe(etapeDe(), lieu.objets[0].userData.parts, lieu.objets[0].userData.axes); if (c) { viewer.frame({ box: c.box, dir: c.dir || lieu.regard.toArray() }); return; } // l'étape se regarde de près
   const banc = /^banc|^bloc/.test(lecon.id), b = new THREE.Box3();
   if (banc) lieu.objets[0].traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.userData.flux && !o.userData.dense) b.expandByObject(o); }); // le bloc seul : ses filets d'huile continuent dans les vrais boyaux
-  else if (etapeDe()[5] === 'pres') { lieu.objets[0].traverse((o) => { if (etapeDe()[3].some(([d]) => o.userData.partRef?.startsWith(d))) b.expandByObject(o); }); if (!b.isEmpty()) b.expandByVector(b.getSize(new THREE.Vector3()).multiplyScalar(0.35)); } // pompe et moteur sont loin l'un de l'autre : l'étape se regarde de près
   if (b.isEmpty()) b.setFromObject(lieu.objets[0]);
   const t = b.getSize(new THREE.Vector3()), debout = t.y > Math.max(t.x, t.z); b.expandByVector(t.multiplyScalar(banc && !debout ? -0.22 : -0.08)); viewer.frame({ box: b, dir: lieu.regard.toArray() });
 }
@@ -650,7 +652,7 @@ function ouvrir(l, dehors = false) {
   const suite = !dehors && !isole && ligneOu();
   if (suite) situerSurMachine(suite); else montrer(l, clos);
 }
-function allerA(n) { if (pleine) { pleine = false; habiller(); boutonDehors(); } pas = n; touche = null; $('carte').hidden = true; cerner(); ecrireEtape(); if (clos) { clos = false; boutonDehors(); montrer(lecon, false); } else { rembobiner(); if (lieu && lecon.etapes.some((e) => e[5] === 'pres')) cadrerLieu(); if (electrique(lecon)) { if (lieu) cadrerLieu(); else cadrer(); } } }
+function allerA(n) { if (pleine) { pleine = false; habiller(); boutonDehors(); } pas = n; touche = null; $('carte').hidden = true; cerner(); ecrireEtape(); if (clos) { clos = false; boutonDehors(); montrer(lecon, false); } else { rembobiner(); if (electrique(lecon) || lecon.etapes.some((e, i) => etapeDe(i)[5])) { if (lieu) cadrerLieu(); else cadrer(); } } }
 function ecrireEtape() {
   const lc = lecon.schema && $('composants'); if (lc && lc.title !== (lieu?.id ?? seule)) lc.replaceWith(listeComposants());
   const [titre, texte, , rep] = etapeDe(), n = lecon.etapes.length;
