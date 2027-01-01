@@ -23,15 +23,15 @@ const T = TEINTES, BLANC = [0.004, 0.996]; // BLANC : coin blanc de l'image des 
 const lineaires = new Map(), rgb = (c) => { let q = lineaires.get(c); if (!q) { const k = new THREE.Color(c); lineaires.set(c, (q = [k.r, k.g, k.b])); } return q; };
 const cadre = (x0, x1, y0, y1, c = 0) => (c > 0 ? [[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]] : [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
 const rond = (x, y, r, n = 14, a = 0) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(a + (i / n) * TAU), y + r * Math.sin(a + (i / n) * TAU)]);
-/** Ligne brisée aux coins arrondis (rayon r), pour un fil ou un câble. */
+/** Ligne brisée aux coins arrondis (rayon r), pour un fil ou un câble. Un point marqué « cache » le reste : il est dans une gaine fermée. */
 export function plier(pts, r, n = 3) {
-  const v = pts.map((p) => (p.isVector3 ? p.clone() : V(...p))).filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > 1e-4), out = [v[0]]; if (!(r > 0)) return v;
+  const marque = (q, c) => { q.cache = !!c; return q; }, v = pts.map((p) => marque(p.isVector3 ? p.clone() : V(...p), p.cache)).filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > 1e-4), out = [v[0]]; if (!(r > 0)) return v;
   for (let i = 1; i < v.length - 1; i++) {
     const a = v[i - 1].clone().sub(v[i]), b = v[i + 1].clone().sub(v[i]), la = a.length(), lb = b.length();
-    const e = out.at(-1).clone().sub(v[i]); if (e.dot(b) / (e.length() * lb || 1) < -0.9995) continue; // droit depuis le dernier point gardé
+    const e = out.at(-1).clone().sub(v[i]), { cache } = v[i]; if (cache === v[i - 1].cache && cache === v[i + 1].cache && e.dot(b) / (e.length() * lb || 1) < -0.9995) continue; // droit depuis le dernier point gardé
     if (a.dot(b) / (la * lb) < -0.998) { out.push(v[i]); continue; } // courbe douce, déjà découpée
     const q = Math.min(r, la * 0.48, lb * 0.48), A = v[i].clone().addScaledVector(a, q / la), B = v[i].clone().addScaledVector(b, q / lb);
-    for (let j = 0; j <= n; j++) { const t = j / n; out.push(A.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(v[i], 2 * t * (1 - t)).addScaledVector(B, t * t)); }
+    for (let j = 0; j <= n; j++) { const t = j / n; out.push(marque(A.clone().multiplyScalar((1 - t) * (1 - t)).addScaledVector(v[i], 2 * t * (1 - t)).addScaledVector(B, t * t), cache)); }
   }
   out.push(v.at(-1)); return out;
 }
@@ -93,7 +93,7 @@ export function lot(e = 0.01) {
         anneaux.push(rang);
       }
       const nj = tours ? n : pas - 1;
-      for (let i = 1; i < K; i++) for (let c = 0; c < anneaux[i].length; c++) { const A = anneaux[i - 1][c], B = anneaux[i][c]; for (let j = 0; j < nj; j++) if (c) I.push(A + j, B + j, A + j + 1, B + j, B + j + 1, A + j + 1); else I.push(A + j, A + j + 1, B + j, B + j, A + j + 1, B + j + 1); }
+      for (let i = 1; i < K; i++) for (let c = 0; c < anneaux[i].length && !(Q[i - 1].cache && Q[i].cache); c++) { const A = anneaux[i - 1][c], B = anneaux[i][c]; for (let j = 0; j < nj; j++) if (c) I.push(A + j, B + j, A + j + 1, B + j, B + j + 1, A + j + 1); else I.push(A + j, A + j + 1, B + j, B + j, A + j + 1, B + j + 1); }
       if (!tours && r0 > 0) for (const [j, k] of [[0, -1], [n, 1]]) { // tranches de la gaine ouverte
         const g = (a0 + ((a1 - a0) * j) / n) * RAD, d = P.length / 3; u.copy(haut ? V(...haut) : Math.abs(D[0].y) > 0.9 ? V(0, 0, 1) : V(0, 1, 0));
         for (let i = 0; i < K; i++) { u.addScaledVector(D[i], -u.dot(D[i])).normalize(); b.crossVectors(D[i], u); a.copy(b).multiplyScalar(Math.cos(g)).addScaledVector(u, -Math.sin(g)).multiplyScalar(k); for (const R of [r, r0]) som(Q[i].x + (u.x * Math.cos(g) + b.x * Math.sin(g)) * R, Q[i].y + (u.y * Math.cos(g) + b.y * Math.sin(g)) * R, Q[i].z + (u.z * Math.cos(g) + b.z * Math.sin(g)) * R, a.x, a.y, a.z, tc); }
@@ -498,10 +498,13 @@ const ROSE = '#ff7ab8'; // 120 V : la couleur de coffrets.js
 export function cable(pts, r, brins, { ouverte = null, nu = 0, pli = r * 4, vers = null } = {}) {
   const Q = plier(pts, pli, 6), K = Q.length, D = Q.map((p, i) => Q[Math.min(K - 1, i + 1)].clone().sub(Q[Math.max(0, i - 1)]).normalize()), u = vers ? V(...vers) : Math.abs(D[0].y) > 0.9 ? V(0, 0, 1) : V(0, 1, 0), b = V(), S = [0], L = lot(1); u.addScaledVector(D[0], -u.dot(D[0])).normalize();
   const U = Q.map((p, i) => { if (i) S.push(S[i - 1] + p.distanceTo(Q[i - 1])); u.addScaledVector(D[i], -u.dot(D[i])).normalize(); return [u.clone(), b.crossVectors(D[i], u).clone()]; }), total = S.at(-1);
-  const a = (s) => { let i = 1; while (i < K - 1 && S[i] < s) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1); return { p: Q[i - 1].clone().lerp(Q[i], k), u: U[i - 1][0].clone().lerp(U[i][0], k), i }; };
+  const a = (s) => { let i = 1; while (i < K - 1 && S[i] < s) i++; const k = (s - S[i - 1]) / (S[i] - S[i - 1] || 1); return { p: Q[i - 1].clone().lerp(Q[i], k), u: U[i - 1][0].clone().lerp(U[i][0], k), b: U[i - 1][1].clone().lerp(U[i][1], k) }; };
   const bande = (s0, s1, o) => { if (s1 - s0 < 1e-3) return; const A = a(s0), B = a(s1), l = [A.p]; for (let i = 0; i < K; i++) if (S[i] > s0 + 1e-4 && S[i] < s1 - 1e-4) l.push(Q[i]); l.push(B.p); L.fil(l, r, T.noir, { n: 16, pli: 0, haut: A.u.toArray(), bouts: 3, r0: r * 0.78, tc: T.boitier, ...o }); };
   if (ouverte) { const [s0, s1] = ouverte.map((q) => q * total); bande(nu, s0); bande(s0, s1, { a0: 78, a1: 282, n: 11 }); bande(s1, total); } else bande(nu, total);
-  return { L, total, traces: brins.map(([x, y]) => Q.map((p, i) => p.clone().addScaledVector(U[i][0], y).addScaledVector(U[i][1], x))) };
+  // conducteurs : dans la gaine fermée, ils ne se dessinent pas (points marqués « cache »)
+  const m = r * 1.5, f = r * 0.3, e = r * 0.05, vus = [[-1, nu ? nu + m : f], [total - f, total + 1], ...(ouverte ? [[ouverte[0] * total - m, ouverte[1] * total + m]] : [])], vu = (s) => vus.some(([x, y]) => s >= x && s <= y);
+  const points = [...Q.map((p, i) => [S[i], p, ...U[i]]), ...vus.flatMap(([x, y]) => [x - e, x, y, y + e]).filter((s) => s > e && s < total - e).map((s) => { const q = a(s); return [s, q.p, q.u, q.b]; })].sort((x, y) => x[0] - y[0]);
+  return { L, total, traces: brins.map(([x, y]) => points.map(([s, p, u, b]) => Object.assign(p.clone().addScaledVector(u, y).addScaledVector(b, x), { cache: !vu(s) }))) };
 }
 
 /** Alimentation 600 V. demarreur : 'progressif', 'etoile' (étoile-triangle, six fils) ou 'contacteur' ; marche : toujours en route (vue d'ensemble) ;
