@@ -1,8 +1,8 @@
 // Valve d'équilibrage, bloc foré à cartouches, accumulateur, filtre : écorchés d'après les feuilles du manuel citées devant chaque fonction.
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
-import { M, RAD, TAU, arrondir, bague, barre, boite, borne, cercle, courbe, debout, en, estFerme, exemplaires, flux, groupe, horsTaille, maille, ouvert, part, phase, plaque, polaire, revol, souder, teinter, tuyau, verin } from './outils.js';
-import { ecrou, manometre, ressortVif, semis, soudure, torique, vis } from './quincaillerie.js';
+import { M, RAD, TAU, arrondir, bague, barre, boite, borne, cercle, courbe, debout, en, estFerme, exemplaires, flux, groupe, horsTaille, maille, ouvert, part, phase, plaque, polaire, revol, souder, teinter, verin } from './outils.js';
+import { ecrou, manometre, ressortVif, semis, torique, vis } from './quincaillerie.js';
 import { bloc, cuire, devantPlan, foret, pave, soustraire, unir } from './solide.js';
 
 /* ---------- Coupe commune : tout s'ouvre dans le plan z = 0, comme sur une planche du manuel ---------- */
@@ -40,7 +40,7 @@ function gouttiere(pts, r0, r1, m) {
 }
 /** Huile d'un passage du plan de coupe : face plate derrière la tranche, dos rond dans le trou. */
 const veine = (pts, r, m = M.pression) => en(groupe(balayer(pts, [[r, 0], [-r, 0]], m), balayer(pts, arc(r, -180, 0, 6), m)), 0, 0, FIN);
-const GRAIN = new THREE.CapsuleGeometry(1, 1, 2, 8).rotateZ(Math.PI / 2);
+const DEBOUT = new THREE.CapsuleGeometry(1, 1, 2, 8), GRAIN = DEBOUT.clone().rotateZ(Math.PI / 2);
 /** Tronçons d'huile le long d'une ligne de points [x, y, z] : r, rayon ; serre, longueur d'un tronçon et de son vide en rayons. Capsules légères : ces grains font quelques millimètres. */
 function filet(pts, r, serre = 8, m = M.retour) {
   const L = pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1], p[2] - pts[i][2]), 0), f = flux(pts, m, { n: Math.max(5, Math.round((L / (r * serre)) * 2.4)), r }); f.geometry = GRAIN; f.userData.long = L; return f;
@@ -100,10 +100,12 @@ function coude(p, a, b, r, l = 2.6) {
   return [[gouttiere(c, r * 0.62, r * 1.2, M.zingue), sixPans(q(0.05), q(0.85), r * 1.85, r)], q(l, 2.5), c];
 }
 
+const TOLE = new THREE.MeshStandardMaterial({ color: 0xd9a514, roughness: 0.5, metalness: 0.1 }); // tôle peinte, lisse : M.jaune a le grain d'une fonte
 /** Vérin qui porte la machine et sa valve d'équilibrage vissée dessus. Deux valves croisées dans le même bloc : celle du fond, coupée, tient la charge ; celle du côté tige reste entière.
  *  Levage : l'huile recule le manchon antiretour. Levier au centre : tout est assis. Descente : la conduite d'en face pousse le piston de pilotage. */
 export function stabilisateur({ P, T }, { nom = 'Vérin stabilisateur et valve de retenue', place = false }) {
   const clos = estFerme(), L = place ? 0.75 : 0.6, re = 0.08, rt = 0.045, H = 0.75, S = 0.00045, k = S / U, v = verin({ L, re, rt, m: M.noir, o: DEMI, oeils: false, ports: false }), ri = re * 0.84;
+  for (const o of v.children[0].children) if ([M.bronze, M.polyurethane, M.joint].includes(o.material)) o.position.z += 0.0005; // joints de la tête : juste devant la tranche, sinon les deux faces se mélangent
   const montants = [], sur = (n, ...o) => { const g = groupe(...o); montants.push(g); P(n, g); return g; }; // tout ce qui est fixé à la machine monte avec elle
   const fond = Math.max(L * 0.03, re * 0.55), jeu = Math.min(re * 0.62, L * 0.05), yA = H - fond - jeu * 0.5, yB = H - (L - Math.max(L * 0.05, re * 1.15) - jeu * 0.5), xn = 0.1653, yc = yA - 65 * S, W = (x, y) => [xn + x * S, yc + y * S];
   const ici = (y) => (o) => { const g = groupe(o); g.scale.setScalar(k); g.position.set(xn, yc + y * S, 0); return g; }, auBloc = ici(0);
@@ -130,7 +132,7 @@ export function stabilisateur({ P, T }, { nom = 'Vérin stabilisateur et valve d
   sur('Distributeur et son levier', horsTaille(groupe(souder(bloc(xD, xD + 0.15, yD - 0.095, yD + 0.095, -0.055, 0.055, 0.012, M.gris), en(boite(0.06, 0.03, 0.06, M.noir), xD + 0.075, yD + 0.105, 0), semis([-1, 1].flatMap((a) => [-1, 1].map((b) => [xD + 0.075 + a * 0.056, yD + b * 0.076, 0.055])), [0, 0, 1], { d: 0.011, genre: 'chc', m: M.noir })), bras)));
   // Coin du châssis boulonné sur le fût, pied et sol
   const cadre = [[-0.062, -0.056], [0.062, -0.056], [0.062, 0.056], [-0.062, 0.056]].map(([z, y]) => [y, z]), vide = cadre.map(([y, z]) => [y * 0.84, z * 0.86]), yF = H + 0.016;
-  sur('Châssis de la foreuse', souder(groupe(en(plaque(cadre, -0.34, 0.1, M.jaune, [vide]), 0, yF + 0.056, 0), en(plaque(cadre, 0.1, 0.1012, M.coupe, [vide]), 0, yF + 0.056, 0), en(boite(0.21, 0.016, 0.21, M.jaune), 0, H + 0.008, 0), semis([-1, 1].flatMap((a) => [-1, 1].map((b) => [a * 0.088, H, b * 0.088])), [0, -1, 0], { d: 0.014 }))));
+  sur('Châssis de la foreuse', souder(groupe(en(plaque(cadre, -0.34, 0.1, TOLE, [vide]), 0, yF + 0.056, 0), en(plaque(cadre, 0.1, 0.1012, M.coupe, [vide]), 0, yF + 0.056, 0), en(boite(0.21, 0.016, 0.21, TOLE), 0, H + 0.008, 0), semis([-1, 1].flatMap((a) => [-1, 1].map((b) => [a * 0.088, H, b * 0.088])), [0, -1, 0], { d: 0.014 }))));
   const D0 = v.min + (v.max - v.min) * (place ? 0.05 : 0.1), A = (v.max - v.min) * (place ? 0.45 : 0.27), bout = (D) => H - D + re * 1.1;
   const pied = groupe(souder(groupe(debout(revol(arrondir([[-0.05, 0], [-0.05, 0.062, 0.006], [0.032, 0.062], [0.032, 0.132, 0.006], [0.052, 0.132, 0.006], [0.052, 0]], 0), M.gris, { n: 40 })), ...[0, 1, 2, 3].map((i) => { const q = plaque([[0.045, 0.058], [-0.033, 0.126], [-0.033, 0.058]], -0.006, 0.006, M.gris), g = groupe(q); g.rotation.y = Math.PI / 4 + i * Math.PI / 2; return g; }), (() => { const g = groupe(barre(-0.078, 0.078, 0.013, M.gris)); g.rotation.y = Math.PI / 2; g.position.y = 0.018; return g; })()))); pied.position.y = bout(D0); P('Patin', pied);
   P('Sol', en(boite(0.62, 0.04, 0.34, M.roche), 0.06, bout(D0) - 0.072, 0));
@@ -143,11 +145,20 @@ export function stabilisateur({ P, T }, { nom = 'Vérin stabilisateur et valve d
   // Tronçons qui avancent
   const Z = (l) => l.map(([x, y]) => [x, y, 0]), up = (...l) => l.map(([x, y]) => W(x, y + 65)), fil = (pts, r0, serre = 8) => filet(Z(pts), r0, serre);
   const f1 = fil([...up([72, 0], [20, 0], [-60, 0]), [0.1, yA], [0.06, yA], [0.03, yA - 0.012]], 0.003), f2 = fil([...[...haut[2]].reverse().slice(0, -1), W(55, 104)], 0.0052), leve = fil(up([55, 41], [62, 36.5], [72, 34], [73, 26], [76.5, 20], [78.3, 16.8], [73.5, 13.5], [68.5, 9.5], [64, 4]), 0.0013, 6), descend = fil(up([75.5, 6.5], [78.4, 10.8], [85.6, 15.2], [87.6, 19], [80, 19.3], [74, 21], [73, 30], [64, 36], [55, 41]), 0.0013, 6);
-  const f3 = fil([...[...bas[2]].reverse().slice(0, -1), W(55, -104)], 0.0052), f4 = fil([W(-10, -65), ...plier([[xn - 0.02, pB[1]], [xt, pB[1]], [xt, yB], [0.09, yB]], 0.021), [0.056, yB], [0.056, yB + 0.05]], 0.0042), fp = fil([W(49, -30.1), W(128, 24)], 0.0011, 7), b2 = fil([...hA].reverse(), 0.0052), b3 = fil([...hB].reverse(), 0.0052); boyaux.add(b2, b3);
+  const f3 = fil([...[...bas[2]].reverse().slice(0, -1), W(55, -104)], 0.0052), f4 = fil([W(-10, -65), ...plier([[xn - 0.02, pB[1]], [xt, pB[1]], [xt, yB], [0.09, yB]], 0.021), [0.058, yB]], 0.0042), fp = fil([W(49, -30.1), W(128, 24)], 0.0011, 7), b2 = fil([...hA].reverse(), 0.0052), b3 = fil([...hB].reverse(), 0.0052); boyaux.add(b2, b3);
   sur('Huile en mouvement : levage', f1, f2, leve); sur('Huile en mouvement : descente', descend, f3, f4); sur('Huile de pilotage en mouvement', fp);
+  // Huile des deux chambres du fût : les mêmes grains que dans les tubes, au lieu des tranches du kit, qui ont l'air de bagues empilées. Ils suivent le piston et passent par l'orifice, à l'autre bout
+  for (const q of v.children.slice(2)) for (const o of [...q.children]) if (o.remplir) { q.remove(o); o.remplir = () => {}; }
+  const rien = new THREE.Vector3(1e-6, 1e-6, 1e-6), ep = Math.min(re * 0.95, L * 0.09), yTete = yB - jeu * 0.5, NG = 60, taille = new THREE.Vector3(), colonnes = [[-1, 1].map((i) => [(i * (rt + ri)) / 2, 0, i > 0 ? 0.5 : 0]), [-5, -3, -1, 1, 3, 5].map((i) => [i * 0.0108, i * i < 25 ? 0.022 : 0, (i * i * 0.31 + (i > 0 ? 0.5 : 0)) % 1])];
+  const perles = colonnes.map(() => { const o = exemplaires(DEBOUT, M.pression, NG); o.castShadow = false; o.userData.flux = true; return o; }); sur('Huile des deux chambres du vérin', horsTaille(groupe(...perles)));
+  const semerChambres = (xp) => perles.forEach((o, i) => {
+    const s = i ? 1 : -1, y0 = H - xp + (i ? ep : 0), y1 = i ? H - fond : yTete; let n = 0;
+    for (const [x, pied_, dec] of colonnes[i]) for (let j = 0; n < NG; j++) { const y = y0 + s * (pied_ + (j + 0.34 + dec) * 0.034), l = Math.min(0.0105, s * (y1 - y) - 0.001); if (l < 0.003) break; taille.set(Math.min(0.0042, l), l / 1.5, Math.min(0.0042, l)); o.placer(n++, x, y, 0, 0, taille); }
+    if (!n) o.placer(n++, 0, y0, 0, 0, rien); o.count = n; o.fini();
+  });
   // Le boyau qui éclate : la déchirure et les gouttes
   const etoile = Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * TAU, q = i % 2 ? 0.45 : 1; return new THREE.Vector2(Math.cos(a) * 0.021 * q, Math.sin(a) * 0.0095 * q); }), dech = groupe(maille(new THREE.ShapeGeometry(new THREE.Shape(etoile)), M.noir)); dech.position.set(crev.x, crev.y, r * 1.03);
-  const ng = 18, gouttes = exemplaires(new THREE.SphereGeometry(0.0062, 10, 8), M.retour, ng), rien = new THREE.Vector3(1e-6, 1e-6, 1e-6), goutte = new THREE.Vector3(1, 1, 1), p0 = place ? [haut[1][0] + 0.02, haut[1][1], 0] : [crev.x, crev.y - 0.004, r], chute = place ? 0.6 : crev.y - bout(D0) + 0.05; gouttes.userData.flux = true;
+  const ng = 18, gouttes = exemplaires(new THREE.SphereGeometry(0.0062, 10, 8), M.retour, ng), goutte = new THREE.Vector3(1, 1, 1), p0 = place ? [haut[1][0] + 0.02, haut[1][1], 0] : [crev.x, crev.y - 0.004, r], chute = place ? 0.6 : crev.y - bout(D0) + 0.05; gouttes.userData.flux = true;
   if (!place) sur('Boyau éclaté', dech); sur("Gouttes d'huile perdue", horsTaille(groupe(gouttes)));
   const cycle = 26;
   T((t) => {
@@ -155,7 +166,7 @@ export function stabilisateur({ P, T }, { nom = 'Vérin stabilisateur et valve d
     const x = part(p, 0.4, 6) - part(p, 10.4, 16) + 0.14 * (borne((p - 17) / 1.6) - part(p, 24.8, 25.8)), D = D0 + A * x, dy = place ? 0 : D - D0;
     const a = part(p, 0.3, 0.6) - part(p, 5.85, 6.1) + part(p, 16.9, 17.15) - part(p, 18.6, 18.72), d = (part(p, 10.3, 10.8) - part(p, 15.75, 16.05) + part(p, 24.7, 24.9) - part(p, 25.7, 25.9)) * (1 - 0.07 * (1 + Math.sin(t * 41)));
     for (const g of montants) g.position.y = dy; if (place) pied.position.y = bout(D);
-    v.regler(D, 1); const cote = monte ? M.retour : baisse ? M.pression : M.huile; teinter(v.children[3], cote);
+    v.regler(D, 1); const cote = monte ? M.retour : baisse ? M.pression : M.huile; teinter(v.children[3], cote); semerChambres(v.mobile.position.x); teinter(perles[0], cote);
     c.regler(a, d); bras.rotation.z = -0.3 * (part(p, 0.1, 0.4) - part(p, 5.75, 6) + part(p, 16.7, 17) - part(p, 19.2, 19.5)) + 0.3 * (part(p, 10, 10.3) - part(p, 15.8, 16.1) + part(p, 24.5, 24.8) - part(p, 25.7, 25.95));
     const L1 = monte ? M.pression : M.retour, L2 = baisse ? M.pression : M.retour; teinter(aval, L1); teinter(amont, L2); teinter(pilote, L2); teinter(tige, cote); teinter(f1, M.pression); teinter(f2, L1); teinter(b2, L1); teinter(b3, L2); teinter(leve, L1); teinter(descend, L1); teinter(f3, L2); teinter(f4, cote); teinter(fp, L2);
     const q = x * 5; f1.avancer(q * 0.9); for (const o of [f2, b2]) o.avancer(q * 0.55); for (const o of [f3, b3]) o.avancer(-q * 0.55); leve.avancer(q * 1.6); descend.avancer(-q * 1.6); f4.avancer(-q * 0.5); fp.avancer(0.12 * d);
