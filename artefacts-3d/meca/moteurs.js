@@ -90,6 +90,8 @@ function chambresHuile(z, x0, x1, N = 21) {
 }
 
 /* ---------- Pièces communes aux deux corps ---------- */
+/** Petite retouche de la vitesse d'une cage de roulement : en un tour d'arbre, elle avance d'un nombre entier de rouleaux, donc la boucle de l'étape se referme sans saut. */
+const calage = (r) => { const n = 0.44 * r.roulants.children[0].count; return Math.round(n) / n; };
 /** Contour de cannelures à flancs droits : n dents de r0 à r1, larges d'une part k du pas. */
 const contourCannele = (n, r0, r1, k = 0.5) => Array.from({ length: n }, (_, i) => [[-k / 2 - 0.05, r0], [-k / 2 + 0.03, r1], [k / 2 - 0.03, r1], [k / 2 + 0.05, r0]].map(([f, r]) => polaire(r, ((i + f) * TAU) / n))).flat();
 /** Tête cannelée bombée, centrée en x : elle reste engagée quand la barre penche. */
@@ -196,7 +198,7 @@ const RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6);
    Carré : Danfoss OMS (Cubex 5200, F07 repère 2) ; cotes du dehors d'après le catalogue OMS 100 et la feuille, à raison de 0,002 pour 1 mm ; ordre des pièces d'après la notice de réparation.
    Les cotes intérieures, le nombre de dents et celui des cannelures sont supposés. */
 const contourCarre = (h, r, n = 5) => [[1, 1], [-1, 1], [-1, -1], [1, -1]].flatMap(([a, b], k) => Array.from({ length: n + 1 }, (_, i) => { const f = ((k + i / n) * Math.PI) / 2; return [a * (h - r) + r * Math.cos(f), b * (h - r) + r * Math.sin(f)]; }));
-function orbitalCarre({ m, z }) {
+function orbitalCarre({ m, z, place = false }) {
   const clos = estFerme(), suivie = huileSuivie() && !clos, scie = clos ? null : quartier(A0, 180 - A0), cuit = (p, f) => cuire(`orbital carré|${p}|${z}|${nomMatiere(m)}|${clos ? 'fermé' : 'ouvert'}`, f);
   const xa = 0.1, xb = 0.1348, xd = 0.1548, xf = 0.2588, xA = 0.1728, xB = 0.2232, zP = 0.09 * Math.tan(A0 * RAD), aB = Math.atan2(-zP, 0.062) / RAD, n = z + 1, { ec } = TRAIN, demi = clos ? [1, -1] : [-1];
   const carre = (a, b, ch = 0.003) => bloc(a, b, -0.09, 0.09, -0.09, 0.09, 0.026, m, ch), coins = demi.flatMap((s) => [1, -1].map((p) => [p * 0.07, s * 0.07])), passe = (a, b, q = M.usine) => coins.map(([y, w]) => foret('x', a, b, 0.0105, y, w, q, 16));
@@ -227,13 +229,13 @@ function orbitalCarre({ m, z }) {
   const tourne = net(souder(arbre([[-0.177, -0.107, 0.0272], [-0.107, -0.03, 0.034], [-0.03, -0.008, 0.041], [-0.008, 0.018, 0.036]]), cannele)), moyeu = revol(arrondir([[0.018, 0.0178], [0.018, 0.0345], [0.056, 0.0345, 0.002], [0.056, 0.0178]], 0, 2), M.acier, COUPE);
   const dents = dentsMoyeu(0.0215, 0.054, 0.0147, 0.0182, 12, M.acier), r1 = conique(-0.056, -0.03, 0.034, 0.062, COUPE, -1), r2 = conique(-0.008, 0.018, 0.036, 0.062, COUPE, 1); for (const r of [r1, r2]) for (const q of r.roulants.children.slice(1)) { q.userData.vif = false; r.add(q); } // les cages, rondes, n'ont pas besoin de tourner
   const roulements = souder(groupe(r1, r2, bague(-0.03, -0.008, 0.0555, 0.062, M.sombre, COUPE), bague(0.0184, 0.0216, 0.056, 0.062, M.sombre, COUPE)));
-  const c1 = cardan(0.075), c2 = cardan(-0.036, { l: 0.01, rb: 0.0082 });
+  const c1 = cardan(0.075), c2 = cardan(-0.036, { l: 0.01, rb: 0.0082 }), k1 = calage(r1), k2 = calage(r2);
   // Huile des deux galeries du corps arrière, orifices et drain
   const verser = (l) => revol(l, M.pression, { ...COUPE, coupe: M.pression }), ga = verser([[0.1553, 0.0429], [0.1553, 0.0594], [0.1835, 0.0594], [0.1835, 0.0439], [0.1719, 0.0439], [0.1719, 0.0429]]), gb = verser([[0.1718, 0], [0.1718, 0.0265], [0.1985, 0.0265], [0.1985, 0.03], [0.205, 0.03], [0.205, 0.0335], [0.2355, 0.0335], [0.2355, 0]]);
-  const boyau = (x, w, r, h) => horsTaille(souder(groupe(adaptateur([x, 0.09, w], r), boutDeBoyau(x, w, 0.09 + r * 2.2, h, r))));
+  const boyau = (x, w, r, h) => horsTaille(souder(groupe(adaptateur([x, 0.09, w], r), ...(place ? [] : [boutDeBoyau(x, w, 0.09 + r * 2.2, h, r)])))), [h1, h2, h3] = place ? [0.118, 0.106, 0.11] : [0.167, 0.14, 0.137]; // sur la foreuse, les vrais boyaux sont déjà là
   const bA = boyau(xA, zP, 0.0128, 0.172), bB = boyau(xB, -zP, 0.0128, 0.172);
-  const fa = suivie && flux([[xA, 0.167, zP], [xA, 0.14, zP], [xA, 0.094, zP], pol(0.074, A0, xA - 0.001), pol(0.0525, A0 - 7, 0.17), ...[-15, -60, -105, -150, -198].map((a) => pol(0.0515, a, 0.168))], M.pression, { n: 26, r: 0.006 });
-  const fb = suivie && flux([[0.176, -0.006, -0.011], [0.204, -0.004, -0.011], pol(0.028, aB, xB - 0.006), pol(0.066, aB, xB), [xB, 0.094, -zP], [xB, 0.14, -zP], [xB, 0.167, -zP]], M.retour, { n: 18, r: 0.006 }), fd = suivie && flux([[0.071, 0.05, 0], [0.071, 0.1, 0], [0.071, 0.137, 0]], M.huile, { n: 7, r: 0.0042 });
+  const fa = suivie && flux([[xA, h1, zP], [xA, h2, zP], [xA, 0.094, zP], pol(0.074, A0, xA - 0.001), pol(0.0525, A0 - 7, 0.17), ...[-15, -60, -105, -150, -198].map((a) => pol(0.0515, a, 0.168))], M.pression, { n: 26, r: 0.006 });
+  const fb = suivie && flux([[0.176, -0.006, -0.011], [0.204, -0.004, -0.011], pol(0.028, aB, xB - 0.006), pol(0.066, aB, xB), [xB, 0.094, -zP], [xB, h2, -zP], [xB, h1, -zP]], M.retour, { n: 18, r: 0.006 }), fd = suivie && flux([[0.071, 0.05, 0], [0.071, 0.095, 0], [0.071, h3, 0]], M.huile, { n: 7, r: 0.0042 });
   const vrai = (...l) => l.filter(Boolean), dos = souder(arriere, boulons, cordon(xb), cordon(xd));
   const pieces = [
     ['Corps avant, à bride', souder(avant, entre, cordon(0.09), cordon(xa))], ['Corps arrière, à deux orifices', dos], ['Arbre creux et joint à lèvre', groupe(tourne, souder(moyeu, levre), dents)], ['Roulements coniques', roulements], ['Cardan', c1], ['Rotor à six dents', rotor], ['Anneau à sept rouleaux', groupe(ouverte, entiere, rouleaux)],
@@ -242,12 +244,12 @@ function orbitalCarre({ m, z }) {
   ];
   const scies = Array.from({ length: n }, (_, i) => i).filter((i) => !pleins.includes(i)); // chambres, canaux et rouleaux emportés par la scie
   return { pieces, montrer(vue) { // 'coupe' : tout le moteur, ouvert ; 'disque' : vu de dos, sans le corps arrière ; 'rotor' : sans le disque non plus
-    const coupe = vue === 'coupe'; voir(coupe, dos, equilibre, ga, gb, plaqueM, ouverte); voir(!coupe, entiere); voir(vue === 'disque', plaqueV); voir(vue !== 'rotor', disque, c2, canaux); voir(coupe, bA, bB, fa, fb);
+    const coupe = vue === 'coupe'; voir(coupe, dos, equilibre, ga, gb, plaqueM, ouverte); voir(!coupe, entiere); voir(vue === 'disque', plaqueV); voir(vue !== 'rotor', disque, c2, canaux); voir(vue === 'rotor', rotor.children[1]); voir(coupe, bA, bB, fa, fb);
     cases.coupe = coupe; rouleaux.absents = canaux.absents = coupe ? scies : [];
   }, regler(t, sens) {
     const u = -z * t, A = sens > 0 ? M.pression : M.retour, B = sens > 0 ? M.retour : M.pression; rotor.position.set(0, ec * Math.cos(u), ec * Math.sin(u)); rotor.rotation.x = t; rouleaux.regler(u); cases.regler(u, sens); if (suivie) canaux.regler(u, sens);
-    tourne.rotation.x = t; dents.regler(t); r1.tourner(t); r2.tourner(t); disque.rotation.x = t; pencher(c1, 0.036, 0.075, u, t); pencher(c2, 0.163, -0.036, u, t);
-    for (const o of [ga, huile[0], fa]) if (o) teinter(o, A); for (const o of [gb, huile[1], fb]) if (o) teinter(o, B); if (suivie) { fa.avancer(t * 0.3); fb.avancer(t * 0.3); fd.avancer(Math.abs(t) * 0.03); }
+    tourne.rotation.x = t; dents.regler(t); r1.tourner(t * k1); r2.tourner(t * k2); disque.rotation.x = t; pencher(c1, 0.036, 0.075, u, t); pencher(c2, 0.163, -0.036, u, t);
+    for (const o of [ga, huile[0], fa]) if (o) teinter(o, A); for (const o of [gb, huile[1], fb]) if (o) teinter(o, B); if (suivie) { fa.avancer(((t / TAU) * 21) / 11); fb.avancer(((t / TAU) * 15) / 8); fd.avancer(Math.abs(t) / TAU); } // un nombre entier de tronçons par tiers de tour : la boucle se referme
   } };
 }
 
@@ -283,11 +285,11 @@ export const poserOrbital = (P, mo, nom = 'Moteur orbital') => {
   P(`${nom} : corps`, mo.corps, mo.fond); P(`${nom} : stator et rouleaux`, mo.anneau); P(`${nom} : rotor`, mo.rotor); P(`${nom} : chambres d'huile`, mo.cases); P(`${nom} : arbre`, mo.arbre);
 };
 
-/** Leçon du moteur orbital. Chaque étape a sa fenêtre : tout le moteur en coupe, le distributeur vu de dos, le rotor seul, le cardan, puis le sens inverse. */
+/** Leçon du moteur orbital. Fenêtres : l'ensemble en coupe [0, 12], le distributeur vu de dos [16, 20], le rotor seul [24, 36], le cardan [40, 52], le sens inverse [56, 68]. Un tour d'arbre dure 12 s ; un tiers de tour remet déjà la même image. */
 export function orbital({ P, T }, { z = 6, place = false }) {
-  const e = 2, mo = orbitalCarre({ m: M.noir, z });
+  const e = 2, mo = orbitalCarre({ m: M.noir, z, place });
   for (const [nom, ...l] of mo.pieces) { const g = groupe(...l); g.scale.setScalar(e); P(nom, g); }
-  T((t) => { const vue = place || t < 11 || t >= 39 ? 'coupe' : t < 23 ? 'disque' : 'rotor', sens = !place && t >= 51 ? -1 : 1, a = (sens > 0 ? t : 102 - t) * 30 * RAD; mo.montrer(vue); mo.regler(a, sens); });
+  T((t) => { const vue = place || t < 14 || t >= 38 ? 'coupe' : t < 22 ? 'disque' : 'rotor', sens = !place && t >= 54 ? -1 : 1; mo.montrer(vue); mo.regler((sens > 0 ? t : 56 - t) * 30 * RAD, sens); });
 }
 orbital.vue = [0.3, 0.42, 1]; orbital.ecorche = true;
 
@@ -397,7 +399,7 @@ function corpsBrise({ m, detail = false, bout = -0.12, ports = false, tilt = BR.
   out.flasque = detail ? groupe(axe, retenue) : souder(groupe(axe, retenue)); if (detail) net(out.flasque);
   // Roulements coniques montés en opposition, joint à lèvre
   let roul;
-  if (detail) { const a = conique(-0.064, -0.039, 0.0205, 0.0602, MOITIE, -1), b = conique(-0.031, -0.006, 0.0205, 0.0602, MOITIE, 1); for (const q of [a, b]) for (const c of q.roulants.children.slice(1)) { c.userData.vif = false; q.add(c); } roul = { tourner(t) { a.tourner(t); b.tourner(t); } }; out.roulements = souder(groupe(a, b, bague(-0.039, -0.031, 0.05, 0.0602, M.sombre, MOITIE))); out.carter.add(souder(groupe(levres(-0.088, -0.074, 0.0198, 0.036, MOITIE)))); }
+  if (detail) { const a = conique(-0.064, -0.039, 0.0205, 0.0602, MOITIE, -1), b = conique(-0.031, -0.006, 0.0205, 0.0602, MOITIE, 1); for (const q of [a, b]) for (const c of q.roulants.children.slice(1)) { c.userData.vif = false; q.add(c); } const ka = calage(a), kb = calage(b); roul = { tourner(t) { a.tourner(t * ka); b.tourner(t * kb); } }; out.roulements = souder(groupe(a, b, bague(-0.039, -0.031, 0.05, 0.0602, M.sombre, MOITIE))); out.carter.add(souder(groupe(levres(-0.088, -0.074, 0.0198, 0.036, MOITIE)))); }
   else { const g = exemplaires(new THREE.CylinderGeometry(0.0062, 0.0062, 0.021, 8).rotateZ(Math.PI / 2), M.chrome, 26); for (let i = 0; i < 26; i++) g.placer(i, i % 2 ? -0.0185 : -0.0515, ...polaire(0.0395, (i * TAU) / 26)); g.fini(); g.userData.vif = true; roul = { tourner(t) { g.rotation.x = 0.44 * t; } }; out.carter.add(g); }
   out.carter.add(semis(trous.map(([y, z]) => [-0.068, y, z]), [1, 0, 0], { d: 0.0175, rondelle: detail, m: detail ? M.zingue : M.usine })); if (!detail) souder(out.carter);
   if (!detail && !estFerme()) { const pr = revol([[-0.036, 0], [-0.036, 0.0147], [0.036, 0.0147], [0.036, 0]], M.usine, { n: 10 }); pr.rotation.z = Math.PI / 2; out.arriere.add(incline(max, en(groupe(pr), x))); souder(out.arriere); } // piston de réglage, tout simple
@@ -441,10 +443,10 @@ export function moteurBrise(x, { e = 1, tilt = BR.max, m = M.gris, ports = false
 
 const LENT = 45 * RAD; // vitesse de l'arbre à pleine inclinaison, radians par seconde
 let _course = null;
-/** Étape de l'inclinaison, 14 s : 25 degrés, descente à 10, maintien, retour. Le débit ne change pas : la vitesse suit sin(25) / sin(inclinaison). Le retour est calé pour finir sur un piston entier. */
+/** Étape de l'inclinaison, 14 s : 25 degrés, descente à 10, maintien, retour. Le débit ne change pas : la vitesse suit sin(25) / sin(inclinaison). Le retour est calé pour finir sur trois tours entiers. */
 function course() {
-  if (_course) return _course; const D = 14, N = 700, { max, min, n } = BR, inc = (s, r) => max + (min - max) * (doux((s - 2.5) / 2) - doux((s - r) / 2)), somme = (r) => { const A = [0]; for (let i = 0; i < N; i++) A.push(A[i] + ((LENT * D) / N) * (Math.sin(max) / Math.sin(inc(((i + 0.5) * D) / N, r)))); return A; };
-  const but = Math.round(somme(8).at(-1) / (TAU / n)) * (TAU / n); let a = 6, b = 10; for (let k = 0; k < 24; k++) { const c = (a + b) / 2; if (somme(c).at(-1) < but) a = c; else b = c; }
+  if (_course) return _course; const D = 14, N = 700, { max, min } = BR, inc = (s, r) => max + (min - max) * (doux((s - 2.5) / 2) - doux((s - r) / 2)), somme = (r) => { const A = [0]; for (let i = 0; i < N; i++) A.push(A[i] + ((LENT * D) / N) * (Math.sin(max) / Math.sin(inc(((i + 0.5) * D) / N, r)))); return A; };
+  const but = 3 * TAU; let a = 6, b = 12; for (let k = 0; k < 24; k++) { const c = (a + b) / 2; if (somme(c).at(-1) < but) a = c; else b = c; }
   const A = somme(a); _course = { D, inc: (s) => inc(s, a), angle: (s) => { const f = borne(s / D) * N, i = Math.min(N - 1, Math.floor(f)); return A[i] + (f - i) * (A[i + 1] - A[i]); } }; return _course;
 }
 
@@ -465,11 +467,11 @@ export function brise({ P, T }, { place = false }) {
   poser('Huile des logements', mo.penche(mo.cols)); poser('Piston de réglage', mo.reglage); poser('Orifice A', incline(max, coude(1), ...(fa ? [fa] : []))); poser('Orifice B', incline(max, coude(-1), ...(fb ? [fb] : []))); poser('Drain', horsTaille(drain), fd);
   const c = course();
   T((t) => {
-    const vue = !place && t >= 9 && t < 19 ? 'glace' : 'coupe', coupe = vue === 'coupe'; let a = t * LENT, inc = max, q = a, sens = 1;
-    if (!place && t >= 29 && t < 45) { const s = borne(t - 30, 0, c.D); a = c.angle(s); inc = c.inc(s); q = t * LENT; }
+    const vue = !place && t >= 9 && t < 19 ? 'glace' : 'coupe', coupe = vue === 'coupe'; let a = t * LENT, inc = max, q = a, sens = 1, d = t / 24;
+    if (!place && t >= 29 && t < 45) { const s = borne(t - 30, 0, c.D); a = c.angle(s); inc = c.inc(s); q = ((s / c.D) * TAU * 16) / 9; d = s / 21; } // débit constant : l'huile avance toujours au même pas
     else if (!place && t >= 45) { const s = borne(t - 46, 0, 8); sens = s < 4 ? 1 : -1; a = Math.PI * doux(s < 4 ? s / 4 : (8 - s) / 4); q = a; }
     voir(coupe, mo.carter, mo.flasque, mo.roulements, mo.pistons, mo.barillet, dessus, mo.axe, drain, fd); voir(!coupe, verre); voir(coupe && (place || t < 19 || t >= 29), mo.retenue); mo.regler(a, sens, inc, q);
-    const A = sens > 0 ? M.pression : M.retour, B = sens > 0 ? M.retour : M.pression; if (suivie) { fa.avancer(q * 0.16); teinter(fa, A); fb.avancer(-q * 0.16); teinter(fb, B); fd.avancer(t * 0.05); }
+    const A = sens > 0 ? M.pression : M.retour, B = sens > 0 ? M.retour : M.pression; if (suivie) { fa.avancer(q / TAU); teinter(fa, A); fb.avancer(-q / TAU); teinter(fb, B); fd.avancer(d); }
   });
 }
 brise.vue = [0.12, 0.8, 1]; brise.ecorche = true;
