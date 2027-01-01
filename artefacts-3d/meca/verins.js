@@ -159,14 +159,14 @@ function deuxEtages({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint 
   });
   const blocs = tailler(['blocs', teint, Lf, pont, clos], () => soustraire(lot(pave(xA - 0.022, pont ? xB + 0.03 : xA + 0.022, 0.06, 0.118, -0.024, 0.024, peinture), pave(xC - 0.021, xC + 0.021, 0.06, pont ? 0.115 : 0.118, -0.021, 0.021, peinture)), rond(r4 - 0.0004, peinture), lot(perce('y', 0.05, 0.13, 0.0065, xA), ...(pont ? [perce('y', ry - 0.004, 0.13, 0.0065, xB), perce('y', 0.05, ry + 0.004, 0.0065, xC)] : [perce('y', 0.05, 0.13, 0.0065, xC)])), ...(pont ? [lot(perce('x', xB - 0.006, xB + 0.05, 0.0065, ry), perce('x', xC - 0.05, xC + 0.006, 0.0065, ry))] : []), ...(clos ? [] : [pave(-1, 1, 0, 1, 0, 1, M.coupe)])));
   const sur = groupe(blocs, ...(pont ? [en(revol([[xB + 0.024, 0.0065], [xB + 0.024, 0.0095], [xC - 0.015, 0.0095], [xC - 0.015, 0.0065]], M.zingue, { n: 24, ...ouvert(0, 180) }), 0, ry)] : [])); sur.rotation.x = a0;
-  const cB = [xA, pont ? xB : xC].map((x) => coude([x, 0.118, 0], [0, 1, 0], [-0.55, 0, -0.83], 0.0085)); sur.add(...cB.map((c) => c.o));
+  const cB = [[xA, -0.55], pont ? [xB, -0.55] : [xC, 0.55]].map(([x, k]) => ({ ...coude([x, 0.118, 0], [0, 1, 0], [k, 0, -0.83], 0.0085), b: [k, 0, -0.83] })); // chaque boyau s'éloigne de la table sur.add(...cB.map((c) => c.o));
   const gros = attache === 'boulonne', rk = gros ? 0.032 : 0.0175, collier = groupe();
   if (gros) collier.add(tailler(['collier', teint, xc.toFixed(4)], () => soustraire(unir(foret('x', xc - 0.045, xc + 0.045, 0.087, 0, 0, peinture, 54), pave(xc - 0.045, xc + 0.045, -0.0965, 0.0965, -0.034, 0.034, peinture), foret('z', -0.096, 0.096, 0.0425, xc, 0, peinture, 42)), rond(r4 - 0.0006, peinture), pave(xc - 0.1, xc + 0.1, -0.2, 0.2, -0.0011, 0.0011, peinture))),
     semis([-0.03, 0, 0.03].flatMap((x) => [[xc + x, 0.0852, 0.034], [xc + x, -0.0852, 0.034]]), [0, 0, 1], { d: 0.0118, rondelle: false })); // deux moitiés, trois vis dessus et trois dessous (P132, rep. 1 et 18)
   if (attache === 'bande') collier.add(revol(arrondir([[xc - 0.034, r4 - 0.0006], [xc - 0.034, 0.086], [xc + 0.034, 0.086], [xc + 0.034, r4 - 0.0006]], 0.003), peinture, { n: 56 }));
   for (const s of [-1, 1]) collier.add(vers(groupe(...(gros ? [] : [revol(arrondir(attache === 'bande' ? [[0.078, 0], [0.078, 0.027], [0.096, 0.027], [0.096, 0]] : [[0.0655, 0], [0.0655, 0.029], [0.096, 0.027], [0.096, 0]], 0.002), peinture, { n: 32 })]), barre(0.09, 0.134, rk, gros ? M.zingue : M.chrome)), [xc, 0, 0], [0, 0, s]));
   const pressF = groupe(); for (const s of [-1, 1]) { const q = en(groupe(presse({ ra: r2, rf: 0.0668, rc: 0.0755, L: Lf - gf, c: 0.016, nez: [0.04, r2 + 0.0004, 0.0565], ou: OUV.fut })), gf); pressF.add(s > 0 ? q : miroir(q)); }
-  const F = [souder(groupe(fut, sur)), souder(collier), souder(pressF)].map(R); ['Fût', attache === 'tenons' ? 'Tourillons du fût' : 'Collier à tourillons', 'Presse-étoupes du fût'].forEach((n, i) => P(n, groupe(F[i])));
+  const F = [souder(groupe(fut, sur)), souder(collier), souder(pressF)].map(R); ['Fût', attache === 'tenons' ? 'Deux tourillons du fût' : 'Collier à tourillons', 'Presse-étoupes du fût'].forEach((n, i) => P(n, groupe(F[i])));
   if (!clos) P('Glissière', souder(brides ? glissiere(m, [0, 0.032], [xe + 0.0152, xe + 0.0152]) : glissiere(m, rt + 0.0008, [xe - 0.065, xe - 0.065])));
   const ta = clos ? null : souder(table(m, { r: rk, a: -0.048, b: 0.235 })); if (ta) P(tete, groupe(ta));
   // --- Huile : deux chambres par étage ; côté du trou (av) et côté arrière (ar)
@@ -177,7 +177,7 @@ function deuxEtages({ P, T }, { tete = 'Table et tête', m = M.gris, fut: teint 
     const n = nez[i ? 0 : 1], haut = n.nez.map((v, k) => v + n.d[k] * 0.085);
     voies.push(filet([...(demo ? [haut, n.nez] : []), n.coin, [s * (xr[i] - 0.02), 0, 0], [s * 0.062, 0, 0], [s * 0.053, ...dir(0.008)], [s * 0.053, ...dir(0.033)]], 0.0052, 0.09));
     if (demo) bt.push([[n.nez, haut], 0.0105]);
-    const c = cB[i ? 0 : 1], bo = c.nez.map((v, k) => v + [-0.55, 0, -0.83][k] * 0.09), entree = [...(demo ? [bo, c.nez] : []), c.coin];
+    const c = cB[i ? 0 : 1], bo = c.nez.map((v, k) => v + c.b[k] * 0.09), entree = [...(demo ? [bo, c.nez] : []), c.coin];
     orifices.push(filet(i || !pont ? [...entree, [i ? xA : xC, 0.1, 0], [i ? xA : xC, 0.058, 0]] : [...entree, [xB, ry + 0.01, 0], [xB + 0.01, ry, 0], [xC - 0.01, ry, 0], [xC, ry - 0.01, 0], [xC, 0.058, 0]], 0.0042, 0.05)); sf.add(orifices[i]); if (demo) bf.push([[c.nez, bo], 0.0105]);
   }
   const gaz = (k, nom) => P(nom, R(groupe(A[k], B[k], passes[k], ...(suit ? [voies[k]] : [])))); gaz(0, 'Huile du côté du trou'); gaz(1, "Huile du côté arrière");
