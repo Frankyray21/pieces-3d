@@ -23,7 +23,9 @@
     "check:du": "node scripts/check-simulateur-du.mjs"
   },
   "dependencies": {
-    "three": "^0.169.0"
+    "three": "^0.169.0",
+    "three-bvh-csg": "^0.0.16",
+    "three-mesh-bvh": "^0.7.8"
   },
   "devDependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",

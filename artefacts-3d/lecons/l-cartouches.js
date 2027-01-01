@@ -1,0 +1,57 @@
+// Leçons : Valve d'équilibrage, bloc foré, accumulateur, filtre. Champs expliqués en tête de lecons.js.
+import { accumulateur, blocFore, filtre, stabilisateur } from '../meca/cartouches.js';
+import { CHARGE, PRESSION, S } from './sources.js';
+
+export default [
+  { id: 'bloc-fore', nom: 'Bloc foré à cartouches', f: blocFore, dehors: true, zoom: 0.8,
+    trajet: ["Elle entre par un trou du bas, côté distributeur.", "Elle soulève le clapet de la cartouche et monte par le trou du haut vers le vérin.", "Un trou fin en envoie un peu à l'autre cartouche et l'ouvre.", "L'huile chassée du vérin redescend par cette cartouche et retourne au distributeur."],
+    role: "Un cube de métal percé de trous qui se croisent. Il remplace un paquet de boyaux et loge les valves en cartouche.",
+    etapes: [
+      ['Des trous droits qui se croisent', "Tous les passages sont percés à la mèche, tout droit. Pour tourner un coin, on perce un second trou qui rencontre le premier, puis on bouche l'entrée. L'huile entre à gauche, soulève le clapet et monte au vérin.", [0.8, 4.7], [['Passages côté distributeur', 'Du distributeur'], ['Bouchons de perçage', 'Bouchon'], ['Passages côté vérin', 'Vers le vérin']]],
+      ['Au repos : les deux côtés sont fermés', "Levier au centre, les deux clapets sont sur leur siège. L'huile du vérin est enfermée dans le bloc. La charge ne bouge pas, même si un boyau du bas lâche.", [5.9, 9.6], [['Clapets', 'Clapets fermés'], ['Vérin tenu', 'Vérin tenu']]],
+      ['Le petit trou croisé ouvre l\'autre côté', "La pression envoyée à droite passe aussi par un trou fin jusqu'à la cartouche de gauche. Elle recule le clapet juste assez pour laisser revenir l'huile.", [10.8, 14.7], [['Trous de pilotage croisés', 'Pilotage'], ['Clapets', 'Clapet piloté']]],
+    ],
+    signes: ["Un cube d'aluminium ou d'acier avec des lettres frappées près des trous.", "Des têtes hexagonales : les cartouches. Des petites vis creuses à ras : les bouchons de perçage."],
+    confondre: "Un distributeur a des leviers ou des bobines au bout d'un tiroir. Ici, rien ne se manœuvre à la main, sauf des vis de réglage.",
+    sur: [['stm-1500', "Bloc d'avance UMV-10BS-01, deux CBIB", 'c', 'P079', "Le schéma (page 4.14) montre les deux valves entre VA et CA, VB et CB. La position des trous dans le bloc est supposée ; une photo ou le plan du bloc la donnerait.", '31'], ['du311-std', "Bloc des centralisateurs (contrepression et diviseur)", 'p', 'P094', "Ce bloc a aussi un diviseur de débit, qui n'est pas dessiné ici.", null]],
+    securite: CHARGE + " Ne confonds pas un bouchon de perçage avec une vis de réglage.", sources: [S.sun, S.cchst],
+    q: ["À quoi servent les petits bouchons vissés à ras sur un bloc foré ?", ["À fermer l'entrée d'un trou percé pour relier deux passages", "À régler la pression", "À vidanger le bloc"], 0, "La mèche doit entrer par une face. Une fois le passage percé, on bouche ce trou d'entrée. Le dévisser ouvrirait le circuit."] },
+  { id: 'equilibrage', nom: "Valve d'équilibrage", f: stabilisateur, dehors: true,
+    trajet: ["Pour descendre la patte, l'huile soulève le clapet et entre au-dessus du piston.", "L'huile du dessous retourne au distributeur.", "Au repos, le clapet la garde prisonnière : rien ne bouge.", "Pour rentrer, la pression de l'autre conduite pousse le pilote, qui ouvre le clapet."],
+    role: "Elle tient la charge en place, même si le boyau lâche, et la laisse descendre sous contrôle.",
+    etapes: [
+      ['La patte descend', "L'huile traverse la valve librement et pousse la tige vers le sol.", [0.4, 4.3], [['Vérin', 'Vérin'], ["Valve d'équilibrage : clapet", 'Clapet ouvert'], ['Patin', 'Patin']]],
+      ['Elle tient toute seule', "Le levier revient au centre. Le clapet se ferme et enferme l'huile dans le vérin. La machine reste levée même si un boyau crève. Ici, la valve est écartée du vérin pour la voir ; sur la machine, elle est vissée dessus.", [4.5, 7.6], [["Valve d'équilibrage : clapet", 'Clapet fermé'], ['Vérin', 'Huile enfermée']]],
+      ['Il faut pousser pour redescendre', "Pour rentrer la patte, on envoie la pression de l'autre côté. Une partie pilote la valve et l'ouvre juste assez : la charge ne tombe pas.", [7.6, 11.5], [["Valve d'équilibrage : clapet", 'Clapet piloté'], ['Conduites', 'Ligne de pilotage']]],
+    ],
+    signes: ["Un petit bloc vissé directement sur le vérin, sans boyau entre les deux.", "Une cartouche avec vis de réglage dans ce bloc."],
+    confondre: "Un clapet antiretour piloté tient aussi la charge, mais il n'a pas de réglage : il est ouvert ou fermé.",
+    sur: [['dr600-mu', 'Pattes HB-014 et HB-015', 'c', 'P005', null, '7'], ['stm-1500', 'Cartouches CBCA et CBIB', 'c', 'P019', null, '13'], ['cubex-mri-5200', 'Vérins du mât', 'c', 'F15', null, 'F04:5>14'], ['du311', 'Élinde, bras et vérins', 'c', 'P148', 'Les pattes ont des clapets antiretour (P332).', '1'], ['du311-std', 'Stabilisateurs', 'p', 'P316'], ['lp12-4845', 'Vérins stabilisateurs', 'p', null, null, 'P001:12'], ['dr1500-u', "Vérins d'inclinaison", 'p', null, null, 'P002:12'], ['cubex-mri-6200', 'Vérins stabilisateurs', 'v', null, null, 'P01:10']],
+    securite: `${CHARGE} Sur les cartouches Sun CBCA, tourner la vis dans le sens horaire baisse le réglage et peut laisser descendre la charge.`, sources: [S.sun, S.cchst],
+    q: ["Le boyau d'une patte crève pendant que la machine est levée. Que se passe-t-il ?", ["La machine tombe tout de suite", "La valve sur le vérin garde l'huile enfermée", "La pompe compense la fuite"], 1, "C'est pour cela qu'elle est vissée sur le vérin et non à l'autre bout du boyau."] },
+  { id: 'accumulateur', nom: 'Accumulateur', f: accumulateur, dehors: true,
+    trajet: ["L'huile en trop monte dans la bouteille.", "Elle écrase la vessie d'azote et reste sous pression.", "Quand la pression baisse, l'azote la repousse dans la ligne."],
+    role: "Il emmagasine de l'huile sous pression et la rend tout de suite quand le circuit en manque.",
+    etapes: [
+      ['Il se charge', "La pression monte dans la ligne. L'huile entre et comprime l'azote de la vessie, comme un ressort.", [0.3, 5.1], [['Vessie', 'Azote comprimé'], ['Huile en', 'Huile en réserve'], ['Manomètre', 'La pression monte']]],
+      ['Il rend son huile', "La pompe ne suffit plus, ou s'arrête. L'azote se détend et repousse l'huile dans la ligne : la pression baisse lentement au lieu de tomber.", [6.4, 11.1], [['Vessie', "L'azote se détend"], ['Ligne', "L'huile repart"], ['Manomètre', 'La pression baisse']]],
+    ],
+    signes: ["Bouteille d'acier aux bouts arrondis, souvent debout.", "Une valve de gonflage sous un capuchon à un bout, le raccord d'huile à l'autre.", "Une étiquette de pression d'azote."],
+    confondre: "Un petit réservoir d'air a une purge en bas et des boyaux d'air. Un accumulateur est branché sur une ligne d'huile.",
+    sur: [['stm-1500', 'Accumulateurs de 1 gal (AM3051003) et de 1/2 gal', 'c', 'P079', 'Le type à vessie est supposé.', '16']],
+    securite: "Il reste sous pression moteur arrêté. Vide le côté huile avant tout travail. On le gonfle à l'azote sec, jamais à l'oxygène ni à l'air : risque d'explosion.", sources: [S.cchst],
+    q: ["Le moteur est arrêté et cadenassé. L'accumulateur est-il sans danger ?", ["Oui, la pompe ne tourne plus", "Non, l'azote garde l'huile sous pression"], 1, "L'énergie est stockée dans le gaz. Il faut vider le côté huile, puis vérifier au manomètre."] },
+  { id: 'filtre', nom: 'Filtre à huile', f: filtre, dehors: true,
+    trajet: ["L'huile sale entre dans le bol, autour de la cartouche.", "Elle traverse le papier, de dehors vers dedans.", "Elle remonte propre par le centre et sort.", "Si le papier est bouché, elle passe par le clapet de dérivation, sans être filtrée."],
+    role: "Il retient les particules avant qu'elles usent les pompes, les tiroirs et les moteurs.",
+    etapes: [
+      ['De dehors vers dedans', "L'huile sale descend autour de la cartouche, traverse le papier plissé, puis remonte propre par le centre.", [0.3, 4.6], [['Cartouche', 'Cartouche plissée'], ['Arrivée', 'Huile sale'], ['Huile propre', 'Huile propre']]],
+      ['Il se colmate', "Les saletés s'accumulent. L'huile passe de plus en plus mal et l'indicateur monte.", [5, 10.3], [['Saletés', 'Saletés arrêtées'], ['Indicateur', 'Indicateur de colmatage']]],
+      ["Le clapet de dérivation s'ouvre", "Trop bouché, le filtre se protège : le clapet s'ouvre et l'huile passe à côté du papier. Le circuit fonctionne encore, mais avec de l'huile sale.", [10.6, 15.5], [['Clapet', 'Clapet ouvert'], ['Dérivation', 'Huile non filtrée']]],
+    ],
+    signes: ["Un bol ou une cartouche vissée sous une tête à deux gros raccords.", "Un indicateur : petit cadran, voyant ou bouton rouge.", "Le filtre de retour est près du réservoir. Le filtre de pression a un bol d'acier épais."],
+    confondre: null,
+    sur: [['stm-1500', 'Filtre de retour RTF-47 avec dérivation', 'c', 'P073'], ['dr1500-u', 'Filtre de pression SF070', 'c', 'P007', null, '7'], ['lp12-4845', 'Filtre de la ligne de pompe', 'c', 'P083'], ['du311', "Filtre d'huile du surpresseur", 'c', 'P282'], ['dr600-mu', 'Filtre de retour', 'p', null], ['cubex-mri-6200', 'Filtre visible sur photo', 'c', null, 'Le modèle de cartouche reste à lire.', 'P01:F11.29']],
+    securite: PRESSION, sources: [],
+    q: ["L'indicateur est au rouge, mais tout fonctionne encore. Pourquoi changer le filtre ?", ["Parce que l'huile passe à côté du papier, sans être filtrée", "Parce que la pompe va s'arrêter d'elle-même", "Ce n'est pas nécessaire"], 0, "Le clapet de dérivation laisse passer l'huile sale. L'usure continue sans se voir."] },
+];

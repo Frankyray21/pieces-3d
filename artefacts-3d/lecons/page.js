@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Viewer } from '../../src/viewer/Viewer.js';
 import { buildProcedural, disposeObject } from '../../src/viewer/assembly.js';
-import { fermer, suivre, vitrer } from '../meca/outils.js';
+import { fermer, habillerGroupes, suivre, verrer } from '../meca/outils.js';
 import { MECANISMES } from '../meca/liste.js';
 import { COMPOSANTS, PLACES } from '../meca/places.js';
 import { ancrages, placerMecanismes, trouver } from '../meca/placer.js';
@@ -14,7 +14,7 @@ import { coupe, couvrir, rayons, devant, ouvrable, ouvrirDevant, percevoir, suiv
 import { boyauxRelies, ficheBoyau, lireBoyaux } from './boyaux.js';
 import { CIRCUITS, commande, placeChamp, viseesCommande } from '../meca/coffrets.js';
 import { SCHEMAS, composants, piece } from '../meca/schemas.js';
-import { MACHINES, LIEUX, ENSEMBLES } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
+import { MACHINES, LIEUX, ENSEMBLES, RECUEILS } from 'virtual:machines'; // écrit par scripts/build-lecons-mecanismes.mjs
 import { FOREUSES, STATUTS, FAMILLES, LECONS } from './lecons.js';
 
 const SITE = 'https://frankyray21.github.io/pieces-3d/#';
@@ -49,6 +49,13 @@ const viewer = new Viewer($('scene'), {
     return l >= 620 ? { top: c.hidden ? 48 + barre / 2 : c.offsetHeight + 24, bottom: 76, left: 165, right: 165 } : { top: c.hidden ? 46 + barre / 2 : Math.min(c.offsetHeight + 20, h * 0.5), bottom: 112, left: 14, right: 14 }; }, // la carte ouverte ne cache pas ce qu'elle explique
 });
 viewer.setLabels(false); suivreCamera(viewer.scene);
+{ // un écorché vu de dos, ou en vue translucide, passe en verre : on voit toujours dedans
+  const avant = viewer.scene.onBeforeRender, c = new THREE.Vector3(), v = new THREE.Vector3();
+  viewer.scene.onBeforeRender = (...a) => {
+    for (const g of lieu ? lieu.objets : viewer.model ? [viewer.model.root] : []) { if (!g.visible) continue; c.copy(g.userData.centre || v.setScalar(0)); if (verrer(g, v.copy(a[2].position).sub(c).normalize(), translucide)) g.traverse((o) => { if (o.material) [].concat(o.material).forEach(devant); }); }
+    avant?.(...a);
+  };
+}
 /** Contour blanc de la pièce touchée. */
 function cerner() {
   viewer.setSelected(!lieu && touche ? [touche] : null);
@@ -222,7 +229,7 @@ function monter({ nom, f, o, vue, plein }, ferme, suivie, garder = () => true, p
     const b = { [nom]: (api) => {
       f({ P: (n, ...q) => { const g = new THREE.Group(); g.add(...q); if (ferme) g.traverse((c) => { if (c.userData.flux) c.scale.setScalar(0); }); if (!garder(n)) return g; groupes.push(g); api.part(n, g, null, { noLabel: true }); return g; }, T: (t) => suite.push(t) }, { ...o, dehors: ferme, place });
       for (const t of suite) t(0.6);
-      if (suivie) groupes.forEach((g) => vitrer(g, plein));
+      if (suivie) habillerGroupes(groupes, f, plein);
       return { view: { dir: vue || (typeof f.vue === 'function' ? f.vue(o) : f.vue) || [0.45, 0.5, 1] } };
     } };
     return { model: buildProcedural(b, nom), suite };
@@ -293,6 +300,7 @@ async function montrer(l, ferme, garder = false) {
   try {
     const { model, suite } = monter({ ...l, o: options(l, seule) }, ferme, huile && !ferme && mode === 'lecons' && !!l.trajet);
     if ((l.variante || l.variantes) && mode === 'lecons') ecrireEtape();
+    Object.assign(model.root.userData, { regard: new THREE.Vector3(...model.view.dir).normalize(), centre: new THREE.Box3().setFromObject(model.root).getCenter(new THREE.Vector3()) });
     viewer.setModel(model); ouvrirDevant([]); tics = suite; affiche = l; if (ecran && mode === 'lecons') dire(); if (!garder) cadrer(); touche = null; ancres.clear(); preparerCalque();
     $('scene').setAttribute('aria-label', mode === 'quiz' ? 'Mécanisme à reconnaître, en 3D' : `Schéma 3D animé : ${l.nom}${ferme ? ', vu de dehors' : ', ouvert'}`);
     $('attente').hidden = true;
@@ -665,7 +673,7 @@ function boutonDehors() {
   $('ecran').hidden = mode === 'quiz'; $('dire').hidden = !ecran || tous || mode === 'quiz';
   $('retour').hidden = $('pres').hidden = !lieu || tous; $('pres').textContent = categorie ? 'Toute la catégorie' : 'Tous les mécanismes'; $('ou').hidden = !!lieu || tous || mode === 'quiz' || !ligneOu();
   $('huile').hidden = pleine || mode === 'quiz' || (!tous && !lecon.trajet) || clos; $('huile').textContent = huile ? 'Voir les pièces' : `Voir ${tous ? "l'huile" : lecon.fluide}`;
-  $('voile').hidden = !lieu || pleine || mode === 'quiz'; $('voile').textContent = translucide ? 'En coupe' : 'Translucide'; $('voile').setAttribute('aria-label', translucide ? 'Voir la foreuse en vraies couleurs, ouverte en coupe' : 'Voir la foreuse translucide');
+  $('voile').hidden = pleine || mode === 'quiz' || (!lieu && (clos || !lecon.f.ecorche)); $('voile').textContent = translucide ? 'En coupe' : 'Translucide'; $('voile').setAttribute('aria-label', `Voir ${lieu ? 'la foreuse' : 'le mécanisme'} ${translucide ? 'en vraies couleurs, ' + (lieu ? 'ouverte' : 'ouvert') + ' en coupe' : 'translucide'}`);
   $('pleine').hidden = !lieu || mode === 'quiz'; appuye($('pleine'), pleine); $('pleine').textContent = pleine ? 'Voir les mécanismes' : 'Voir la foreuse 3D';
   $('noms').hidden = pleine || !tous || mode === 'quiz'; appuye($('noms'), noms);
   $('dehors').hidden = mode === 'quiz' || !lecon.dehors || !!lieu || tous; appuye($('dehors'), clos); $('dehors').textContent = clos ? "Voir l'intérieur" : 'Vu de dehors';
@@ -689,7 +697,7 @@ function ecrire() {
     el('dl', '', {}, ...ici.map((ligne) => { const [d, quoi, st, feuille, plus] = ligne; return el('div', '', {},
       el('dt', '', {}, FOREUSES[d], el('span', STATUTS[st][0], { className: `statut ${st}`, title: STATUTS[st][1] })),
       el('dd', '', {}, `${quoi}. `, ...(plus ? [el('small', plus)] : []),
-        ...(feuille || posage(l, ligne) ? [el('div', '', { className: 'ou' }, ...(posage(l, ligne) ? [el('button', 'Voir animé sur la foreuse', { onclick: () => { isole = false; situerSurMachine(ligne); if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' }); } })] : []), ...(feuille ? [lien('Feuille du manuel', `${SITE}${d}.${feuille}`)] : []))] : []))); })),
+        ...(feuille || posage(l, ligne) ? [el('div', '', { className: 'ou' }, ...(posage(l, ligne) ? [el('button', 'Voir animé sur la foreuse', { onclick: () => { isole = false; situerSurMachine(ligne); if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' }); } })] : []), ...(feuille ? [lien('Feuille du manuel', `${SITE}${d}.${RECUEILS[`${d}.${feuille}`] || feuille}`)] : []))] : []))); })),
     el('p', 'Confirmé : nommé par le manuel ou le fabricant, ou visible sur une photo. Probable : déduit de la construction. À vérifier : supposé, une plaque ou une photo trancherait.', { className: 'note' }),
     el('h3', 'Avant d\'y toucher'), el('p', l.securite, { className: 'danger' }),
     ...(l.sources.length ? [el('h3', 'Sources'), el('ul', '', {}, ...l.sources.map(([t, u]) => el('li', '', {}, lien(t, u))))] : []),
@@ -741,7 +749,7 @@ $('categorie').onchange = (e) => ouvrirCategorie(e.target.value);
 $('jouer').onclick = () => jouer(!joue);
 $('dehors').onclick = () => { clos = !clos; boutonDehors(); montrer(lecon, clos); };
 $('huile').onclick = () => { huile = !huile; pleine = false; boutonDehors(); if (tous) montrerTous(lieu.id, true); else if (lieu) situerSurMachine(lieu.ligne, true); else montrer(lecon, false, true); };
-$('voile').onclick = () => { translucide = !translucide; if (pleine) pleine = false; habiller(); boutonDehors(); };
+$('voile').onclick = () => { translucide = !translucide; if (pleine) pleine = false; habiller(); viewer.invalidate(); boutonDehors(); };
 $('pleine').onclick = () => { pleine = !pleine; $('carte').hidden = true; touche = null; choisi = -1; cerner(); habiller(); boutonDehors(); if (pleine) cadrerPleine(); else cadrerLieu(); };
 /** Foreuse entière : on garde l'angle de vue et on s'approche, au lieu de repartir de loin. */
 function cadrerPleine() { if (lieu.tous) return; const b = new THREE.Box3(); viewer.model.root.traverse((o) => { if (o.isMesh && !lieu.objets.some((g) => { let q = o; while (q) { if (q === g) return true; q = q.parent; } return false; })) b.expandByObject(o); }); viewer.frame({ box: b, dir: viewer.model.view.dir || [1, 0.5, 1.2] }); }

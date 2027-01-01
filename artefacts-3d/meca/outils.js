@@ -20,7 +20,12 @@ export const M = {
   air: std(0x7fd6ec, 0.4, 0, { emissive: 0x10424e }), airChaud: std(0xf08a2c, 0.4, 0, { emissive: 0x4e2406 }), eau: std(0x35a7e8, 0.25, 0, { emissive: 0x06344e }),
   azote: std(0x8fcf5a, 0.4, 0, { emissive: 0x1e3a0c }), huile: std(0xd99a24, 0.3, 0, { emissive: 0x3e2604 }), roche: std(0x8a8279, 0.95, 0),
   verre: std(0xcfe3f0, 0.1, 0, { transparent: true, opacity: 0.28, depthWrite: false }),
+  // Pièces d'un vrai écorché : fonte brute, surface usinée, visserie, joints, bagues, gaz brûlé.
+  fonte: std(0x555a60, 0.72, 0.45), usine: std(0xc9ced3, 0.28, 0.9), rectifie: std(0xd6dade, 0.16, 1), alu: std(0xb9bfc4, 0.48, 0.7), zingue: std(0xc3c6bd, 0.36, 0.85), laiton: std(0xc9a63f, 0.32, 0.9),
+  joint: std(0x1a1b1d, 0.78, 0), polyurethane: std(0x3f6f8f, 0.5, 0), teflon: std(0xe4dfcf, 0.55, 0), papier: std(0xd8c79a, 0.9, 0), peinture: std(0x2b3036, 0.5, 0.15), fumee: std(0x7c7f84, 0.6, 0, { emissive: 0x1a1b1d }),
 };
+/** Nom d'une matière de M (pour les solides cuits d'avance). */
+export const nomMatiere = (m) => Object.keys(M).find((k) => M[k] === m);
 
 // Surfaces : fonte sablée sous la peinture, acier tourné, bronze usiné, tranche de métal scié. Calculées sur la pièce, sans image à charger.
 const BRUIT = `varying vec3 vPiece;
@@ -43,8 +48,8 @@ function surface(m, genre) {
   m.customProgramCacheKey = () => `meca-${genre}${m.userData.vitre ? '-vitre' : ''}`;
   return m;
 }
-for (const k of ['gris', 'rouge', 'jaune', 'bleu', 'noir']) surface(M[k], 'fonte');
-for (const k of ['acier', 'sombre', 'bronze', 'cuivre']) surface(M[k], 'tourne');
+for (const k of ['gris', 'rouge', 'jaune', 'bleu', 'noir', 'fonte', 'alu', 'peinture']) surface(M[k], 'fonte');
+for (const k of ['acier', 'sombre', 'bronze', 'cuivre', 'usine', 'laiton']) surface(M[k], 'tourne');
 surface(M.coupe, 'scie');
 
 export const groupe = (...o) => { const g = new THREE.Group(); if (o.length) g.add(...o); return g; };
@@ -62,20 +67,59 @@ let suivie = false;
 export const suivre = (oui) => { suivie = !!oui; };
 export const huileSuivie = () => suivie;
 
-/** Révolution autour de X d'un contour fermé [[x, r], ...] ; un secteur ouvert montre ses faces de coupe claires. */
+/** Coins d'un contour fermé [[x, r, rayon?], ...] arrondis : r pour tous, ou le rayon écrit en troisième place d'un point (0 : coin vif). */
+export function arrondir(contour, r = 0, n = 3) {
+  const out = [], N = contour.length;
+  for (let i = 0; i < N; i++) {
+    const p = contour[i], a = contour[(i + N - 1) % N], b = contour[(i + 1) % N], ray = p[2] ?? r, la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]);
+    const u = [(a[0] - p[0]) / la, (a[1] - p[1]) / la], v = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb], k = Math.min(ray, la * 0.49, lb * 0.49);
+    if (!(k > 1e-5) || (p[1] < 1e-6) || u[0] * v[0] + u[1] * v[1] < -0.985) { out.push([p[0], p[1]]); continue; }
+    for (let j = 0; j <= n; j++) { const t = j / n, A = (1 - t) * (1 - t), B = 2 * t * (1 - t), C = t * t; out.push([A * (p[0] + u[0] * k) + B * p[0] + C * (p[0] + v[0] * k), A * (p[1] + u[1] * k) + B * p[1] + C * (p[1] + v[1] * k)]); }
+  }
+  return out;
+}
+/** Réunit des pièces qui ne bougent pas entre elles : une seule maille par matière. À faire pour tout carter, toute visserie, tout arbre et ses roues. Un groupe animé se passe entier : souder(groupe). Les tronçons d'huile, exemplaires et pièces « vif » restent à part. */
+export function souder(...objets) {
+  const g = objets.length === 1 && objets[0].isGroup ? objets[0] : groupe(...objets), lots = new Map(), restes = [], inv = new THREE.Matrix4(), m4 = new THREE.Matrix4(), v = new THREE.Vector3(), n3 = new THREE.Matrix3();
+  g.updateWorldMatrix(true, true); inv.copy(g.matrixWorld).invert();
+  const voir = (o) => {
+    if (o !== g && (o.userData.vif || o.userData.flux || o.isInstancedMesh || o.regler || o.avancer || o.userData.horsTaille || !o.visible)) { m4.multiplyMatrices(inv, o.matrixWorld); o.userData.pose = m4.clone(); restes.push(o); return; }
+    if (o.isMesh) { const u = o.userData, k = [o.material.uuid, !!u.net, !!u.dense, !!u.pale].join(); if (!lots.has(k)) lots.set(k, { m: o.material, u: { ...(u.net && { net: true }), ...(u.dense && { dense: true }), ...(u.pale && { pale: true }) }, L: [] }); lots.get(k).L.push([o.geometry, new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld)]); }
+    for (const c of [...o.children]) voir(c);
+  };
+  voir(g); g.clear();
+  for (const { m, u, L } of lots.values()) {
+    let nv = 0, ni = 0; for (const [q] of L) { nv += q.attributes.position.count; ni += q.index ? q.index.count : q.attributes.position.count; }
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let a = 0, b = 0;
+    for (const [q, t] of L) {
+      const p = q.attributes.position, r = q.attributes.normal, x = q.index, miroir = t.determinant() < 0; n3.getNormalMatrix(t);
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(t); P.set([v.x, v.y, v.z], (a + i) * 3); v.fromBufferAttribute(r, i).applyMatrix3(n3).normalize(); N.set([v.x, v.y, v.z], (a + i) * 3); }
+      const c = x ? x.count : p.count; for (let i = 0; i < c; i++) I[b + i] = a + (x ? x.getX(miroir ? (i % 3 === 0 ? i + 1 : i % 3 === 1 ? i - 1 : i) : i) : miroir ? (i % 3 === 0 ? i + 1 : i % 3 === 1 ? i - 1 : i) : i); a += p.count; b += c;
+    }
+    const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.BufferAttribute(P, 3)); s.setAttribute('normal', new THREE.BufferAttribute(N, 3)); s.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2)); s.setIndex(new THREE.BufferAttribute(I, 1));
+    const o = maille(s, m); Object.assign(o.userData, u); g.add(o);
+  }
+  for (const o of restes) { o.userData.pose.decompose(o.position, o.quaternion, o.scale); delete o.userData.pose; g.add(o); }
+  return g;
+}
+
+/** Révolution autour de X d'un contour fermé [[x, r], ...] ; un secteur ouvert montre ses faces de coupe claires. Les angles de moins de 35 degrés sont lissés. */
 export function revol(contour, m, { a0 = 0, da = TAU, n = 56, coupe = M.coupe } = {}) {
   const pts = contour.map(([x, r]) => new THREE.Vector2(x, r));
   if (THREE.ShapeUtils.area(pts) < 0) pts.reverse();
-  const pas = Math.max(6, Math.ceil((n * da) / TAU)), pos = [], nor = [], idx = [];
-  for (let i = 0; i < pts.length; i++) {
-    const p = pts[i], q = pts[(i + 1) % pts.length], L = p.distanceTo(q);
-    if (L < 1e-7 || (p.y < 1e-6 && q.y < 1e-6)) continue;
-    const nx = (q.y - p.y) / L, nr = -(q.x - p.x) / L, b = pos.length / 3;
+  const pas = Math.max(6, Math.ceil((n * da) / TAU)), pos = [], nor = [], idx = [], N = pts.length;
+  const cotes = pts.map((p, i) => { const q = pts[(i + 1) % N], L = p.distanceTo(q); return L < 1e-7 ? null : [(q.y - p.y) / L, -(q.x - p.x) / L]; });
+  const pres = (i, s) => { for (let k = 1; k < N; k++) { const c = cotes[(i + s * k + N * k) % N]; if (c) return c; } return null; };
+  const lisse = (c, d) => { if (!d || c[0] * d[0] + c[1] * d[1] < 0.819) return c; const l = Math.hypot(c[0] + d[0], c[1] + d[1]); return [(c[0] + d[0]) / l, (c[1] + d[1]) / l]; };
+  for (let i = 0; i < N; i++) {
+    const p = pts[i], q = pts[(i + 1) % N], c0 = cotes[i];
+    if (!c0 || (p.y < 1e-6 && q.y < 1e-6)) continue;
+    const u = lisse(c0, pres(i, -1)), w = lisse(c0, pres(i, 1)), b = pos.length / 3;
     for (let k = 0; k <= pas; k++) {
       const a = a0 + (da * k) / pas, c = Math.cos(a), s = Math.sin(a);
       pos.push(p.x, p.y * c, p.y * s, q.x, q.y * c, q.y * s);
-      nor.push(nx, nr * c, nr * s, nx, nr * c, nr * s);
-      if (k < pas) { const v = b + 2 * k; idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+      nor.push(u[0], u[1] * c, u[1] * s, w[0], w[1] * c, w[1] * s);
+      if (k < pas) { const v = b + 2 * k; if (p.y > 1e-6) idx.push(v, v + 1, v + 2); if (q.y > 1e-6) idx.push(v + 1, v + 3, v + 2); }
     }
   }
   const g = new THREE.BufferGeometry();
@@ -86,14 +130,15 @@ export function revol(contour, m, { a0 = 0, da = TAU, n = 56, coupe = M.coupe } 
   const corps = maille(g, m);
   if (da > TAU - 1e-4) return corps;
   const tri = THREE.ShapeUtils.triangulateShape(pts, []);
-  const faces = [a0, a0 + da].map((a) => {
-    const f = new THREE.BufferGeometry();
-    f.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap((p) => [p.x, p.y * Math.cos(a), p.y * Math.sin(a)]), 3));
+  const faces = [a0, a0 + da].map((a, k) => {
+    const f = new THREE.BufferGeometry(), s = k ? 1 : -1, n_ = [0, -Math.sin(a) * s, Math.cos(a) * s], P = pts.flatMap((p) => [p.x, p.y * Math.cos(a), p.y * Math.sin(a)]), R = pts.flatMap(() => n_);
+    f.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    f.setAttribute('normal', new THREE.Float32BufferAttribute(R, 3));
     f.setAttribute('uv', new THREE.Float32BufferAttribute(pts.flatMap(() => [0, 0]), 2));
-    f.setIndex(tri.flat());
-    f.computeVertexNormals();
+    f.setIndex(orienter(P, R, tri.flat()));
     return maille(f, coupe);
   });
+  if (coupe === m) return souder(corps, ...faces).children[0].removeFromParent(); // fluide, joint : une seule maille
   return groupe(corps, ...faces);
 }
 /** Triangles tournés du côté de leurs normales. */
@@ -130,62 +175,43 @@ export function stade(r1, r2, c, n = 28) {
   return out;
 }
 
-const dents = (z, rp, haut, creux) => {
-  const out = [], p = TAU / z;
-  for (let i = 0; i < z; i++) for (const [f, r] of [[-0.29, creux], [-0.13, haut], [0.13, haut], [0.29, creux]]) out.push(polaire(rp + r, (i + f) * p));
+/** Contour d'une denture en développante (angle de pression 20 degrés) ; interieure : le même contour vu de la couronne. Une dent est centrée sur l'angle 0. */
+export function denture(z, mo, { interieure = false, tete = 0.95, pied = 1.18, epais = 0.487, flancs = 5 } = {}) {
+  const rp = (z * mo) / 2, rb = rp * Math.cos(20 * RAD), inv = (r) => { const f = Math.acos(borne(rb / r, 0, 1)); return Math.tan(f) - f; }, ip = inv(rp), demi = (epais * Math.PI) / z;
+  const angle = (r) => (interieure ? demi - ip + inv(r) : demi + ip - inv(r)), rt = interieure ? rp - tete * mo : rp + tete * mo, rc = interieure ? rp + pied * mo : rp - pied * mo, out = [];
+  const r0 = interieure ? rc : Math.max(rc, rb), L = Array.from({ length: flancs + 1 }, (_, k) => { const r = r0 + ((rt - r0) * k) / flancs; return [r, Math.max(0.0012, angle(r))]; });
+  if (!interieure && rc < rb) L.unshift([rc, angle(rb) * 1.12]); // flanc droit et congé sous le cercle de base
+  for (let i = 0; i < z; i++) { const c = (i * TAU) / z; for (const [r, a] of L) out.push(polaire(r, c - a)); for (const [r, a] of [...L].reverse()) out.push(polaire(r, c + a)); }
   return out;
-};
-/** Roue dentée de z dents, module mo, de x0 à x1, alésage ra ; une dent est centrée sur l'angle 0. */
-export function engrenage(z, mo, x0, x1, ra, m = M.acier) {
-  const rp = (z * mo) / 2, trous = ra > 0 ? [cercle(ra)] : [];
-  const rm = (ra + rp - 1.3 * mo) / 2, l = rp - 1.3 * mo - ra;
-  if (l > 6 * mo) for (let i = 0; i < 6; i++) { const [y, z_] = polaire(rm, ((i + 0.5) * TAU) / 6); trous.push(cercle(l * 0.27, 20, y, z_)); }
-  const g = groupe(plaque(dents(z, rp, 0.95 * mo, -1.15 * mo), x0, x1, m, trous));
+}
+/** Extrusion d'un contour [[y, z], ...] de x0 à x1, vrillée d'un angle total : denture en hélice, vis, cannelure en spirale. */
+export function plaqueTordue(contour, x0, x1, m, trous = [], vrille = 0, couches = Math.max(1, Math.ceil(Math.abs(vrille) / 0.09))) {
+  const V = ([y, z]) => new THREE.Vector2(-z, y), s = new THREE.Shape(contour.map(V)); s.holes = trous.map((t) => new THREE.Path(t.map(V)));
+  let g = new THREE.ExtrudeGeometry(s, { depth: x1 - x0, bevelEnabled: false, steps: couches, curveSegments: 24 }); g.rotateY(Math.PI / 2); g.translate(x0, 0, 0);
+  const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const a = (vrille * (P.getX(i) - x0)) / (x1 - x0), y = P.getY(i), z = P.getZ(i); P.setXYZ(i, P.getX(i), y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)); }
+  g.computeVertexNormals(); return maille(g, m);
+}
+/** Roue dentée de z dents, module mo, de x0 à x1, alésage ra ; une dent est centrée sur l'angle 0. Options : trous (nombre de trous d'allégement), moyeu [rayon, débord de chaque côté], helice (vrille totale, en radians). */
+export function engrenage(z, mo, x0, x1, ra, m = M.acier, { trous: nt = 0, moyeu = null, helice = 0 } = {}) {
+  const rp = (z * mo) / 2, trous = ra > 0 ? [cercle(ra, 36)] : [], rm = (ra + rp - 1.3 * mo) / 2, l = rp - 1.3 * mo - ra;
+  for (let i = 0; i < nt; i++) { const [y, z_] = polaire(rm, ((i + 0.5) * TAU) / nt); trous.push(cercle(l * 0.27, 20, y, z_)); }
+  const g = groupe(helice ? plaqueTordue(denture(z, mo), x0, x1, m, trous, helice) : plaque(denture(z, mo), x0, x1, m, trous));
+  if (moyeu) for (const [a, b] of [[x0 - moyeu[1], x0], [x1, x1 + moyeu[1]]]) g.add(bague(a, b, Math.max(ra, 0), moyeu[0], m));
   g.userData.rp = rp;
   return g;
 }
-/** Couronne à dents intérieures. */
-export const couronne = (z, mo, x0, x1, re, m = M.sombre) => plaque(cercle(re, 72), x0, x1, m, [dents(z, (z * mo) / 2, -0.95 * mo, 1.15 * mo)]);
+/** Couronne à dents intérieures ; o : même ouverture que le carter (ouvert(...)), dents visibles dans la tranche. */
+export function couronne(z, mo, x0, x1, re, m = M.sombre, o = null) {
+  const dedans = denture(z, mo, { interieure: true }), da = o ? o.da : TAU, a0 = o ? o.a0 : 0;
+  if (da > TAU - 1e-3) return plaque(cercle(re, 72), x0, x1, m, [dedans]);
+  const ang = ([y, z_]) => ((Math.atan2(z_, y) - a0) % TAU + TAU) % TAU, L = dedans.map((p) => [ang(p), p]).filter(([a]) => a < da).sort((a, b) => a[0] - b[0]).map(([, p]) => p), n = Math.ceil((72 * da) / TAU);
+  return plaque([...Array.from({ length: n + 1 }, (_, i) => polaire(re, a0 + (da * i) / n)), ...L.reverse()], x0, x1, m);
+}
 /** Angle de la roue 2 (centre dans la direction b) engrenée sur la roue 1 tournée de t1. */
 export const engrene = (t1, z1, z2, b) => b + Math.PI - (TAU / z2) * (0.5 - ((b - t1) * z1) / TAU);
 export const engreneInt = (t1, z1, zc, b) => b - (TAU / zc) * (((b - t1) * z1) / TAU - 0.5);
 
-/** Étage planétaire : solaire menant, couronne fixe, porte-satellites mené. tourner(angle du solaire) rend l'angle du porte-satellites. */
-export function planetaire({ zs = 18, zp = 18, mo = 0.006, x = 0, e = 0.03, n = 3, arbre = 0.02, re = null }) {
-  const zc = zs + 2 * zp, r = ((zs + zp) * mo) / 2, ext = re ?? (zc * mo) / 2 + 0.025;
-  const solaire = engrenage(zs, mo, x, x + e, arbre * 0.4, M.bronze), porte = groupe(), sats = [];
-  porte.add(bague(x + e * 1.12, x + e * 1.45, arbre * 0.5, r + zp * mo * 0.32, M.gris));
-  for (let k = 0; k < n; k++) {
-    const b = (k * TAU) / n, [y, z] = polaire(r, b), s = engrenage(zp, mo, x, x + e, zp * mo * 0.2);
-    s.position.set(0, y, z); porte.add(s, en(barre(x - e * 0.15, x + e * 1.5, zp * mo * 0.19, M.chrome), 0, y, z)); sats.push([s, b]);
-  }
-  const cour = couronne(zc, mo, x, x + e, ext);
-  cour.rotation.x = engreneInt(engrene(0, zs, zp, 0), zp, zc, 0);
-  return { solaire, porte, couronne: cour, rapport: 1 + zc / zs, tourner(t) {
-    const c = (t * zs) / (zs + zc);
-    solaire.rotation.x = t; porte.rotation.x = c;
-    for (const [s, b] of sats) s.rotation.x = engrene(t - c, zs, zp, b);
-    return c;
-  } };
-}
 
-/** Boucle fermée sur deux roues de rayons r1 (au centre 0) et r2 (en c = [y, z]) : point et angle à la distance s. */
-export function boucle(r1, r2, c) {
-  const C = Math.hypot(...c), b = Math.atan2(c[1], c[0]), g = Math.acos((r1 - r2) / C);
-  const a1 = r1 * (TAU - 2 * g), st = C * Math.sin(g), a2 = r2 * 2 * g, L = a1 + a2 + 2 * st;
-  const point = (s0) => {
-    let s = ((s0 % L) + L) % L;
-    if (s < a1) return polaire(r1, b + g + s / r1);
-    s -= a1;
-    if (s < st) { const p = polaire(r1, b - g), q = polaire(r2, b - g), k = s / st; return [p[0] + (c[0] + q[0] - p[0]) * k, p[1] + (c[1] + q[1] - p[1]) * k]; }
-    s -= st;
-    if (s < a2) { const q = polaire(r2, b - g + s / r2); return [c[0] + q[0], c[1] + q[1]]; }
-    s -= a2;
-    const p = polaire(r1, b + g), q = polaire(r2, b + g), k = s / st;
-    return [c[0] + q[0] + (p[0] - c[0] - q[0]) * k, c[1] + q[1] + (p[1] - c[1] - q[1]) * k];
-  };
-  return { L, point, A1: b + g, A2: b - g, S2: a1 + st };
-}
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _1 = new THREE.Vector3(1, 1, 1);
 export function exemplaires(geo, m, n) {
   const o = new THREE.InstancedMesh(geo, m, n);
@@ -193,33 +219,6 @@ export function exemplaires(geo, m, n) {
   o.placer = (i, x, y, z, a = 0, ech = _1) => o.setMatrixAt(i, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(a, 0, 0)), ech));
   o.fini = () => { o.instanceMatrix.needsUpdate = true; o.boundingSphere = null; o.boundingBox = null; };
   return o;
-}
-/** Chaîne à rouleaux entre une roue de z1 dents (au centre 0) et une de z2 dents vers l'angle b ; l'entraxe est ajusté au nombre entier de maillons. */
-export function chaine({ z1, z2, pas, entraxe, b = 0, rangs = 1, large = 0.018, x = 0 }) {
-  const r1 = (pas * z1) / TAU, r2 = (pas * z2) / TAU;
-  let C = entraxe, B;
-  const N = 2 * Math.round(boucle(r1, r2, polaire(C, b)).L / pas / 2);
-  for (let i = 0; i < 30; i++) { B = boucle(r1, r2, polaire(C, b)); C += (N * pas - B.L) / 2; }
-  const c = polaire(C, b), ep = pas * 0.13, h = pas * 0.42, plaques = [];
-  B = boucle(r1, r2, c);
-  const contour = []; // plaque en huit adoucie, de 0 à pas suivant Y
-  for (let i = 0; i <= 10; i++) contour.push([pas + h * Math.sin((i / 10) * Math.PI), h * Math.cos((i / 10) * Math.PI)]);
-  for (let i = 0; i <= 10; i++) contour.push([-h * Math.sin((i / 10) * Math.PI), -h * Math.cos((i / 10) * Math.PI)]);
-  const g = groupe(), l0 = -((rangs - 1) * large) / 2, fl = exemplaires(plaque(contour, -ep / 2, ep / 2).geometry, M.sombre, N * rangs * 2);
-  const ro = new THREE.CylinderGeometry(pas * 0.3, pas * 0.3, rangs * large, 12).rotateZ(Math.PI / 2), rl = exemplaires(ro, M.acier, N);
-  g.add(fl, rl); plaques.push(fl);
-  const tourner = (s0) => {
-    let k = 0;
-    for (let i = 0; i < N; i++) {
-      const p = B.point(s0 + i * pas), q = B.point(s0 + (i + 1) * pas), a = Math.atan2(q[1] - p[1], q[0] - p[0]);
-      rl.placer(i, x, p[0], p[1]);
-      for (let j = 0; j < rangs; j++) for (const s of [-1, 1]) fl.placer(k++, x + l0 + j * large + s * (large / 2 - ep * (i % 2 ? 0.6 : 1.7)), p[0], p[1], a);
-    }
-    fl.fini(); rl.fini();
-    return [B.A1 + s0 / r1 - Math.PI / z1, B.A2 + (s0 - B.S2) / r2 - Math.PI / z2];
-  };
-  const roue = (z, ra, m) => { const o = groupe(); for (let j = 0; j < rangs; j++) o.add(engrenage(z, pas / Math.PI, x + l0 + j * large - large * 0.28, x + l0 + j * large + large * 0.28, ra, m)); return o; };
-  return { groupe: g, r1, r2, c, C, tourner, roue1: (ra, m = M.acier) => roue(z1, ra, m), roue2: (ra, m = M.acier) => roue(z2, ra, m) };
 }
 
 /** Ressort hélicoïdal de longueur 1 suivant X (à mettre à l'échelle sur X). */
@@ -236,7 +235,7 @@ export function volume(r0, r1, m, o) {
   g.regler = (x0, x1, mat) => { regler(x0, x1, mat); if (mat) teinter(gr, mat); gr.remplir(x0, x1); g.userData.alim?.pousser(x1 - x0, mat); };
   return g;
 }
-const AXE = new THREE.Vector3(1, 0, 0), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), HUILES = new Set([M.pression, M.retour, M.huile, M.air]);
+const AXE = new THREE.Vector3(1, 0, 0), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), HUILES = new Set([M.pression, M.retour, M.huile, M.air, M.airChaud, M.eau, M.azote]);
 /** Tronçons d'huile d'une chambre, comme dans les boyaux : ils avancent avec le bout qui bouge (piston) et passent par le bout fixe. */
 export function grainsDe(r0, r1, m, o = {}) {
   const ep = r1 - r0, pas = Math.max(0.03, Math.min(0.09, ep * 1.3)), l = pas * 0.5, N = 60, geo = revol(rect(0, 1, r0 + ep * 0.06, r1 - ep * 0.06), m, { ...o, coupe: m, n: 40 });
@@ -263,26 +262,47 @@ export function alimenter(vol, pts, r = 0.014, gain = 4) {
   vol.userData.alim = { pousser(l, mat) { f.avancer(l * gain); if (mat) teinter(f, mat); } };
   return horsTaille(groupe(tuyau(q, r, M.verre), f));
 }
-/** Raccord hydraulique au point A, tourné vers B : écrou à six pans et bague sertie. */
+const raccords = new Map();
+/** Raccord de boyau au point A, tourné vers B : écrou tournant à six pans chanfreinés, douille sertie à gorges, bout fileté. Creux, pour laisser voir passer l'huile. */
 export function raccord(A, B, r) {
-  const g = groupe(maille(new THREE.CylinderGeometry(r * 1.75, r * 1.75, r * 1.6, 6).rotateZ(Math.PI / 2), M.acier), bague(-r * 2.6, -r * 0.8, 0, r * 1.35, M.sombre), bague(r * 0.8, r * 1.3, r * 0.9, r * 1.4, M.acier));
+  const k = r.toFixed(5); if (!raccords.has(k)) {
+    const d = r * 0.98, sertie = [[-r * 3.1, d], [-r * 3.1, r * 1.24], ...[0, 1, 2].flatMap((i) => [[-r * (2.95 - i * 0.66), r * 1.4], [-r * (2.5 - i * 0.66), r * 1.4], [-r * (2.44 - i * 0.66), r * 1.28]]), [-r * 1.05, r * 1.28], [-r * 1.05, d]];
+    const pan = revol([[-r * 0.95, d], [-r * 0.95, r * 1.52], [-r * 0.78, r * 1.72], [r * 0.5, r * 1.72], [r * 0.67, r * 1.52], [r * 0.67, d]], M.zingue, { n: 6 }), g = pan.geometry.toNonIndexed(); g.computeVertexNormals();
+    raccords.set(k, [revol(sertie, M.zingue, { n: 20 }).geometry, g, revol([[r * 0.67, d], [r * 0.67, r * 1.3], [r * 1.35, r * 1.3], [r * 1.35, d]], M.sombre, { n: 20 }).geometry]);
+  }
+  const [a, b, c] = raccords.get(k), g = groupe(maille(a, M.zingue), maille(b, M.zingue), maille(c, M.sombre));
   for (const o of [g, ...g.children]) o.userData.net = true;
   g.quaternion.setFromUnitVectors(AXE, new THREE.Vector3(...B).sub(new THREE.Vector3(...A)).normalize()); g.position.set(...A);
   return g;
 }
 const clairs = new Map(), denses = new Map(); // denses : passages qui sont le sujet du mécanisme (userData.dense)
 const clair = (m, dense) => { const k = dense ? denses : clairs; if (!k.has(m)) { const c = m.clone(); c.transparent = true; c.opacity = dense ? 0.46 : 0.26; c.depthWrite = false; k.set(m, c); } return k.get(m); };
-/** Rend transparents les carters et les volumes pleins d'huile ; les grains d'huile et les petites pièces mobiles restent nets.
- *  partiel : engrenages, chaînes et arbres restent pleins (réducteurs, têtes, treuil). */
-export function vitrer(racine, partiel = false) {
-  const fluides = new Set([M.pression, M.retour, M.huile, M.air, M.airChaud, M.eau, M.azote]), corps = new Set([M.gris, M.rouge, M.jaune, M.noir, M.bleu, M.sombre, M.verre]);
-  if (partiel) corps.delete(M.sombre);
+const FLUIDES = new Set([M.pression, M.retour, M.huile, M.air, M.airChaud, M.eau, M.azote, M.fumee]), CORPS = new Set([M.gris, M.rouge, M.jaune, M.noir, M.bleu, M.sombre, M.verre, M.fonte, M.alu, M.peinture]);
+/** Volumes de fluide clairs : on y suit les tronçons. Le reste du mécanisme garde sa vraie matière (écorché). */
+export function huiler(racine) {
+  racine.traverse((o) => { if (o.isMesh && !o.userData.flux && !o.userData.net && !o.userData.pale && !o.userData.clair && FLUIDES.has(o.material)) { o.userData.clair = true; o.material = clair(o.material, o.userData.dense); } });
+}
+/** Carters en verre (oui) ou de nouveau dans leur vraie matière (non). partiel : engrenages, chaînes et arbres restent pleins. */
+export function voiler(racine, oui = true, partiel = false) {
   racine.traverse((o) => {
-    if (!o.isMesh || o.userData.flux || o.userData.net) return;
-    if (o.userData.pale) { o.material = VITRE.acier; return; }
-    if (fluides.has(o.material)) { o.userData.clair = true; o.material = clair(o.material, o.userData.dense); } else if (corps.has(o.material)) { o.material = vitre(o.material); o.castShadow = false; } else if (o.material === M.acier && !partiel) { o.material = VITRE.acier; o.castShadow = false; }
+    if (!o.isMesh || o.userData.flux || o.userData.net || o.userData.clair) return;
+    const u = o.userData, m = u.opaque || u.baseMaterial || o.material; let q = m;
+    if (oui) { if (u.pale) q = VITRE.acier; else if (CORPS.has(m) && !(partiel && m === M.sombre)) q = vitre(m); else if (m === M.acier && !partiel) q = VITRE.acier; }
+    if (q !== m) u.opaque = m; else delete u.opaque;
+    if (u.baseMaterial) u.baseMaterial = q; o.material = q; o.castShadow = !oui;
   });
 }
+/** Habits d'un mécanisme monté avec son huile. f.ecorche : vraies matières et coupe ouverte vers l'œil (verrer) ; sinon carters en verre. */
+export function habillerGroupes(groupes, f, partiel) { for (const g of groupes) { huiler(g); if (f.ecorche) g.userData.ecorche = { partiel: !!partiel }; else voiler(g, true, partiel); } }
+/** Un écorché garde ses vraies matières vu du côté ouvert ; vu de dos, ou en vue translucide, ses carters passent en verre : on voit toujours dedans.
+ *  racine.userData.regard : d'où la coupe se voit (vecteur unitaire) ; oeil : direction du mécanisme vers la caméra. Rend vrai quand l'habit change. */
+export function verrer(racine, oeil = null, translucide = false) {
+  const u = racine.userData, c = u.regard && oeil ? u.regard.dot(oeil) : 1, oui = !!translucide || c < (u.verre ? 0.12 : -0.04); if (!!u.verre === oui) return false;
+  u.verre = oui; racine.traverse((g) => { if (g.userData.ecorche) voiler(g, oui, g.userData.ecorche.partiel); }); return true;
+}
+/** Rend transparents les carters et les volumes pleins d'huile ; les grains d'huile et les petites pièces mobiles restent nets.
+ *  partiel : engrenages, chaînes et arbres restent pleins (réducteurs, têtes, treuil). */
+export function vitrer(racine, partiel = false) { huiler(racine); voiler(racine, true, partiel); }
 const vitres = new Map();
 /** Carter peint rendu clair de face et net sur ses bords : on lit sa forme, sa couleur, et l'huile dedans. */
 const vitre = (m) => { if (!vitres.has(m)) { const c = std(m === M.verre ? 0xcfe3f0 : m.color.getHex(), 0.4, 0.1, { transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide }); c.userData.vitre = true; vitres.set(m, surface(c, 'fonte')); } return vitres.get(m); };
@@ -297,7 +317,7 @@ export function teinter(o, voulue) {
 export const tuyau = (pts, r, m) => {
   const o = maille(new THREE.TubeGeometry(courbe(pts), Math.max(16, pts.length * 12), r, 12), m);
   if ((m !== M.verre && m !== M.caoutchouc) || pts.length > 12) return o;
-  return groupe(o, raccord(pts[0], pts[1], r), raccord(pts.at(-1), pts.at(-2), r));
+  return souder(groupe(o, raccord(pts[0], pts[1], r), raccord(pts.at(-1), pts.at(-2), r)));
 };
 export function courbe(pts) { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.12); c.arcLengthDivisions = 120; return c; }
 const LIQUIDES = new Set([M.pression, M.retour, M.huile, M.eau, M.air, M.airChaud, M.azote]);
@@ -329,36 +349,10 @@ export function roulement(x0, x1, r0, r1, o = {}) {
   return g;
 }
 
-/** Vérin suivant X, ouvert. L : longueur du fût, re : rayon extérieur, rt : tige. regler(longueur totale A→B, sens) ; sens > 0 : la tige sort. */
-export function verin({ L, re = 0.05, rt = 0.022, m = M.gris, o = ouvert(-60, 100), Lt = L * 1.03, oeils = true, ports = true }) {
-  const ri = re * 0.82, f = L * 0.045, g = groupe(), mob = groupe(), ep = Math.min(0.06, L * 0.06);
-  g.add(revol([[0, 0], [0, re * 1.06], [f, re * 1.06], [f, re], [L - f, re], [L - f, re * 1.06], [L, re * 1.06], [L, rt + 0.0006], [L - f * 1.5, rt + 0.0006], [L - f * 1.5, ri], [f, ri], [f, 0]], m, o));
-  g.add(bague(L - f * 1.2, L - f * 0.8, rt, rt * 1.25, M.noir));
-  mob.add(barre(0, Lt, rt, M.chrome), bague(-ep, 0, 0, ri * 0.985, M.bronze), bague(-ep * 0.7, -ep * 0.3, ri * 0.9, ri * 0.999, M.noir));
-  if (oeils) { const oeil = () => { const q = bague(-re * 0.5, re * 0.5, re * 0.38, re * 0.75, M.sombre); q.rotation.y = Math.PI / 2; return q; }; g.add(en(oeil(), -re * 0.6)); mob.add(en(oeil(), Lt + re * 0.5)); }
-  const fond = volume(0, ri * 0.985, M.pression, o), annulaire = volume(rt * 1.01, ri * 0.985, M.retour, o);
-  g.add(mob, fond, annulaire);
-  if (ports) for (const [vol, x] of [[fond, f + 0.02], [annulaire, L - 1.5 * f - 0.02]]) g.add(alimenter(vol, [[x, -re * 2.6, re * 1.2], [x, -re * 1.4, re * 0.6], [x, -re * 0.6, 0]], re * 0.26, 2.4 / (L + 0.3)));
-  const bas = re * 0.6, haut = re * 0.5;
-  g.userData.bas = bas;
-  Object.assign(g, { corps: g, mobile: mob, min: L * 1.02 + bas + haut, max: 2 * L - 2 * f - ep + bas + haut, regler(D, sens) {
-    const xp = borne(D - bas - haut - Lt, f + ep, L - 1.5 * f);
-    mob.position.x = xp;
-    fond.regler(f, xp - ep, sens > 0 ? M.pression : M.retour);
-    annulaire.regler(xp, L - 1.5 * f, sens > 0 ? M.retour : M.pression);
-  } });
-  return g;
-}
-const _x = new THREE.Vector3(1, 0, 0);
-/** Oriente un vérin du point A vers le point B ([x, y, z]) et règle sa longueur. */
-export function tendre(v, A, B, sens) {
-  const a = new THREE.Vector3(...A), d = new THREE.Vector3(...B).sub(a), L = d.length();
-  d.normalize(); v.quaternion.setFromUnitVectors(_x, d);
-  v.position.copy(a);
-  v.regler(L, sens);
-  v.position.addScaledVector(d, v.userData.bas ?? 0);
-}
 /** Boyau ou accessoire qui dépasse : il ne compte pas quand on met le mécanisme à la taille de la vraie pièce. */
 export const horsTaille = (o) => { o.userData.horsTaille = true; return o; };
 /** Porte un objet en travers : l'axe X des outils devient vertical, vers le bas. */
 export const debout = (o) => { const g = groupe(o); g.rotation.z = -Math.PI / 2; return g; };
+export { verin, tendre } from './verin.js';
+export { planetaire } from './planetaire.js';
+export { boucle, chaine } from './chaine.js';

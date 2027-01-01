@@ -1,6 +1,6 @@
 // Artefact claude.ai « Mécanismes des foreuses » : leçons 3D animées (artefacts-3d/lecons/), code et modèles en un seul fichier.
 // Usage : node scripts/build-lecons-mecanismes.mjs → dist-artefacts-3d/mecanismes.html
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'vite';
 import { sansCopieDePublic } from '../vite.config.js';
@@ -19,10 +19,11 @@ function trouver(asm, vue, feuille) {
   return null;
 }
 // Chaque feuille citée doit exister dans les données de sa foreuse et avoir une place sur la machine.
-const lecons = lire('artefacts-3d/lecons/lecons.js'), absentes = [], lieux = {};
+const lecons = readdirSync(resolve(RACINE, 'artefacts-3d/lecons')).filter((f) => /^(l-.*|commande|sources|lecons)\.js$/.test(f)).map((f) => lire(`artefacts-3d/lecons/${f}`)).join('\n'), absentes = [], lieux = {}, recueils = {};
 for (const [, id, feuille] of lecons.matchAll(/\['([a-z0-9-]+)', (?:'(?:[^'\\]|\\.)*'|"[^"]*"), '[cpv]', '(\w+)'/g)) {
   const { assemblies: asm, documents = [] } = JSON.parse(lire(`public/equipment/${id}/data.json`)), lieu = asm[feuille] && MACHINES[id].vues.map(([v]) => trouver(asm, v, feuille)).find(Boolean);
-  if (lieu) lieux[`${id}.${feuille}`] = lieu; else if (!documents.some((d) => d.id === feuille)) absentes.push(`${id}.${feuille}`); // un schéma électrique est un document, sans place sur la machine
+  const doc = documents.find((d) => d.id === feuille || d.sheets?.includes(feuille)); // un schéma électrique est un document de plusieurs feuilles, sans place sur la machine
+  if (lieu) lieux[`${id}.${feuille}`] = lieu; else if (!doc) absentes.push(`${id}.${feuille}`); else if (doc.id !== feuille) recueils[`${id}.${feuille}`] = doc.id;
 }
 if (absentes.length) throw new Error(`Feuilles introuvables : ${absentes.join(', ')}`);
 
@@ -31,7 +32,7 @@ const ids = Object.keys(MACHINES).filter((id) => !MACHINES[id].numero && lecons.
 const feuilles = Object.fromEntries(ids.filter((id) => /^du311/.test(id)).map((id) => [id, Object.fromEntries(Object.entries(JSON.parse(lire(`public/equipment/${id}/data.json`)).assemblies).filter(([, a]) => a.titleFr).map(([k, a]) => [k, a.titleFr]))]));
 const donnees = { name: 'machines', enforce: 'pre', resolveId: (s) => (s === 'virtual:machines' ? '\0machines' : null),
   load: (s) => (s === '\0machines' ? `${ids.map((id, i) => `import m${i} from ${JSON.stringify(resolve(RACINE, 'src/refonte', id, 'index.js'))};`).join('\n')}
-export const MACHINES = { ${ids.map((id, i) => `${JSON.stringify(id)}: m${i}`).join(', ')} }, LIEUX = ${JSON.stringify(lieux)}, FEUILLES = ${JSON.stringify(feuilles)}, ENSEMBLES = ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, MACHINES[id].systemes || MACHINES[id].vues[0][0]])))};` : null) };
+export const MACHINES = { ${ids.map((id, i) => `${JSON.stringify(id)}: m${i}`).join(', ')} }, LIEUX = ${JSON.stringify(lieux)}, RECUEILS = ${JSON.stringify(recueils)}, FEUILLES = ${JSON.stringify(feuilles)}, ENSEMBLES = ${JSON.stringify(Object.fromEntries(ids.map((id) => [id, MACHINES[id].systemes || MACHINES[id].vues[0][0]])))};` : null) };
 const r = await build({ root: RACINE, configFile: false, logLevel: 'error', publicDir: false, plugins: [donnees, sansCopieDePublic],
   build: { write: false, modulePreload: false, rollupOptions: { input: resolve(RACINE, 'artefacts-3d/lecons/page.js'), output: { format: 'es', inlineDynamicImports: true } } } });
 const js = r.output.filter((o) => o.type === 'chunk');

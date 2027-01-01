@@ -150,39 +150,6 @@ export function banc({ P, T }, { dehors = false, sorte = 'ouvert', tranches = [{
     signal.forEach((f, j) => { const i = j ? second : actif; f.visible = !!ouv[i] && (j ? true : !ouv[second]); f.pousser(t, 0.3); });
   });
 }
-
-/** Bloc foré à deux valves d'équilibrage croisées : tous les passages sont des trous droits, bouchés là où la mèche est entrée. */
-export function blocFore({ P, T }, { dehors = false }) {
-  const fonte = dehors ? M.gris : M.verre, boyau = dehors ? M.caoutchouc : M.verre, C = 0.3, zc = -0.12, zv = 0.08, zp = 0.22, noyau = (l, r = 0.034, m = M.huile) => dense(tuyau(l, r, m));
-  P('Bloc foré', net(boite(1.2, 0.8, 0.7, fonte)));
-  const cot = [-1, 1].map((s) => {
-    const x = s * C, o = { x, s }, yP = s < 0 ? -0.29 : -0.2; // yP : hauteur du pilotage qui vient de l'autre côté
-    o.charge = [noyau([[x, 0.4, zc], [x, 0, zc]]), en(surZ(bague(zc - 0.03, zc + 0.03, 0, 0.07, M.huile)), x)];
-    o.vanne = [noyau([[x, -0.4, zv], [x, -0.05, zv]]), en(surZ(bague(zv - 0.03, zv + 0.03, 0.045, 0.075, M.huile)), x)];
-    o.pilote = [noyau([[-s * 0.6, yP, zv], [x - s * 0.08, yP, zv]], 0.012), noyau([[x - s * 0.08, yP, zv], [x - s * 0.08, yP, 0.35]], 0.012), noyau([[x - s * 0.08, yP, zp], [x - s * 0.08, 0, zp]], 0.012), en(surZ(bague(zp - 0.02, zp + 0.02, 0.045, 0.082, M.huile)), x)];
-    if (!dehors) { P('Passages côté vérin', ...o.charge); P('Passages côté distributeur', ...o.vanne); P('Trous de pilotage croisés', ...o.pilote); }
-    P('Bouchons de perçage', en(bague(0, 0.022, 0, 0.03, M.bronze), -s * 0.6 - (s > 0 ? 0.022 : 0), yP, zv), en(surZ(bague(0.34, 0.362, 0, 0.03, M.bronze)), x - s * 0.08, yP, 0));
-    // cartouche : clapet, ressort, vis de réglage dehors
-    o.cl = surZ(groupe(barre(-0.06, 0.2, 0.016, M.bronze), bague(-0.09, -0.055, 0, 0.044, M.bronze))); o.cl.traverse((q) => { q.userData.net = true; }); o.r = ressort(0.03, 0.006, 5); const rs = surZ(o.r); rs.position.x = x; o.cl.position.x = x;
-    P("Cartouches d'équilibrage", en(groupe(surZ(bague(-0.06, -0.045, 0.036, 0.07, M.acier), bague(0.35, 0.41, 0, 0.085, M.acier), bague(0.41, 0.56, 0, 0.05, M.sombre), bague(0.56, 0.64, 0, 0.018, M.acier))), x)); if (!dehors) { P('Clapets', o.cl); P('Ressorts des cartouches', rs); }
-    return o;
-  });
-  const yR = 0.98, v = verin({ L: 0.85, re: 0.1, rt: 0.042, m: M.gris, ports: false }), vg = en(groupe(v), -0.5, yR, zc); P('Vérin tenu', vg);
-  const haut = [[[-C, 0.4, zc], [-C, 0.62, zc], [-0.4, 0.74, zc], [-0.4, yR - 0.08, zc]], [[C, 0.4, zc], [C, 0.62, zc], [0.24, 0.74, zc], [0.24, yR - 0.08, zc]]], bas = [-C, C].map((x) => [[x, -0.72, zv], [x, -0.4, zv]]);
-  P('Boyaux du vérin', ...haut.map((l) => tuyau(l, 0.028, boyau))); P('Boyaux du distributeur', ...bas.map((l) => tuyau(l, 0.028, boyau)));
-  const chemin = (i) => { const x = i ? C : -C; return [[x, -0.72, zv], [x, -0.06, zv], [x + 0.055, 0, zv], [x + 0.045, 0, -0.03], [x + 0.02, 0, zc], [x, 0.06, zc], ...haut[i]]; };
-  const F = [0, 1].map((i) => ({ monte: filet(chemin(i), M.pression, 0.015), sort: filet([...chemin(i)].reverse(), M.retour, 0.015), pil: filet([[-cot[i].x, cot[i].s < 0 ? -0.29 : -0.2, zv], [cot[i].x - cot[i].s * 0.08, cot[i].s < 0 ? -0.29 : -0.2, zv], [cot[i].x - cot[i].s * 0.08, cot[i].s < 0 ? -0.29 : -0.2, zp], [cot[i].x - cot[i].s * 0.08, 0, zp]], M.pression, 0.009, 4) }));
-  P("Huile qui va au vérin", ...F.map((f) => f.monte)); P('Huile qui revient', ...F.map((f) => f.sort)); P('Huile de pilotage', ...F.map((f) => f.pil));
-  T((t) => {
-    const p = phase(t, 18) * 18, m = part(p, 0.2, 0.6) - part(p, 5, 5.4), d = part(p, 10, 10.4) - part(p, 15, 15.4), sens = m > 0.5 ? 1 : d > 0.5 ? -1 : 0;
-    v.regler(v.min + (v.max - v.min) * (0.06 + 0.86 * (part(p, 0.4, 5.1) - part(p, 10.2, 15.1))), sens < 0 ? -1 : 1);
-    cot.forEach((o, i) => {
-      const entre = sens === (i ? -1 : 1), sort = sens === (i ? 1 : -1), z = -(entre ? 0.05 : sort ? 0.03 : 0);
-      o.cl.position.z += (z - o.cl.position.z) * 0.2; o.r.position.x = 0.2 + o.cl.position.z; o.r.scale.x = 0.15 - o.cl.position.z;
-      if (!dehors) { for (const c of o.charge) teinter(c, entre ? M.pression : sort ? M.retour : M.huile); for (const c of o.vanne) teinter(c, entre ? M.pression : M.retour); for (const c of o.pilote) teinter(c, sort ? M.pression : M.retour); }
-      F[i].monte.visible = entre; F[i].sort.visible = sort; F[i].pil.visible = sort; F[i].monte.pousser(t, 0.5); F[i].sort.pousser(t, 0.5); F[i].pil.pousser(t, 0.05);
-    });
-  });
-}
-banc.vue = [0.62, 0.62, 1]; blocFore.vue = [0.35, 0.35, 1];
-banc.hors = /^(Vérins commandés|Moteurs commandés|Boyaux A|Arrivée de la pompe|Retour au|Ligne LS vers)/; blocFore.hors = /^(Vérin tenu|Boyaux du)/; // posés sur la foreuse, ses vrais boyaux les remplacent
+banc.vue = [0.62, 0.62, 1];
+banc.hors = /^(Vérins commandés|Moteurs commandés|Boyaux A|Arrivée de la pompe|Retour au|Ligne LS vers)/;
+export { blocFore } from './cartouches.js';

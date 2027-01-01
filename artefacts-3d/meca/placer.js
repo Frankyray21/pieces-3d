@@ -241,7 +241,8 @@ export function placerMecanismes(model, id, liste, monter, ancres = null) {
         const bas = new THREE.Box3().setFromObject(r).min.y, H = Math.max(0.02, bas - s.sommet), t = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, H, 8), TRAIT);
         t.position.set(s.centre.x, s.sommet + H / 2, s.centre.z); traits.push(t); places.push(t);
       }
-      regard ||= V(...(m.model.view.dir || [0.45, 0.5, 1])).normalize().applyQuaternion(s.regard || s.quaternion); seul ||= r;
+      r.userData.regard = V(...(m.model.view.dir || [0.45, 0.5, 1])).normalize().applyQuaternion(s.regard || s.quaternion); r.userData.centre = new THREE.Box3().setFromObject(r).getCenter(V()); // d'où sa coupe se voit
+      regard ||= r.userData.regard.clone(); seul ||= r;
       racines.push(r); suite.push(...m.suite); places.push(r);
     }
     poses.push({ meca, pose, racines, traits, objets: [...objets, ...autres], regard, suite });

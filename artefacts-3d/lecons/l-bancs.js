@@ -1,0 +1,48 @@
+// Leçons : Bancs de commande. Champs expliqués en tête de lecons.js.
+import { banc } from '../meca/commandes.js';
+import { S } from './sources.js';
+
+export default [
+  { id: 'banc-ouvert', nom: 'Banc de commande à centre ouvert', f: banc, o: { sorte: 'ouvert' }, dehors: true,
+    trajet: ["Elle entre par le bloc d'entrée, à gauche.", "Leviers au centre, elle suit le passage central d'une tranche à l'autre (orange) et ressort au réservoir.", "Un levier poussé ferme ce passage : elle descend dans la galerie P (rouge).", "Elle soulève le clapet antiretour de la tranche et monte par le pont jusqu'au tiroir.", "La gorge du tiroir la laisse sortir par A ou par B, vers le vérin ou le moteur.", "L'huile chassée revient par l'autre orifice et rejoint une galerie T (bleu).", "Les deux galeries T se rejoignent dans le bloc de sortie, puis vont au réservoir."],
+    role: "Trois leviers, un seul bloc. Au repos, l'huile traverse tout le banc et retourne au réservoir sans forcer.",
+    etapes: [
+      ['Leviers au centre : elle traverse', "Le passage central va d'une tranche à l'autre. Chaque tiroir y laisse une gorge ouverte. L'huile (orange) fait le tour et ressort presque sans pression : la pompe ne force pas.", [0.4, 4.5], [['Passage central', 'Passage central'], ['Retour au réservoir', 'Vers le réservoir']]],
+      ['Un levier poussé : le passage se ferme', "Le tiroir de droite bouche le passage central. L'huile n'a plus de sortie : la pression monte. Elle prend la galerie du bas, soulève le clapet antiretour et passe par le pont jusqu'à l'orifice A.", [5.4, 9.6], [['Galerie de pression P', 'Galerie P'], ['Pont vers le tiroir', 'Pont'], ['Passages A', 'Orifice A']]],
+      ["Levier de l'autre côté : tout s'inverse", "La galerie, le clapet et le pont servent encore. Mais la gorge du tiroir les relie maintenant à B, et c'est A qui se vide.", [11.7, 15.8], [['Passages B', 'Orifice B'], ['Galeries de retour T', 'Retour']]],
+      ['Bout de course : la soupape protège', "Le vérin est au bout, le levier est encore poussé. L'huile ne peut plus avancer. La soupape du bloc d'entrée s'ouvre et la renvoie au réservoir. Elle chauffe : lâche le levier.", [18.6, 21.4], [['Soupape de décharge', 'Soupape ouverte'], ['Vérins commandés', 'Bout de course']]],
+    ],
+    signes: ["Des tranches de fonte serrées entre deux blocs par de longs tirants.", "Un levier devant chaque tranche, un capuchon rond derrière : le ressort ou le cran.", "Une vis de réglage sur le bloc d'entrée : la soupape."],
+    confondre: "Le banc à centre fermé a le même extérieur. La différence est un bouchon dans le bloc de sortie.",
+    sur: [['stm-1500', 'Banc SD25 : rotation, vis-dévis, avance rapide', 'c', 'P079', "Le schéma du manuel (page 4.14) écrit « open center » à côté du banc. Le tracé exact des passages coulés est schématique.", '22']],
+    securite: "Arrête le moteur avant d'ouvrir un raccord, puis pousse chaque levier des deux côtés pour vider les orifices A et B. Soutiens d'abord la charge.", sources: [S.sd25, S.cchst],
+    q: ["Sur un banc à centre ouvert, où va l'huile quand tous les leviers sont au centre ?", ["Elle traverse le banc et retourne au réservoir", "Elle reste bloquée à l'entrée", "Elle pousse un peu dans tous les vérins"], 0, "Chaque tiroir centré laisse le passage central ouvert. Il suffit d'un levier poussé pour le boucher et faire monter la pression."] },
+  { id: 'banc-ferme', nom: 'Banc de commande à centre fermé', f: banc, o: { sorte: 'ferme', tranches: [{ quoi: 'moteur', libre: true }, { quoi: 'verin', libre: true }, { quoi: 'verin' }] }, dehors: true,
+    trajet: ["Elle entre et emplit le passage central jusqu'au bouchon, et la galerie P.", "Leviers au centre, elle attend sous pression.", "Un levier poussé la laisse passer du pont à A ou à B.", "Elle fait avancer le vérin ou tourner le moteur.", "Elle revient par l'autre orifice, puis par une galerie T, jusqu'au réservoir."],
+    role: "Le même genre de banc, avec un bouchon au bout. Au repos l'huile attend, sous pression, prête à servir.",
+    etapes: [
+      ['Leviers au centre : elle attend', "Un bouchon ferme le bout du passage central. L'huile emplit les passages rouges et s'arrête là. La pompe à débit variable le sent : elle ne fournit presque plus rien, mais garde la pression.", [0.4, 4.5], [['Bouchon du passage central', 'Bouchon'], ['Passage central', 'Sous pression']]],
+      ['Un levier poussé : elle part tout de suite', "La pression est déjà là. Le tiroir relie le pont à l'orifice A et le vérin avance aussitôt. L'huile de l'autre côté revient par B.", [5.4, 9.6], [['Pont vers le tiroir', 'Pont'], ['Passages A', 'Orifice A'], ['Passages B', 'Orifice B']]],
+      ["Levier de l'autre côté", "Même chemin jusqu'au pont, puis vers B. Les deux galeries de retour, devant et derrière, se rejoignent dans le bloc de sortie.", [11.7, 15.8], [['Passages B', 'Orifice B'], ['Galeries de retour T', 'Retour']]],
+      ['La soupape limite la pression', "Au bout de course, la soupape du bloc d'entrée renvoie le trop-plein au réservoir. Sur la STM-1500, le schéma la donne à 3000 psi pour ce banc.", [18.6, 21.4], [['Soupape de décharge', 'Soupape ouverte']]],
+    ],
+    signes: ["Mêmes tranches et mêmes tirants qu'un banc à centre ouvert.", "Il est branché sur une pompe à débit variable."],
+    confondre: "Ne remplace jamais un banc à centre fermé par un banc à centre ouvert sans vérifier le schéma : la pompe et la soupape ne sont pas réglées pareil.",
+    sur: [['stm-1500', 'Banc SDS150 : câble, mandrin et serre-tiges, avance lente', 'c', 'P079', "Le schéma du manuel (page 4.14) écrit « plug close center » et montre le bouchon. Le tracé exact des passages coulés est schématique.", '23']],
+    securite: "Ce banc reste sous pression même leviers au centre. Arrête la pompe et bouge chaque levier avant de desserrer quoi que ce soit.", sources: [S.sd25, S.cchst],
+    q: ["Leviers au centre, moteur en marche : que contient le passage central d'un banc à centre fermé ?", ["De l'huile sous pression, arrêtée par le bouchon", "De l'huile qui coule vers le réservoir", "De l'air"], 0, "Le bouchon l'arrête. C'est pourquoi le mouvement part tout de suite, et pourquoi il faut se méfier de ce banc même au repos."] },
+  { id: 'banc-ls', nom: 'Banc à détection de charge (LS)', f: banc, o: { sorte: 'ls' }, dehors: true,
+    trajet: ["Elle entre par P et suit la galerie du bas.", "Dans chaque tranche, elle traverse d'abord le compensateur.", "Elle arrive au milieu du tiroir, qui l'envoie vers A ou B.", "Une goutte part dans la ligne verte (LS) et dit à la pompe la pression de la charge.", "Elle revient par l'autre orifice, dans une galerie T, puis au réservoir."],
+    role: "Le banc dit à la pompe de combien de pression il a besoin, et chaque levier garde sa vitesse même quand on en pousse deux.",
+    etapes: [
+      ['Leviers au centre : rien ne sort', "L'huile emplit la galerie P, mais chaque tiroir la bloque. Rien ne bouge dans la ligne de détection (vert) : la pompe se met en attente.", [0.4, 4.5], [['Galerie de pression P', 'Galerie P'], ['Compensateurs', 'Compensateur']]],
+      ['Un levier poussé : la charge parle', "Le tiroir ouvre vers A. Une petite prise lit la pression du vérin et l'envoie par la ligne verte jusqu'à la pompe, qui fournit juste ce qu'il faut.", [5.6, 11], [['Ligne de détection LS', 'Ligne LS'], ['Passages A', 'Orifice A'], ['Vérins commandés', 'La charge']]],
+      ["Deux leviers : la bille choisit", "Chaque tranche envoie sa pression. Entre deux tranches, une petite bille laisse passer la plus forte et bouche l'autre. La pompe obéit à la plus forte.", [12.4, 16.5], [['Sélecteurs à bille', 'Bille du sélecteur'], ['Ligne de détection LS', 'La plus forte passe']]],
+      ['Le compensateur freine la charge légère', "La pompe pousse maintenant trop fort pour l'autre tranche. Son compensateur se ferme un peu et absorbe la différence : son vérin garde la même vitesse au lieu de s'emballer.", [16.5, 20.6], [['Compensateurs', 'Il étrangle'], ['Alimentation du tiroir', 'Débit réglé']]],
+    ],
+    signes: ["Un orifice marqué LS (ou LX) avec un petit boyau vers la pompe.", "Souvent un boîtier électrique à un bout du tiroir et un petit levier à l'autre.", "Des tranches étroites, toutes pareilles, entre un bloc d'entrée et une plaque de fermeture."],
+    confondre: "Un banc ordinaire n'a que P, T et les orifices A et B. Le petit boyau LS en plus fait la différence.",
+    sur: [['dr1500-u', 'Rexroth M4-12, trois tranches', 'c', 'P007', "Le compensateur par tranche et le sélecteur LS sont dans la notice du fabricant. Le tracé des passages est schématique.", '5'], ['lp12-4845', 'Danfoss PVG 32 (1007088), une tranche', 'c', 'P101', "Les numéros 157B du manuel sont ceux du PVG 32 ; le manuel montre le compensateur et le sélecteur (pages 82 à 90). Le dessin a trois tranches, le vrai en a une.", null], ['du311', 'Banc de forage PVG 32, six tranches', 'c', 'P194', "Le manuel nomme les joints « PVG 32 ». Certaines tranches n'ont pas de compensateur.", null], ['du311-std', 'Banc de forage PVG 32, six tranches', 'c', 'P404', "Trois tranches ont un compensateur, trois sont simples (« body, basic »).", null]],
+    securite: "La ligne LS garde aussi la pression. Une ligne LS bouchée ou coupée change la pression de tout le banc : ne la débranche jamais en marche.", sources: [S.pvg, S.ls, S.cchst],
+    q: ["Tu pousses deux leviers à la fois sur un banc LS. Quelle pression la pompe suit-elle ?", ["La plus forte des deux", "La moyenne des deux", "Celle du premier levier poussé"], 0, "La bille du sélecteur ne laisse passer que la plus forte. Les compensateurs s'occupent de la tranche moins chargée."] },
+];
