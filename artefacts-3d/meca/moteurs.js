@@ -1,10 +1,9 @@
 // Moteurs hydrauliques : orbital (rotor et anneau à rouleaux) et à pistons à axe brisé.
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
-import { M, RAD, TAU, arrondir, bague, barre, cercle, courbe, en, estFerme, exemplaires, flux, groupe, horsTaille, huileSuivie, maille, nomMatiere, ouvert, plaque, polaire, raccord, revol, roulement, souder, teinter, tuyau, volume } from './outils.js';
-import { coule, revolHex } from './commun.js';
-import { arbre, cannelures, conique, couronneVis, jointLevre, plaquette, semis, torique } from './quincaillerie.js';
-import { bloc, cuire, foret, gradins, pave, quartier, soustraire, unir } from './solide.js';
+import { M, RAD, TAU, arrondir, bague, borne, cercle, courbe, doux, en, estFerme, exemplaires, flux, groupe, horsTaille, huileSuivie, maille, nomMatiere, ouvert, plaque, polaire, revol, souder, stade, teinter, tuyau, voiler } from './outils.js';
+import { arbre, bouchon, brideSAE, cannelures, conique, couronneVis, jointLevre, plaquette, ressortVif, semis, torique } from './quincaillerie.js';
+import { bloc, cuire, foret, gradins, intersecter, pave, quartier, soustraire, unir } from './solide.js';
 
 /* ====================================================================================================================
    MOTEUR ORBITAL. Le rotor a z dents, l'anneau z + 1 rouleaux. Quand l'arbre a tourné de t, le centre du rotor est à la distance ec de l'axe,
@@ -292,49 +291,185 @@ export function orbital({ P, T }, { z = 6, place = false }) {
 }
 orbital.vue = [0.3, 0.42, 1]; orbital.ecorche = true;
 
-const O = ouvert(-25, 110);
-/** Moteur à pistons à axe brisé, arbre vers −X à partir de x ; tourner(angle). */
-export function moteurBrise(x, { e = 1, tilt = 25 * RAD, m = M.gris, ports = false } = {}) {
-  const n = 7, r = 0.05 * e, L = 0.11 * e, k = (v) => x + v * e, fut = groupe(), flasque = groupe(barre(k(-0.12), k(0), 0.02 * e, M.acier), bague(k(0), k(0.022), 0, 0.066 * e, M.acier));
-  const c = en(groupe(), k(0.022)); c.rotation.z = tilt;
-  fut.add(plaque(Array.from({ length: 84 }, (_, i) => { const a = (i / 84) * TAU, q = Math.cos(n * a); return polaire((0.066 - 0.012 * Math.max(0, q) ** 0.5) * e, a); }), 0.075 * e, 0.16 * e, M.sombre));
-  c.add(fut, bague(0.16 * e, 0.17 * e, 0, 0.07 * e, M.bronze));
-  const pistons = groupe(), liste = [], huile = [];
-  for (let i = 0; i < n; i++) { const p = groupe(barre(0, L, 0.0125 * e, M.chrome), maille(new THREE.SphereGeometry(0.0165 * e, 14, 10), M.bronze)); pistons.add(p); liste.push(p); const h = volume(0, 0.0135 * e, M.pression); fut.add(h); huile.push(h); }
-  const carter = groupe(revol([[k(-0.09), 0.022 * e], [k(-0.09), 0.09 * e], [k(0.03), 0.09 * e], [k(0.03), 0.072 * e], [k(-0.07), 0.072 * e], [k(-0.07), 0.022 * e]], m, O));
-  const arriere = en(groupe(revol([[0.172 * e, 0], [0.172 * e, 0.078 * e], [0.21 * e, 0.075 * e], [0.21 * e, 0]], m, O), revol([[0.0, 0.076 * e], [0, 0.09 * e], [0.21 * e, 0.09 * e], [0.21 * e, 0.076 * e]], m, ouvert(-60, 150))), k(0.022)); arriere.rotation.z = tilt;
-  // deux roulements coniques portent l'arbre ; un joint à lèvre retient l'huile
-  const p1 = roulement(k(-0.064), k(-0.04), 0.0205 * e, 0.06 * e, O), p2 = roulement(k(-0.032), k(-0.008), 0.0205 * e, 0.06 * e, O), nez = bague(k(-0.09), k(-0.074), 0.0203 * e, 0.032 * e, M.caoutchouc); carter.add(p1, p2, nez, ...[40, 90, 270, 320].map((a) => en(plaque(cercle(0.008 * e, 6), k(-0.1), k(-0.09), M.acier), 0, ...polaire(0.074 * e, a * RAD))));
-  fut.children[0].userData.pale = true;
-  const cols = ports && huileSuivie() ? [1, -1].map((s) => { const l = [[0.2, 0.06, 0.3], [0.2, 0.04, 0.2], [0.195, 0, 0.1], [0.178, 0, 0.05]].map(([a, h, w]) => [a * e, h * e, s * w * e]), f = flux(l, M.pression, { n: 10, r: 0.0085 * e }); arriere.add(horsTaille(groupe(tuyau(l.slice(0, 3), 0.014 * e, M.verre), f))); return f; }) : [];
-  let avant = null, coule = 0;
-  const A = new THREE.Vector3(), B = new THREE.Vector3(), ux = new THREE.Vector3(1, 0, 0);
-  return { carter, arriere, flasque, fut: c, pistons, k, tourner(t, sens = 1) {
-    flasque.rotation.x = t; fut.rotation.x = t; p1.tourner(t); p2.tourner(t);
-    if (avant != null) coule += Math.min(1, Math.abs(t - avant)); avant = t;
-    cols.forEach((f, i) => { const p = (i ? -1 : 1) * sens > 0; f.avancer((p ? 1 : -1) * coule * 0.3); teinter(f, p ? M.pression : M.retour); });
+/* ====================================================================================================================
+   MOTEUR À PISTONS À AXE BRISÉ (Bosch Rexroth AA6VM). L'arbre et son plateau tournent sur l'axe X ; le barillet tourne sur un axe incliné qui passe
+   par le pivot. Sept pistons coniques, à rotule dans le plateau, vont et viennent dans le barillet et l'entraînent par leur flanc : pas de denture.
+   Course d'un piston : 2 r sin(inclinaison). La rotule d'angle a est à l'abscisse r cos(a) sin(inclinaison) le long du barillet : son logement grandit
+   du côté sin(a) > 0 (vers +Z) quand l'arbre tourne dans le sens positif. La glace fixe a donc deux lumières, une de chaque côté, et deux pleins aux bouts de course.
+   Tout est coupé dans un seul plan, celui des deux axes transversaux (y = 0 devant, y' = 0 dans le repère incliné) : il passe par les deux orifices.
+   Cotes du dedans et angle minimal supposés ; 25 degrés : manuel Rexroth RE 90600. Dessiné à l'échelle 1, puis mis à la taille e.
+   ==================================================================================================================== */
+const BR = { piv: 0.022, n: 7, r: 0.05, rb: 0.0477, al: 0.0135, col: 0.0076, L: 0.12, R: 0.071, f0: 0.055, f1: 0.148, c0: 0.0118, c1: 0.007, xc: 0.116, g: 0.1555, Rs: 0.45, piste: 0.176, x: 0.201, max: 25 * RAD, min: 10 * RAD };
+const MOITIE = ouvert(-90, 90), dosBarillet = (r) => BR.g + (r * r) / (2 * BR.Rs); // dos du barillet, légèrement creux, posé sur la glace bombée
+/** Repère incliné d'un angle a, au pivot du moteur. */
+const incline = (a, ...o) => { const g = groupe(...o); g.position.x = BR.piv; g.rotation.z = a; return g; };
+
+/** Fonte du moteur : carter coudé et bloc arrière (orifices, piste de la glace, piston de réglage). Le barillet y balance de 25 à 10 degrés. fin : false pour la version allégée. */
+function fontesBrise(peinture, fin = true) {
+  const m = M.gris, habit = (g) => { for (const c of g.children) if (c.material === m) c.material = peinture; return g; };
+  const { piv, piste, x, max, min } = BR, clos = estFerme(), U = M.usine, F = fin ? M.fonte : U, seg = (n) => (fin ? n : Math.round(n * 0.55)), tour = (a, b, r, q, n = 44) => foret('x', a, b, r, 0, 0, q, seg(n)), cuit = (p, f) => habit(cuire(`axe brisé|${p}|${clos ? 'fermé' : 'ouvert'}${fin ? '' : '|léger'}`, f));
+  const boule = (r, q) => en(maille(new THREE.SphereGeometry(r, seg(36), seg(20)), q), piv), ovale = (r, a, b, q) => plaque(stade(r, r, [-0.036, 0], fin ? 28 : 16), a, b, q), trous = [1, -1].flatMap((a) => [1, -1].map((b) => [a * 0.078, b * 0.078]));
+  const creux = () => intersecter(unir(boule(0.0755, F), incline(max, tour(-0.004, 0.2, 0.076, F)), incline(min, tour(-0.004, 0.2, 0.076, F))), foret('z', -0.2, 0.2, piste, piv, 0, U, seg(110)));
+  const carter = cuit('carter', () => soustraire(unir(tour(-0.07, 0.03, 0.086, m), boule(0.0885, m), incline(max, tour(0, 0.16, 0.0895, m)), incline(min, tour(0, 0.19, 0.0895, m)), incline(max, ovale(0.098, 0.147, 0.1655, m)), bloc(-0.09, -0.068, -0.1, 0.1, -0.1, 0.1, 0.024, m, 0.002), tour(-0.0985, -0.0895, 0.076, U)),
+    incline(max, pave(0.1655, 0.4, -0.3, 0.3, -0.3, 0.3, m)), ...(fin ? [...trous.map(([y, z]) => foret('x', -0.1, -0.06, 0.0095, y, z, U, 18)), radial(0.06, 0.1, 0.0075, 0.012, 130)] : []), tour(-0.11, -0.078, clos ? 0.036 : 0.0225, U, 30),
+    ...(clos ? [] : [creux(), tour(-0.006, 0.03, 0.072, F), tour(-0.066, 0.0, 0.0603, U), tour(-0.088, -0.06, 0.036, U, 30), pave(-0.0678, piv, 0.0003, 0.3, -0.3, 0.3, M.coupe), incline(max, pave(0, 0.3, 0.0003, 0.3, -0.3, 0.3, M.coupe))])));
+  const fente = (s) => plaque(stade(0.0088, 0.0088, [-0.062, 0], fin ? 28 : 8).map(([y, z]) => [y + 0.012, z + s * BR.rb]), 0.15, x + 0.006, U);
+  const arriere = cuit('arrière', () => soustraire(unir(bloc(0.1655, 0.226, -0.132, 0.086, -0.078, 0.078, 0.02, m, 0.004), ...[1, -1].map((s) => bloc(x - 0.0235, x + 0.0235, -0.037, 0.037, s > 0 ? 0.06 : -0.095, s > 0 ? 0.095 : -0.06, 0.007, m, 0.002)), bloc(x - 0.026, x + 0.022, 0.078, 0.107, -0.034, 0.034, 0.008, m, 0.002), bloc(x - 0.024, x + 0.02, 0.1066, 0.115, -0.032, 0.032, 0.006, m, 0.0015)),
+    ...[1, -1].flatMap((s) => [foret('z', s > 0 ? 0.03 : -0.12, s > 0 ? 0.12 : -0.03, 0.0135, x, 0, U, seg(28)), ...(fin ? [1, -1] : []).flatMap((a) => [1, -1].map((b) => foret('z', s > 0 ? 0.07 : -0.12, s > 0 ? 0.12 : -0.07, 0.0032, x + a * 0.0128, b * 0.024, U, 12)))]),
+    ...(clos ? [] : [((c) => { c.position.x = -piv; const g = groupe(c); g.rotation.z = -max; return g; })(creux()), fente(1), fente(-1), foret('y', -0.108, 0.1, 0.0149, x, 0, U, seg(28)), pave(0.16, x, -0.07, 0.016, -0.0062, 0.0062, U), pave(0.1, 0.4, 0.0003, 0.3, 0.0003, 0.3, M.coupe)])));
+  return { carter, arriere: incline(max, arriere), trous };
+}
+
+/** Barillet coupé à mi-hauteur : son dehors est rond et ne change pas ; ses sept logements défilent pour de vrai dans la tranche et dans sa face avant. regler(angle). */
+function barillet(m, bouches) {
+  const { n, rb, al, col, R, f0, f1, c0, c1, xc } = BR, xr = 0.149, rr = 0.066, N = 12, G = [], geo = (nv, I) => { const g = new THREE.BufferGeometry(); for (const [k, t] of [['position', 3], ['normal', 3], ['uv', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(nv * t), t)); g.setIndex(I); return g; };
+  const piece = (g, q) => { const o = maille(g, q); o.frustumCulled = false; o.userData.vif = true; G.push(g); return [o, g.attributes.position.array, g.attributes.normal.array]; }, met = (t, k, x, y, z) => { t[3 * k] = x; t[3 * k + 1] = y; t[3 * k + 2] = z; };
+  const dehors = revol([[f0 + 0.0015, c0], [f0, c0 + 0.0015], [f0, R - 0.002], [f0 + 0.002, R], [xr, R], [dosBarillet(rr), rr], [dosBarillet(0.05), 0.05], [dosBarillet(c1), c1], [xc, c1], [xc, c0]], m, { a0: Math.PI / 2, da: Math.PI, n: 52 }).children[0]; dehors.removeFromParent();
+  // tranche : six rectangles de chaque côté, autour du logement que le plan traverse
+  const [T, Tp, Tn] = piece(geo(48, Array.from({ length: 12 }, (_, q) => [0, 1, 2, 0, 2, 3].map((k) => k + 4 * q)).flat()), M.coupe); for (let k = 0; k < 48; k++) met(Tn, k, 0, 1, 0);
+  // parois du logement traversé : tube, fond, passage vers la glace
+  const tri = (b, k) => { const v = b + 2 * k; return [v, v + 2, v + 1, v + 1, v + 2, v + 3]; }, [A, Ap, An] = piece(geo(12 * (N + 1), Array.from({ length: 6 }, (_, q) => Array.from({ length: N }, (_, k) => tri(q * 2 * (N + 1), k))).flat(2)), M.usine);
+  // bouches des logements sur la face avant
+  const [B, Bp, Bn] = bouches ? piece(geo(n * (N + 1), Array.from({ length: n }, (_, i) => Array.from({ length: N - 1 }, (_, k) => [i * (N + 1), i * (N + 1) + k + 2, i * (N + 1) + k + 1])).flat(2)), M.noir) : []; if (B) for (let k = 0; k < n * (N + 1); k++) met(Bn, k, -1, 0, 0);
+  const g = groupe(dehors, T, A, ...(B ? [B] : []));
+  const rect = (q, s, xa, xb, za, zb) => { met(Tp, q, xa, 0, s * za); met(Tp, q + 1, xa, 0, s * zb); met(Tp, q + 2, xb ?? dosBarillet(zb), 0, s * zb); met(Tp, q + 3, xb ?? dosBarillet(za), 0, s * za); };
+  g.regler = (t) => {
+    const vu = [null, null];
     for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + t, [y, z] = polaire(r, a);
-      A.set(k(0.022), y, z);
-      const xb = A.x - k(0.022), xl = Math.cos(tilt) * xb + Math.sin(tilt) * y; // abscisse de la rotule le long du fût
-      B.set(xl + L, y, z).applyAxisAngle(new THREE.Vector3(0, 0, 1), tilt); B.x += k(0.022);
-      liste[i].position.copy(A); liste[i].quaternion.setFromUnitVectors(ux, B.sub(A).normalize());
-      const [hy, hz] = polaire(r, (i / n) * TAU); huile[i].position.y = hy; huile[i].position.z = hz;
-      huile[i].regler(Math.max(0.08 * e, xl + L * 0.98), 0.16 * e, Math.sin(a) * sens > 0 ? M.pression : M.retour);
+      const a = (i / n) * TAU + t, y = rb * Math.cos(a), z = rb * Math.sin(a), f = Math.acos(borne(-y / al, -1, 1)); // en dessous du plan : angles de f à 2 pi - f
+      if (B) for (let k = 0; k <= N; k++) { const h = f + ((TAU - 2 * f) * k) / N; met(Bp, i * (N + 1) + k, f0 - 0.0002, y + al * Math.cos(h), z + al * Math.sin(h)); }
+      if (Math.abs(y) < al) vu[z > 0 ? 0 : 1] = [y, Math.abs(z), i, a];
     }
-  } };
+    for (const s of [0, 1]) {
+      const b = vu[s], sg = s ? -1 : 1, zc = b ? b[1] : rb, y = b ? b[0] : 0, w = b ? Math.sqrt(al * al - y * y) : 0, k = Math.min(w, Math.sqrt(Math.max(0, col * col - y * y))), q = s * 24;
+      rect(q, sg, f0, xc, c0, zc - w); rect(q + 4, sg, xc, null, c1, zc - w); rect(q + 8, sg, f0, null, zc + w, rr); rect(q + 20, sg, f0, xr, rr, R); met(Tp, q + 23, dosBarillet(rr), 0, sg * rr); rect(q + 12, sg, f1, null, zc - w, zc - k); rect(q + 16, sg, f1, null, zc + k, zc + w);
+      const o = s * 6 * (N + 1), f = b ? Math.acos(borne(-y / al, -1, 1)) : Math.PI, h = b ? Math.acos(borne(-y / col, -1, 1)) : Math.PI, xd = dosBarillet(zc);
+      for (let j = 0; j <= N; j++) {
+        const u = f + ((TAU - 2 * f) * j) / N, v = h + ((TAU - 2 * h) * j) / N, cu = Math.cos(u), su = Math.sin(u) * sg, cv = Math.cos(v), sv = Math.sin(v) * sg, z = sg * zc;
+        const P = [[f0, al, cu, su], [f1, al, cu, su], [f1, al, cu, su], [f1, col, cv, sv], [f1, col, cv, sv], [xd, col, cv, sv]];
+        P.forEach(([x, r, c, e], p) => { const k2 = o + (p >> 1) * 2 * (N + 1) + 2 * j + (p & 1); met(Ap, k2, x, y + r * c, z + r * e); if (p >> 1 === 1) met(An, k2, -1, 0, 0); else met(An, k2, 0, -c, -e); });
+      }
+    }
+    for (const q of G) q.attributes.position.needsUpdate = q.attributes.normal.needsUpdate = true;
+  };
+  A.material = M.usine; g.regler(0); return g;
+}
+/** Piston conique d'une pièce : rotule au zéro, tige qui s'évase, tête bombée à deux gorges. L'axe est X. */
+function profilPiston(fin = true, { L = BR.L, rot = 0.0135, cou = 0.0072, tete = 0.0131 } = {}) {
+  const x0 = Math.sqrt(rot * rot - cou * cou), k = Math.acos(x0 / rot), N = fin ? 8 : 4, P = Array.from({ length: N + 1 }, (_, i) => { const a = Math.PI - ((Math.PI - k) * i) / N; return [rot * Math.cos(a), rot * Math.sin(a)]; });
+  if (!fin) return [...P, [x0 + 0.004, cou], [L - 0.024, tete - 0.0022], [L - 0.02, tete], [L - 0.002, tete], [L, tete - 0.002], [L, 0]];
+  return [...P, [x0 + 0.004, cou], [L - 0.024, tete - 0.0022], [L - 0.022, tete - 0.0006], [L - 0.018, tete], [L - 0.0155, tete], [L - 0.0155, tete - 0.001], [L - 0.0135, tete - 0.001], [L - 0.0135, tete], [L - 0.0105, tete], [L - 0.0105, tete - 0.001], [L - 0.0085, tete - 0.001], [L - 0.0085, tete], [L - 0.003, tete - 0.0002], [L, tete - 0.002], [L, 0]];
+}
+const _m = new THREE.Matrix4(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _1 = new THREE.Vector3(1, 1, 1);
+/** Glace fixe de bronze : bombée côté barillet, courbe côté piste, deux lumières en haricot et le trou du guide. */
+const HARICOT = [15, 165]; // degrés ; l'autre est à l'opposé
+function glace(fin = true) {
+  const { rb, piste, g, Rs } = BR, R = 0.068, leger = fin ? '' : '|léger', lens = revol([[dosBarillet(0), 0], ...(fin ? [0.25, 0.5, 0.75, 1] : [0.5, 1]).map((k) => [dosBarillet(R * k), R * k]), [0.2, R], [0.2, 0]], M.bronze, { n: fin ? 56 : 28 });
+  const haricot = (s, a = 0, b = 0.3, d = 0.008, m = M.bronze, j = 0) => plaque(secteur(rb - d, rb + d, (s > 0 ? HARICOT[0] + j : 180 + HARICOT[0] + j) * RAD, (s > 0 ? HARICOT[1] - j : 180 + HARICOT[1] - j) * RAD, fin ? 18 : 8), a, b, m);
+  const dos = () => foret('z', -0.1, 0.1, piste - 0.0004, 0, 0, M.bronze, fin ? 110 : 60), plat = cuire(`axe brisé|glace${leger}`, () => soustraire(intersecter(lens, dos()), haricot(1), haricot(-1), foret('x', 0.1, 0.2, BR.c1, 0, 0, M.bronze, fin ? 20 : 10)));
+  const huile = (s, nom, m) => cuire(`axe brisé|lumière ${nom}`, () => intersecter(haricot(s, g + 0.0035, 0.2, 0.0077, m, 1), ((q) => { q.material = m; return q; })(dos())));
+  return { plat, huile: fin ? [huile(1, 'A', M.pression), huile(-1, 'B', M.retour)] : [] };
+}
+/** Huile des logements : une colonne par piston, rouge ou bleue, son passage vers la glace, et des tronçons qui suivent le piston. regler(angle, tête d'un piston d'angle a, sens). */
+function huileLogements(grains) {
+  const { n, rb, al, col, f1, L } = BR, geo = new THREE.CylinderGeometry(al * 0.975, al * 0.975, 1, grains ? 18 : 12).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), pas = 0.0165, K = 5, deux = [M.pression, M.retour], colonnes = deux.map((m) => exemplaires(geo, m, 2 * n)), lots = grains ? deux.map((m) => exemplaires(new THREE.CylinderGeometry(al * 0.9, al * 0.9, 0.0085, 16).rotateZ(-Math.PI / 2), m, n * K)) : [], g = groupe(...colonnes, ...lots), e = new THREE.Vector3();
+  for (const o of g.children) { o.castShadow = false; o.userData.vif = true; } for (const o of colonnes) o.userData.dense = true; for (const o of lots) o.userData.flux = true;
+  g.regler = (t, tete, sens) => {
+    const q = [0, 0], r = [0, 0];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + t, c = Math.sin(a) * sens > 0 ? 0 : 1, y = rb * Math.cos(a), z = rb * Math.sin(a), x = tete(a);
+      colonnes[c].placer(q[c]++, x, y, z, 0, e.set(f1 - x, 1, 1)); colonnes[c].placer(q[c]++, f1, y, z, 0, e.set(dosBarillet(rb) - f1, col / al, col / al));
+      if (grains) for (let k = 0; k < K; k++) { const h = x + 0.0065 + k * pas; if (h < f1 - 0.0045) lots[c].placer(r[c]++, h, y, z); }
+    }
+    for (const c of [0, 1]) for (const [o, k] of [[colonnes[c], q[c]], ...(grains ? [[lots[c], r[c]]] : [])]) { if (!k) o.placer(0, f1, 0, 0, 0, RIEN); o.count = Math.max(1, k); o.fini(); }
+  };
+  return g;
 }
 
-/** Moteur à pistons à axe brisé seul. */
-export function brise({ P, T }, { dehors = false, place = false }) {
-  const m = moteurBrise(0, { e: 1.8 }), c = Math.cos(25 * RAD), s = Math.sin(25 * RAD), at = (d, h) => [0.0396 + d * c - h * s, d * s + h * c];
-  P('Carter coudé', m.carter, m.arriere); P('Arbre et flasque', m.flasque); P('Barillet', m.fut); P('Pistons', m.pistons);
-  if (dehors) P('Bride et vis', plaque([[-0.2, -0.2], [0.2, -0.2], [0.2, 0.2], [-0.2, 0.2]].map(([y, z]) => [y * 0.95, z * 0.95]), -0.165, -0.13, M.gris), ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => en(revolHex(-0.18, -0.165, 0.02, M.acier), 0, a * 0.155, b * 0.155)));
-  const [ax, ay] = at(0.35, 0), A = [[ax, ay, 0.09], [ax + 0.03, ay + 0.02, 0.24], [ax + 0.2, ay + 0.1, 0.32]], B = [[ax, ay, -0.09], [ax + 0.03, ay + 0.02, -0.24], [ax + 0.2, ay + 0.1, -0.32]];
-  if (place) for (const l of [A, B]) l.pop();
-  const f = [A, B].map((l, i) => flux(l, i ? M.retour : M.pression, { n: place ? 5 : 9, r: 0.014 })), av = f.map(coule);
-  P('Orifice A : pression', horsTaille(groupe(tuyau(A, 0.024, dehors ? M.caoutchouc : M.verre), f[0]))); P('Orifice B : retour', horsTaille(groupe(tuyau(B, 0.024, dehors ? M.caoutchouc : M.verre), f[1])));
-  T((t) => { m.tourner(t * 1.4, 1); av[0](t, -0.5); av[1](t, 0.5); });
+/** Toutes les pièces du moteur, à l'échelle 1. detail : roulements à cages, segments, ressort, réglage, huile en tronçons. bout : abscisse du bout d'arbre. ports : deux boyaux courts. */
+function corpsBrise({ m, detail = false, bout = -0.12, ports = false, tilt = BR.max }) {
+  const { piv, n, r, rb, L, x, max, xc } = BR, suivie = huileSuivie() && !estFerme(), { carter, arriere, trous } = fontesBrise(m, detail), out = { carter: groupe(carter), arriere: groupe(arriere) }, acier = detail ? M.sombre : M.acier;
+  // Arbre, plateau à sept cuvettes et sa plaque de retenue
+  const perce = Array.from({ length: n }, (_, i) => cercle(0.0131, detail ? 24 : 10, ...polaire(r, (i * TAU) / n)));
+  const axe = souder(arbre([[bout, -0.092, 0.0174], [-0.092, -0.066, 0.0198], [-0.066, -0.006, 0.0205], [-0.006, 0, 0.034], [0, piv, 0.0675]], M.acier, { n: detail ? 44 : 20 }), cannelures(bout + 0.002, -0.0945, 0.0174, 13, 0.0034),
+    ...(detail ? [...perce.map((c, i) => plaque(cercle(0.0152, 24, ...polaire(r, (i * TAU) / n)), piv, piv + 0.0003, M.sombre, [c])), plaque(secteur(0.0672, 0.0679, -0.07, 0.07, 4), 0.0015, piv - 0.0015, M.jaune), plaque(secteur(0.0635, 0.0664, -0.07, 0.07, 4), piv, piv + 0.0004, M.jaune)] : []));
+  const retenue = souder(plaque(cercle(0.066, detail ? 56 : 24), piv + 0.0001, piv + 0.0042, acier, [...perce, cercle(0.0125, detail ? 20 : 8)]), ...(detail ? [couronneVis({ n, r: 0.0578, x: piv + 0.0042, a0: Math.PI / n, d: 0.0052, genre: 'chc', rondelle: false, m: M.sombre })] : [])); out.retenue = retenue;
+  out.flasque = detail ? groupe(axe, retenue) : souder(groupe(axe, retenue)); if (detail) net(out.flasque);
+  // Roulements coniques montés en opposition, joint à lèvre
+  let roul;
+  if (detail) { const a = conique(-0.064, -0.039, 0.0205, 0.0602, MOITIE, -1), b = conique(-0.031, -0.006, 0.0205, 0.0602, MOITIE, 1); for (const q of [a, b]) for (const c of q.roulants.children.slice(1)) { c.userData.vif = false; q.add(c); } roul = { tourner(t) { a.tourner(t); b.tourner(t); } }; out.roulements = souder(groupe(a, b, bague(-0.039, -0.031, 0.05, 0.0602, M.sombre, MOITIE))); out.carter.add(souder(groupe(levres(-0.088, -0.074, 0.0198, 0.036, MOITIE)))); }
+  else { const g = exemplaires(new THREE.CylinderGeometry(0.0062, 0.0062, 0.021, 8).rotateZ(Math.PI / 2), M.chrome, 26); for (let i = 0; i < 26; i++) g.placer(i, i % 2 ? -0.0185 : -0.0515, ...polaire(0.0395, (i * TAU) / 26)); g.fini(); g.userData.vif = true; roul = { tourner(t) { g.rotation.x = 0.44 * t; } }; out.carter.add(g); }
+  out.carter.add(semis(trous.map(([y, z]) => [-0.068, y, z]), [1, 0, 0], { d: 0.0175, rondelle: detail, m: detail ? M.zingue : M.usine })); if (!detail) souder(out.carter);
+  if (!detail && !estFerme()) { const pr = revol([[-0.036, 0], [-0.036, 0.0147], [0.036, 0.0147], [0.036, 0]], M.usine, { n: 10 }); pr.rotation.z = Math.PI / 2; out.arriere.add(incline(max, en(groupe(pr), x))); souder(out.arriere); } // piston de réglage, tout simple
+  // Barillet, glace, axe central et son ressort : ils balancent ensemble autour du pivot
+  const bar = barillet(detail ? M.sombre : M.sombre, detail), { plat, huile } = glace(detail), cols = huileLogements(suivie && detail); out.barillet = bar; out.glace = plat; out.lumieres = huile.map(net);
+  const penche = []; out.penche = (...o) => { const g = incline(tilt, ...o); penche.push(g); return g; }; out.cols = cols; if (!detail) out.fut = out.penche(bar, plat, cols);
+  if (detail) {
+    const B = Array.from({ length: 9 }, (_, i) => { const a = Math.PI - (i / 8) * 2.5; return [0.0105 * Math.cos(a), 0.0105 * Math.sin(a)]; }), tige = revol([...B, [0.05, 0.0063], [0.053, 0.0063], [0.053, 0.0108], [0.057, 0.0108], [0.057, 0.0063], [0.158, 0.0063], [0.159, 0.005], [0.159, 0]], M.acier, { n: 24 }), res = ressortVif(0.0091, 0.0014, 9); res.regler(0.057, xc); net(tige); out.axe = groupe(tige, res);
+    // Piston de réglage : il descend dans le bloc arrière ; son doigt emmène la glace
+    const pr = revol([[-0.036, 0], [-0.036, 0.0132], [-0.0345, 0.0147], [-0.027, 0.0147], [-0.027, 0.0138], [-0.025, 0.0138], [-0.025, 0.0147], [0.025, 0.0147], [0.025, 0.0138], [0.027, 0.0138], [0.027, 0.0147], [0.0345, 0.0147], [0.036, 0.0132], [0.036, 0]], M.chrome, { n: 32 }); pr.rotation.z = Math.PI / 2;
+    const doigt = revol([[-0.0418, 0], [-0.0418, 0.0022], [-0.0395, 0.0048], [-0.036, 0.0058], [-0.0325, 0.0048], [-0.031, 0.0042], [-0.01, 0.0042], [-0.01, 0]], M.chrome, { n: 18 }); out.piston = en(net(souder(pr, doigt)), x);
+    const com = revol([[0, 0], [0, 0.0146], [1, 0.0146], [1, 0]], M.pression, { n: 24 }); com.rotation.z = Math.PI / 2; com.position.x = x; com.userData.dense = true; out.commande = com; out.reglage = incline(max, out.piston, com);
+  }
+  // Pistons : une rotule dans le plateau, la tête dans son logement
+  const geo = revol(profilPiston(detail), M.chrome, { n: detail ? 22 : 12 }).geometry, P = exemplaires(geo, M.chrome, n), S = detail && exemplaires(souder(...[0.0145, 0.0095].map((d) => bague(L - d - 0.0009, L - d + 0.0009, 0.0118, 0.01335, M.sombre, { n: 22 }))).children[0].geometry, M.sombre, n); out.pistons = groupe(P, ...(S ? [S] : [])); for (const q of out.pistons.children) { q.userData.vif = true; q.userData.net = true; }
+  let inc = tilt; const tete = (a) => { const y = r * Math.cos(a), z = r * Math.sin(a), dy = rb * Math.cos(a) - y * Math.cos(inc), dz = rb * Math.sin(a) - z; return y * Math.sin(inc) + Math.sqrt(L * L - dy * dy - dz * dz); }; // abscisse de la tête, le long du barillet
+  const rails = [];
+  if (ports && suivie) { // deux boyaux courts et leurs écrous, en deux mailles ; deux longs tronçons d'huile par boyau
+    const tubes = groupe(), tronc = new THREE.CapsuleGeometry(1, 1, 2, 8).rotateZ(Math.PI / 2), ecr = (r) => revol([[0, 0.0125], [0, r], [0.018, r], [0.018, 0.0125]], M.zingue, { n: 6 });
+    for (const s of [1, -1]) { const l = [[x, 0.06, 0.3], [x, 0.04, 0.2], [x, 0, 0.125], [x, 0, 0.0955]].map(([a, h, w]) => [a, h, s * w]), f = flux([...l, [x, 0, s * 0.045]], M.pression, { n: 5, r: 0.0085 }), e1 = ecr(0.023), e2 = ecr(0.021); f.geometry = tronc; rails.push(horsTaille(f)); e1.rotation.y = -s * Math.PI / 2; e1.position.set(x, 0, s * 0.0955); e2.quaternion.setFromUnitVectors(_X, _c.set(0, -0.02, -s * 0.1).normalize()); e2.position.set(...l[0]); tubes.add(maille(new THREE.TubeGeometry(courbe(l), 12, 0.0135, 10), M.verre), e1, e2); }
+    out.arriere.add(incline(max, horsTaille(souder(tubes)), ...rails));
+  }
+  /** t : angle de l'arbre ; sens : +1 quand la pression entre du côté +Z ; a : inclinaison ; q : quantité d'huile passée (par défaut, l'angle). */
+  out.regler = (t, sens = 1, a = inc, q = t) => {
+    inc = a; for (const g of penche) g.rotation.z = a; out.flasque.rotation.x = t; roul.tourner(t); bar.regler(t); cols.regler(t, tete, sens); const co = Math.cos(a), si = Math.sin(a);
+    for (let i = 0; i < n; i++) { const f = (i / n) * TAU + t, y = r * Math.cos(f), z = r * Math.sin(f), h = tete(f), v = rb * Math.cos(f); _b.set(piv, y, z); _c.set(h * co - v * si, h * si + v * co - y, rb * Math.sin(f) - z).normalize(); _q.setFromUnitVectors(_X, _c); _m.compose(_b, _q, _1); for (const o of out.pistons.children) o.setMatrixAt(i, _m); }
+    for (const o of out.pistons.children) { o.instanceMatrix.needsUpdate = true; o.boundingSphere = null; o.boundingBox = null; }
+    if (out.piston) { const y = -0.165 * Math.tan(max - a); out.piston.position.y = y; out.commande.position.y = y + 0.036; out.commande.scale.x = 0.1 - 0.036 - y; }
+    const A = sens > 0 ? M.pression : M.retour, B = sens > 0 ? M.retour : M.pression; if (detail) { teinter(huile[0], A); teinter(huile[1], B); } rails.forEach((f, i) => { f.avancer((i ? -0.3 : 0.3) * q); teinter(f, i ? B : A); });
+  };
+  out.regler(0); return out;
 }
 
-brise.vue = [0.1, 0.55, 1];
+/** Moteur à pistons à axe brisé, arbre vers -X à partir de x ; version allégée pour les autres mécanismes. tourner(angle, sens) ; incliner(angle) change la cylindrée ;
+ *  orifices : bouches A (+Z) et B (-Z), dans le repère de celui qui appelle ; la conduite y arrive par le côté, le long de Z. */
+export function moteurBrise(x, { e = 1, tilt = BR.max, m = M.gris, ports = false } = {}) {
+  const mo = corpsBrise({ m, tilt, ports }), taille = (o) => { const g = groupe(o); g.scale.setScalar(e); g.position.x = x; return g; }, out = { k: (v) => x + v * e, orifices: [1, -1].map((s) => [x + e * (BR.piv + BR.x * Math.cos(BR.max)), e * BR.x * Math.sin(BR.max), s * e * 0.095]) }; let avant = null, a = tilt, passe = 0;
+  for (const q of ['carter', 'arriere', 'flasque', 'fut', 'pistons']) out[q] = taille(mo[q]);
+  out.incliner = (v) => { a = v; }; out.tourner = (t, sens = 1) => { if (avant != null) passe += borne(t - avant, -1, 1); avant = t; mo.regler(t, sens, a, passe); }; out.tourner(0); avant = null; return out;
+}
+
+const LENT = 45 * RAD; // vitesse de l'arbre à pleine inclinaison, radians par seconde
+let _course = null;
+/** Étape de l'inclinaison, 14 s : 25 degrés, descente à 10, maintien, retour. Le débit ne change pas : la vitesse suit sin(25) / sin(inclinaison). Le retour est calé pour finir sur un piston entier. */
+function course() {
+  if (_course) return _course; const D = 14, N = 700, { max, min, n } = BR, inc = (s, r) => max + (min - max) * (doux((s - 2.5) / 2) - doux((s - r) / 2)), somme = (r) => { const A = [0]; for (let i = 0; i < N; i++) A.push(A[i] + ((LENT * D) / N) * (Math.sin(max) / Math.sin(inc(((i + 0.5) * D) / N, r)))); return A; };
+  const but = Math.round(somme(8).at(-1) / (TAU / n)) * (TAU / n); let a = 6, b = 10; for (let k = 0; k < 24; k++) { const c = (a + b) / 2; if (somme(c).at(-1) < but) a = c; else b = c; }
+  const A = somme(a); _course = { D, inc: (s) => inc(s, a), angle: (s) => { const f = borne(s / D) * N, i = Math.min(N - 1, Math.floor(f)); return A[i] + (f - i) * (A[i + 1] - A[i]); } }; return _course;
+}
+
+/** Leçon du moteur à axe brisé. Fenêtres : l'ensemble [0, 8], la glace [10, 18], les rotules [20, 28], l'inclinaison [30, 44], les deux sens [46, 54]. */
+export function brise({ P, T }, { place = false }) {
+  const e = 1.8, { x, n, R, f0, c0, c1, max } = BR, clos = estFerme(), suivie = huileSuivie() && !clos, mo = corpsBrise({ m: M.noir, detail: true, bout: -0.158 }), poser = (nom, ...o) => { const g = groupe(...o.filter(Boolean)); g.scale.setScalar(e); P(nom, g); return g; };
+  // Orifices à bride : coude de tube tenu par deux demi-brides, puis un bout de boyau clair
+  const coude = (s) => { const z = s * 0.095, l = [[x, 0, z + s * 0.012], [x, 0, z + s * 0.034], [x + 0.008, 0, z + s * 0.052], [x + 0.026, 0, z + s * 0.061], [x + 0.046, 0, z + s * 0.062]], tube = maille(new THREE.TubeGeometry(courbe(l), 22, 0.0166, 18), M.zingue), fin = revol([[0, 0.0135], [0, 0.0205], [0.003, 0.022], [0.0145, 0.022], [0.0165, 0.0205], [0.0165, 0.0135]], M.zingue, { n: 6 }), g = fin.geometry.toNonIndexed(); g.computeVertexNormals(); fin.geometry = g; fin.position.set(x + 0.044, 0, z + s * 0.062);
+    const q = groupe(brideSAE([x, 0, z], [0, 0, s], 0.0135), tube, fin); if (suivie && !place) { const v = maille(new THREE.CylinderGeometry(0.0135, 0.0135, 0.045, 20, 1, true).rotateZ(Math.PI / 2), M.verre), b = revol([[0.1155, 0.0125], [0.1155, 0.0162], [0.1215, 0.0162], [0.1215, 0.0125]], M.zingue, { n: 20 }); v.position.set(x + 0.095, 0, z + s * 0.062); b.position.set(x - 0.001, 0, z + s * 0.062); q.add(v, b); } return horsTaille(souder(q)); };
+  const filet = (s) => suivie && flux([[x + (place ? 0.05 : 0.112), 0, s * 0.157], [x + 0.046, 0, s * 0.157], [x + 0.022, 0, s * 0.155], [x + 0.004, 0, s * 0.142], [x, 0, s * 0.12], [x, 0, s * 0.085], [x - 0.001, 0, s * 0.058], [x - 0.012, 0, s * 0.049], [0.179, 0, s * 0.0478]], M.pression, { n: 22, r: 0.0066 }), fa = filet(1), fb = filet(-1);
+  const drain = groupe(adaptateur([0.012, 0.0875, 0], 0.0075), ...(place || clos ? [] : [boutDeBoyau(0.012, 0, 0.104, 0.138, 0.0075)])); drain.rotation.x = 130 * RAD; const fd = suivie && flux([[0.012, ...polaire(0.074, 130 * RAD)], [0.012, ...polaire(0.1, 130 * RAD)], [0.012, ...polaire(place ? 0.106 : 0.134, 130 * RAD)]], M.huile, { n: 6, r: 0.0036 });
+  const visser = semis([...(clos ? [1, -1] : [-1]).flatMap((b) => [-0.018, 0.014].map((a) => [x + a, 0.115, b * 0.025]))], [0, 1, 0], { d: 0.008, genre: 'chc', rondelle: false, m: M.sombre }), dos = semis([[0.066, -0.06], [-0.112, 0.06], [-0.112, -0.06], ...(clos ? [[0.066, 0.06]] : [])].map(([y, z]) => [0.226, y, z]), [1, 0, 0], { d: 0.011, genre: 'chc', rondelle: false, m: M.sombre }); mo.arriere.add(incline(max, souder(visser, dos, bouchon([x, -0.1318, 0], [0, -1, 0], 0.024))));
+  if (clos) {
+    poser('Carter coudé', mo.carter, plaquette([-0.022, 0, 0.0862], [0, 0, 1], 0.05, 0.028)); poser('Carter arrière à deux orifices', mo.arriere); poser('Arbre cannelé', mo.flasque); poser('Orifices A et B', incline(max, coude(1), coude(-1))); poser('Drain', horsTaille(drain)); return;
+  }
+  const verre = maille(new THREE.CylinderGeometry(R, R, dosBarillet(R) - f0, 52, 1, true).rotateZ(Math.PI / 2).translate((f0 + dosBarillet(R)) / 2, 0, 0), M.verre), demi = (o) => { const q = revol([[f0, c0], [f0, R], [0.149, R], [dosBarillet(0.066), 0.066], [dosBarillet(c1), c1]], M.sombre, { n: 48, ...o }), d = q.isMesh ? q : q.children[0]; d.removeFromParent(); voiler(d); delete d.userData.opaque; return net(d); }, dessus = demi({ a0: -Math.PI / 2, da: Math.PI }), barG = mo.penche(mo.barillet, verre, dessus), axeG = mo.penche(mo.axe);
+  poser('Carter coudé', mo.carter); poser('Carter arrière à deux orifices', mo.arriere); poser('Arbre et plateau', mo.flasque); poser('Roulements coniques', mo.roulements); poser('Pistons à rotule', mo.pistons); poser('Barillet', barG); poser('Glace à deux lumières', mo.penche(mo.glace, ...mo.lumieres)); poser('Axe central et ressort', axeG);
+  poser('Huile des logements', mo.penche(mo.cols)); poser('Piston de réglage', mo.reglage); poser('Orifice A', incline(max, coude(1), ...(fa ? [fa] : []))); poser('Orifice B', incline(max, coude(-1), ...(fb ? [fb] : []))); poser('Drain', horsTaille(drain), fd);
+  const c = course();
+  T((t) => {
+    const vue = !place && t >= 9 && t < 19 ? 'glace' : 'coupe', coupe = vue === 'coupe'; let a = t * LENT, inc = max, q = a, sens = 1;
+    if (!place && t >= 29 && t < 45) { const s = borne(t - 30, 0, c.D); a = c.angle(s); inc = c.inc(s); q = t * LENT; }
+    else if (!place && t >= 45) { const s = borne(t - 46, 0, 8); sens = s < 4 ? 1 : -1; a = Math.PI * doux(s < 4 ? s / 4 : (8 - s) / 4); q = a; }
+    voir(coupe, mo.carter, mo.flasque, mo.roulements, mo.pistons, mo.barillet, dessus, mo.axe, drain, fd); voir(!coupe, verre); voir(coupe && (place || t < 19 || t >= 29), mo.retenue); mo.regler(a, sens, inc, q);
+    const A = sens > 0 ? M.pression : M.retour, B = sens > 0 ? M.retour : M.pression; if (suivie) { fa.avancer(q * 0.16); teinter(fa, A); fb.avancer(-q * 0.16); teinter(fb, B); fd.avancer(t * 0.05); }
+  });
+}
+brise.vue = [0.12, 0.8, 1]; brise.ecorche = true;
