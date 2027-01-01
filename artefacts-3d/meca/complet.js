@@ -15,8 +15,9 @@ export function mecanismesDe(id, base) {
     for (const t of new Set([PLACES[base], PLACES[id]])) if (t) t[nom] = { ...pose, ...(t === PLACES[id] ? COMPOSANTS[id]?.[cle] : null), nom: quoi };
     return [nom, l.f, { ...l.o, ...l.oSur?.[base] }, `${l.role} Repérage sur cette foreuse : ${STATUTS[statut][0].toLowerCase()}.${precision ? ` ${precision}` : ''}`, feuille];
   });
-  return [...electricite(base), ...[...MECANISMES[base], ...plus].map((m) => {
+  return [...electricite(base), ...[...MECANISMES[base], ...plus].map((m) => { // les noms et les options de liste.js l'emportent
     const l = leconDe(m), air = l?.id === 'emerillon' && m[2]?.fluide === 'air';
+    if (l?.oSur?.[base]) m = [m[0], m[1], { ...l.oSur[base], ...m[2] }, ...m.slice(3)]; // la construction propre à cette foreuse
     return Object.assign([...m], l && { trajet: air ? AIR : l.trajetSur[base] || l.trajet, fluide: air ? "l'air" : l.fluide, allure: l.allure, plein: l.plein });
   })];
 }

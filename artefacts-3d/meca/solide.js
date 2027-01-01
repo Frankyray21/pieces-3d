@@ -50,14 +50,14 @@ export function quartier(a = -15, b = 105, x0 = -5, x1 = 5, R = 5) {
   return maille(g, M.coupe);
 }
 
-const CUITS = (globalThis.__SOLIDES__ ||= {}), faits = new Map();
+const CUITS = globalThis.__SOLIDES__ ? deballer(globalThis.__SOLIDES__) : {}, faits = new Map();
 /** Un solide taillé, sous un nom qui dit tout ce qui le fait changer (options, ouvert ou fermé). Le calcul ne se fait qu'une fois. Rend un groupe : une maille par matière. */
 export function cuire(nom, tailler) {
-  if (!faits.has(nom)) faits.set(nom, CUITS[nom] ? CUITS[nom].map(decoder) : separer(tailler()));
+  if (!faits.has(nom)) faits.set(nom, CUITS[nom] ? CUITS[nom]() : separer(tailler()));
   return groupe(...faits.get(nom).map(([g, m]) => maille(g, M[m] || M.gris)));
 }
-/** Solides calculés depuis l'ouverture de la page, sous une forme compacte : sert à la construction de la page, qui les emporte déjà faits. */
-export const cuits = () => Object.fromEntries([...faits].map(([k, L]) => [k, L.map(coder)]));
+/** Solides calculés jusqu'ici, emballés pour la page (octets) : scripts/cuire-solides.mjs s'en sert ; la page les compresse et les rend par globalThis.__SOLIDES__. */
+export const cuits = () => emballer([...faits]);
 /** Une géométrie par matière, sommets communs réunis. */
 function separer(r) {
   const b = brosse(r), G = b.geometry, P = G.attributes.position, R = G.attributes.normal, I = G.index, mats = [].concat(b.material), n = I ? I.count : P.count, par = new Map();
@@ -72,12 +72,39 @@ function separer(r) {
   return [...par].filter(([, q]) => q.idx.length).map(([nom, q]) => [geo(q.pos, q.nor, q.idx), nom]);
 }
 function geo(pos, nor, idx) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2)); g.setIndex(idx); return g; }
-const b64 = (t) => { const u = new Uint8Array(t.buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
-const lire = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
-/** Positions sur 16 bits dans leur boîte, normales sur 8 bits. */
-function coder([g, m]) {
-  const P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index.array, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const k = i % 3; mn[k] = Math.min(mn[k], P[i]); mx[k] = Math.max(mx[k], P[i]); }
-  const e = mx.map((v, k) => Math.max(1e-6, v - mn[k]) / 65535);
-  return [m, mn.map((v) => +v.toFixed(6)), e.map((v) => +v.toPrecision(7)), b64(Uint16Array.from(P, (v, i) => Math.round((v - mn[i % 3]) / e[i % 3]))), b64(Int8Array.from(N, (v) => Math.round(v * 127))), b64(P.length / 3 > 65535 ? Uint32Array.from(I) : Uint16Array.from(I)), P.length / 3 > 65535 ? 1 : 0];
+// Emballage : un en-tête JSON, puis pour chaque matière les positions sur 13 bits dans leur boîte, les normales sur 8 bits et les numéros des sommets.
+// Chaque suite est écrite en écarts, octets bas puis octets hauts : elle se compresse alors trois fois mieux.
+const PAS = 8191, zig = (q) => (q << 1) ^ (q >> 31), zag = (q) => (q >>> 1) ^ -(q & 1);
+function ecrire(vals, large) { const n = vals.length, u = new Uint8Array(n * large); vals.forEach((v, i) => { for (let k = 0; k < large; k++) u[k * n + i] = (v >>> (8 * k)) & 255; }); return u; }
+function relire(u, de, n, large) { const r = new Uint32Array(n); for (let k = 0; k < large; k++) for (let i = 0, j = de + k * n; i < n; i++) r[i] |= u[j + i] << (8 * k); return r; }
+function emballer(liste) {
+  const entete = [], morceaux = [];
+  for (const [nom, L] of liste) entete.push([nom, L.map(([g, m]) => {
+    const P0 = g.attributes.position.array, N0 = g.attributes.normal.array, rang = new Map(), I = [...g.index.array].map((i) => { if (!rang.has(i)) rang.set(i, rang.size); return rang.get(i); }); // sommets dans l'ordre où ils servent
+    const ordre = [...rang.keys()], nv = ordre.length, P = ordre.flatMap((i) => [P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2]]), N = ordre.flatMap((i) => [N0[i * 3], N0[i * 3 + 1], N0[i * 3 + 2]]), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < P.length; i++) { const k = i % 3; mn[k] = Math.min(mn[k], P[i]); mx[k] = Math.max(mx[k], P[i]); }
+    const e = mx.map((v, k) => Math.max(1e-6, v - mn[k]) / PAS), dp = [], dn = [], di = []; let haut = 0;
+    for (let k = 0; k < 3; k++) for (let v = 0, avant = 0; v < nv; v++) { const q = Math.round((P[v * 3 + k] - mn[k]) / e[k]); dp.push(zig(q - avant)); avant = q; }
+    for (let k = 0; k < 3; k++) for (let v = 0, avant = 0; v < nv; v++) { const q = Math.round(N[v * 3 + k] * 127); dn.push((q - avant) & 255); avant = q; }
+    for (const i of I) { di.push(haut - i); if (i === haut) haut++; }
+    morceaux.push(ecrire(dp, 2), ecrire(dn, 1), ecrire(di, 3)); return [m, nv, I.length, mn.map((v) => +v.toFixed(6)), e.map((v) => +v.toPrecision(7))];
+  })]);
+  const tete = new TextEncoder().encode(JSON.stringify(entete)), r = new Uint8Array(4 + tete.length + morceaux.reduce((n, q) => n + q.length, 0)); new DataView(r.buffer).setUint32(0, tete.length); r.set(tete, 4);
+  let au = 4 + tete.length; for (const q of morceaux) { r.set(q, au); au += q.length; } return r;
 }
-function decoder([m, mn, e, p, n, i, long]) { const P = Float32Array.from(lire(p, Uint16Array), (v, k) => mn[k % 3] + v * e[k % 3]), N = Float32Array.from(lire(n, Int8Array), (v) => v / 127); return [geo(P, N, [...lire(i, long ? Uint32Array : Uint16Array)]), m]; }
+/** Solides d'un ou plusieurs emballages (ArrayBuffer ou Uint8Array) : { nom: () => [[géométrie, matière], ...] }, dépliés à la première demande. */
+function deballer(paquets) {
+  const sortie = {};
+  for (const p of [].concat(paquets)) {
+    const u = new Uint8Array(p), nt = new DataView(u.buffer, u.byteOffset).getUint32(0); let au = 4 + nt;
+    for (const [nom, L] of JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + nt)))) {
+      const de = au; for (const [, nv, ni] of L) au += nv * 6 + nv * 3 + ni * 3;
+      sortie[nom] = () => { let a = de; return L.map(([m, nv, ni, mn, e]) => {
+        const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), dp = relire(u, a, nv * 3, 2), dn = u.subarray(a + nv * 6, a + nv * 9), di = relire(u, a + nv * 9, ni, 3); a += nv * 9 + ni * 3;
+        for (let k = 0; k < 3; k++) for (let v = 0, p0 = 0, n0 = 0; v < nv; v++) { p0 += zag(dp[k * nv + v]); P[v * 3 + k] = mn[k] + p0 * e[k]; n0 = ((n0 + dn[k * nv + v]) << 24) >> 24; N[v * 3 + k] = n0 / 127; }
+        let haut = 0; const I = [...di].map((q) => { const i = haut - q; if (i === haut) haut++; return i; }); return [geo(P, N, I), m];
+      }); };
+    }
+  }
+  return sortie;
+}

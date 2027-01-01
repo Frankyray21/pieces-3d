@@ -19,12 +19,14 @@ const patte = (nom, feuille) => [nom, F.stabilisateur, { nom }, "L'huile entre p
 const emerillon = (fluide, feuille) => [fluide === 'eau' ? "Émerillon d'eau" : "Joint tournant d'air", F.emerillon, { fluide }, `Le corps et le boyau restent immobiles pendant que la broche tourne. La garniture empêche ${fluide === 'eau' ? "l'eau" : "l'air"} de fuir entre les deux.`, feuille];
 const hydro = (texte) => ['Transmission hydrostatique', E.hydrostatique, {}, texte];
 
+const DEUX_ETAGES = "Deux étages coulissent l'un sur l'autre autour de tiges fixes : la course dépasse la moitié du mât.";
+
 const STM = [
   pompes(['Pompe A11VO130', 'Pompe A10VO45, repère 22', 'Pompe A10VO45, repère 27'], 'P069', ' La STM-1500 en a trois.'),
   circuit({ pompe: 'Pompe', distributeur: 'Distributeur de la console', refroidisseur: 'Refroidisseurs AB-1202', filtre: 'Filtre RTF-47' }),
   ['Tête de forage', F.tete, { z1: 12, z2: 24, rangs: 3, vitesses: 4 }, "Le moteur à pistons entraîne la transmission Funk à quatre vitesses, puis une chaîne triple fait tourner la broche creuse. Le levier fait glisser les engrenages de l'arbre principal : chaque paire donne une vitesse, et la quatrième est directe. L'eau et les tiges passent au centre. Les nombres de dents sont supposés, sauf le pignon de 14 dents.", 'P048'],
   mandrin('P052'), serre('P032'),
-  ["Vérin d'avance", F.avance, { type: 'corps', tete: 'Table et tête de forage' }, "La tige du vérin tient à la poutre et le fût tire la table : la tête avance pendant qu'elle fait tourner les tiges.", 'P021'],
+  ["Vérin d'avance à deux étages", F.avance, { type: 'tele', tete: 'Table et tête de forage' }, `${DEUX_ETAGES} La tête avance pendant qu'elle fait tourner les tiges.`, 'P021'],
   treuil(14, 28, 'P042', 'White RE12'),
   eau('P036', ' Le schéma ne montre pas les cotes de la pompe Bean 435.'), emerillon('eau', 'P029'),
   orbital("L'huile gonfle les chambres d'un côté du rotor et se vide de l'autre. Le rotor roule dans son anneau : six petits mouvements d'orbite pour un tour d'arbre, donc un moteur lent et fort. C'est le genre de moteur du treuil et de la pompe à eau."),
@@ -36,7 +38,7 @@ const DR1500 = [
   circuit({ distributeur: 'Distributeur M4-12-3' }),
   ['Tête de rotation XBH', F.tete, { z1: 12, z2: 24, rangs: 3 }, "Moteur Rexroth à pistons, transmission Fairfield, puis chaîne triple de 12 à 24 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P012'],
   mandrin('P018'), serre('P021'),
-  ["Vérin d'avance de 61 po", F.avance, { type: 'corps', tete: 'Table et tête XBH' }, "La tige du vérin tient au mât et le fût tire la table avec la tête.", 'P005'],
+  ["Vérin d'avance de 61 po", F.avance, { type: 'corps', tete: 'Table et tête XBH' }, "La tige du vérin tient au pied du mât, du côté du trou, et le fût tire la table avec la tête.", 'P004'],
   treuilDirect(52, 0.0093, 'P014'), eau('P010'), patte("Vérin d'inclinaison et valve de retenue"),
   orbital("L'huile gonfle les chambres d'un côté du rotor et se vide de l'autre. Le rotor roule dans son anneau : un moteur lent et fort, comme celui du treuil."),
 ];
@@ -45,19 +47,18 @@ const LP12 = [
   pompes(['Pompe principale', 'Pompe de service'], null, " Ce groupe alimente le forage, moteur diesel arrêté."),
   hydro("La pompe et les moteurs de roue forment une boucle fermée. Quand le plateau de la pompe penche de l'autre côté, l'huile change de sens et le porteur recule. Le schéma montre un moteur à axe brisé ; les roues de la LP12 ont des moteurs à pistons radiaux."),
   ['Moteur de roue à pistons radiaux', E.radial, { n: 10, lobes: 9 }, "Dix pistons poussent leurs galets contre une came à neuf lobes. L'huile entre dans les cylindres dont le galet descend une pente : la came et la roue tournent.", 'P123'],
-  ['Frein et réducteur', E.reducteur, { etages: 2, sortie: 'bride' }, "Les disques sont serrés par des ressorts et relâchés par l'huile. Les étages épicycloïdaux ralentissent le moteur et augmentent la force. Schéma général : le moteur de roue de la LP12 entraîne la roue directement.", 'P129'],
   ['Direction articulée', F.direction, {}, "Une soupape proportionnelle envoie l'huile à deux vérins, un de chaque côté de l'articulation : l'un pousse pendant que l'autre tire, et le porteur se plie en son milieu.", 'P189'],
   ["Couronne d'orientation", E.visCouronne, { vis: 1 }, "Un moteur hydraulique tourne une vis sans fin qui fait pivoter la couronne et le bras. La vis ne peut pas être entraînée par la charge : la position tient toute seule."],
   circuit({ verin: 'Vérin du bras ou de la glissière' }),
   ['Tête de rotation XHS', F.tete, { z1: 10, z2: 28, rangs: 2 }, "Moteur à pistons, transmission à deux vitesses, puis chaîne double de 10 à 28 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P024'],
   mandrin('P022'), serre('P023'),
-  ["Vérin d'avance de 41 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient à la glissière et le fût tire la table avec la tête.", 'P014'],
+  ["Vérin d'avance de 41 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient au pied de la glissière, du côté du trou, et le fût tire la table avec la tête.", 'P015'],
   treuilDirect(50, 0.0125, 'P012'), eau(null), patte('Vérin stabilisateur et valve de retenue'),
 ];
 const C5200 = [
-  pompes(['Pompe A10VO71', 'Pompe A10VO28'], 'F10'), circuit({ distributeur: 'Banc de distributeurs' }), chenille(2, 'F07', 'Moteur orbital OMS'),
+  pompes(['Pompe A10VO71', 'Pompe A10VO28'], 'F10'), circuit({ distributeur: 'Banc de distributeurs' }), chenille(2, 'F05', 'Moteur orbital OMS'),
   ['Tête de rotation', F.tete, { entr: 'engrenage', z1: 15, z2: 74, moteurs: 2, moteur: 'orbital', boite: false, fluide: 'air' }, "Deux moteurs orbitaux font tourner chacun un pignon contre la même grande roue. L'air du marteau passe dans la broche creuse. Les nombres de dents sont supposés.", 'F18'],
-  ["Vérin d'avance à double tige", F.avance, { type: 'double', tete: 'Table et tête de rotation' }, "La tige traverse tout le mât et reste fixe. C'est le fût qui se déplace, avec la même force dans les deux sens.", 'F14'],
+  ["Vérin d'avance à deux étages", F.avance, { type: 'tele', fut: 'rouge', bouts: 'brides', attache: 'tenons', tete: 'Table et tête de rotation' }, DEUX_ETAGES, 'F14'],
   marteau, emerillon('air'),
   ['Pivotement du mât', F.actionneur, { type: 'helice', charge: 'Support du mât' }, "L'huile pousse un piston à dents en hélice. En glissant, il tourne contre la couronne fixe et fait tourner l'arbre encore plus."],
   orbital("L'huile gonfle les chambres d'un côté du rotor et se vide de l'autre. Le rotor roule dans son anneau : un moteur lent et fort, monté sur la tête et sur les chenilles."),
@@ -65,7 +66,7 @@ const C5200 = [
 const C5200P = [...C5200.slice(0, 6), booster(null), eau('F12'), ...C5200.slice(6), patte("Vérin d'appui et valve d'équilibrage")];
 const C6200 = [...C5200, eau(null), patte('Vérin stabilisateur et valve de retenue')];
 const TOPDRIVE = (feuille) => ['Tête de rotation', F.tete, { entr: 'engrenage', z1: 15, z2: 74, moteurs: 2, moteur: 'orbital', boite: false, fluide: 'air' }, "Deux moteurs hydrauliques font tourner chacun un pignon de 15 dents contre la même roue de 74 dents. L'air du marteau passe dans la broche creuse.", feuille];
-const TELE = (feuille) => ["Vérin d'avance télescopique", F.avance, { type: 'tele', tete: 'Table et tête de rotation' }, "Deux étages coulissent l'un dans l'autre : la course est longue et le vérin replié reste court.", feuille];
+const TELE = (feuille) => ["Vérin d'avance télescopique", F.avance, { type: 'tele', tete: 'Table et tête de rotation' }, DEUX_ETAGES, feuille];
 
 export const MECANISMES = {
   'stm-1500': STM, 'dr1500-u': DR1500, 'lp12-4845': LP12, 'cubex-mri-5200': C5200P, 'cubex-mri-6200': C6200,
@@ -76,7 +77,7 @@ export const MECANISMES = {
     circuit({}), ['Réducteur de roue', E.reducteur, { etages: 2, sortie: 'roue', satellites: [3, 4] }, "Réducteur Brevini à deux étages : trois satellites au premier, quatre au second. Chaque étage tourne moins vite et plus fort. Douze ressorts serrent les disques du frein, l'huile les relâche.", 'P006'],
     ['Double vis sans fin de la table', E.visCouronne, { vis: 2 }, "Deux moteurs tournent chacun une vis sans fin. Elles font pivoter la table et la tiennent en place, sans jeu.", null],
     ['Tête de rotation XHS', F.tete, { z1: 11, z2: 23, rangs: 2 }, "Moteur à pistons, transmission Fairfield, puis chaîne de 11 à 23 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P018'],
-    mandrin('P019'), serre('P020'), ["Vérin d'avance de 40 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient au mât et le fût tire la table avec la tête.", 'P016'],
+    mandrin('P019'), serre('P020'), ["Vérin d'avance de 40 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient au pied du mât, du côté du trou, et le fût tire la table avec la tête.", 'P016'],
     treuilDirect(60, 0.0125, 'P024'), eau('P004', ' Un moteur hydraulique entraîne la pompe Pratissoli.'), patte("Patte stabilisatrice et valve de retenue"),
   ],
   'epiroc-diamec-u6': [

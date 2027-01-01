@@ -117,7 +117,7 @@ function situer(root, id, pose, nom, objets, meca) {
   const voisin = pose.ech ? pose.ech.map((q) => trouver(root, q)) : [], pignon = pose.ech && meca.userData.parts.find((p) => /^Pignon|^Vis à filets/.test(p.userData.partRef))?.children[0].position;
   const entraxe = pignon && voisin.every((l) => l.length) ? { C: Math.hypot(pignon.y, pignon.z), u: [pignon.y, pignon.z] } : null;
   let X, Y;
-  if (pose.axes) [X, Y] = pose.axes; else if (pose.x === 'vers') { // arbre tourné vers le boîtier
+  if (pose.axes) [X, Y] = pose.axes.map((a) => (Array.isArray(a) ? V(...a) : a)); else if (pose.x === 'vers') { // arbre tourné vers le boîtier
     X = pose.axes0[0].clone(); if (X.dot(pose.centre0.clone().sub(c)) < 0) X.negate(); Y = pose.axes0[1].clone();
   } else if (pose.y === 'long') { Y = dir('long'); X = V(1).addScaledVector(Y, -Y.x); if (X.lengthSq() < 0.05) X = V(0, 0, 1).addScaledVector(Y, -Y.z); X.normalize(); } else {
     X = dir(pose.x); // une ligne d'arbre à peine penchée est droite

@@ -303,10 +303,10 @@ async function montrer(l, ferme, garder = false) {
     const { model, suite } = monter({ ...l, o: options(l, seule) }, ferme, huile && !ferme && mode === 'lecons' && !!l.trajet);
     if ((l.variante || l.variantes) && mode === 'lecons') ecrireEtape();
     Object.assign(model.root.userData, { regard: new THREE.Vector3(...model.view.dir).normalize(), centre: new THREE.Box3().setFromObject(model.root).getCenter(new THREE.Vector3()) });
-    viewer.setModel(model); ouvrirDevant([]); tics = suite; affiche = l; if (ecran && mode === 'lecons') dire(); if (!garder) cadrer(); touche = null; ancres.clear(); preparerCalque();
+    viewer.setModel(model); ouvrirDevant([]); tics = suite; affiche = l; if (ecran && mode === 'lecons') dire(); touche = null; ancres.clear(); preparerCalque(); rembobiner(); if (!garder) cadrer(); // d'abord l'instant de l'étape, puis son cadrage
+    ecrireTrajet(seule);
     $('scene').setAttribute('aria-label', mode === 'quiz' ? 'Mécanisme à reconnaître, en 3D' : `Schéma 3D animé : ${l.nom}${ferme ? ', vu de dehors' : ', ouvert'}`);
     $('attente').hidden = true;
-    rembobiner();
   } catch (e) { console.error(e); $('attente').textContent = "La 3D n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
 }
 
@@ -319,11 +319,12 @@ function place([id, , , feuille, , ref]) {
   return ref || l[1].length ? [l[0], [...l[1], ...(ref ? [ref] : [])]] : null;
 }
 // Mécanisme de chaque leçon dans la table des places (meca/places.js), ou pose générale sur la pièce de la ligne.
-const TABLE = { 'groupe-electrique': /^Moteur électrique/, 'groupe-diesel': /^Moteur diesel/, hydrostatique: /^Transmission/, triplex: /^Pompe à eau/, surcompresseur: /^Surcomp/, circuit: /^Circuit/, 'verin-corps': /^Vérin d'avance/, 'verin-double': /^Vérin d'avance/, 'verin-tele': /^Vérin d'avance/, radial: /^Moteur de roue/, helice: /^Pivot|^Actionneur du|^Manipul/, cremaillere: /^Actionneur à/, reducteur: /^Réducteur/, chenille: /^Entraînement/, vis: /^Couronne|^Double vis/, 'tete-chaine': /^Tête/, 'tete-engrenage': /^Tête|^Rotation/, direction: /^Direction/, mandrin: /^Mandrin/, 'porte-tige': /^Porte-tige/, treuil: /^Treuil|^Palan/, marteau: /^Marteau/, emerillon: /^Émerillon|^Joint/, carrousel: /^Carrousel/, positionneur: /^Positionneur/, equilibrage: /valve/, frein: /^Frein/ };
+const TABLE = { 'groupe-electrique': /^Moteur électrique/, 'groupe-diesel': /^Moteur diesel/, hydrostatique: /^Transmission/, triplex: /^Pompe à eau/, surcompresseur: /^Surcomp/, circuit: /^Circuit/, 'verin-corps': /^Vérin d'avance/, 'verin-double': /^Vérin d'avance à action/, 'verin-tele': /^Vérin d'avance/, radial: /^Moteur de roue/, helice: /^Pivot|^Actionneur du|^Manipul/, cremaillere: /^Actionneur à/, reducteur: /^Réducteur/, chenille: /^Entraînement/, vis: /^Couronne|^Double vis/, 'tete-chaine': /^Tête/, 'tete-engrenage': /^Tête|^Rotation/, direction: /^Direction/, mandrin: /^Mandrin/, 'porte-tige': /^Porte-tige/, treuil: /^Treuil|^Palan/, marteau: /^Marteau/, emerillon: /^Émerillon|^Joint/, carrousel: /^Carrousel/, positionneur: /^Positionneur/, equilibrage: /valve/, frein: /^Frein/ };
 const GRAND = { x: 'grand' }, DEBOUT = { y: 'long' };
-const POSES = { pompe: GRAND, engrenages: GRAND, distributeur: { x: 'grand', k: 1.5 }, 'banc-ouvert': GRAND, 'banc-ferme': GRAND, 'banc-ls': GRAND, 'bloc-fore': GRAND, decharge: { x: 'grand', k: 1.3 }, accumulateur: DEBOUT, filtre: DEBOUT, 'axe-brise': GRAND, orbital: GRAND, equilibrage: { y: 'long', max: 1.3 }, frein: { x: 'dehors' }, helice: GRAND };
+const POSES = { pompe: GRAND, engrenages: GRAND, distributeur: GRAND, 'banc-ouvert': GRAND, 'banc-ferme': GRAND, 'banc-ls': GRAND, 'bloc-fore': GRAND, decharge: { x: 'grand', k: 1.3 }, accumulateur: DEBOUT, filtre: DEBOUT, 'axe-brise': GRAND, orbital: GRAND, equilibrage: { y: 'long', max: 1.3 }, frein: { x: 'dehors' }, helice: GRAND };
 const PRECIS = { // la pièce de la ligne est un ensemble plus grand que le mécanisme : longueur et décalage dans cet ensemble (m)
-  'orbital.stm-1500': { chemin: '4>18', x: 'grand' }, // le moteur White du treuil, pas le treuil entier
+  'orbital.stm-1500': { chemin: '4>18', x: 'grand' }, // le petit moteur lui-même, pas le treuil, la pompe à eau ou la chenille qu'il entraîne
+  'orbital.dr1500-u': { chemin: '3>3>7', x: 'x' }, 'orbital.dr600-mu': { chemin: 'A>24>1', x: 'z' }, 'orbital.cubex-mri-6200': { chemin: 'F05>30>2', x: 'grand' }, 'orbital.epiroc-diamec-u6': { x: 'z', L: 0.2, dec: [0.173, -0.011, -0.006] },
   'pompe.epiroc-diamec-u6': { chemin: '3>B', x: 'x', L: 0.26, dec: [0.27, 0, 0] }, 'pompe.cubex-mri-6200': { x: 'z', L: 0.26, dec: [0.36, 0, 0] },
   'decharge.dr1500-u': { chemin: '2>5', x: 'grand', k: 1.3 }, 'axe-brise.epiroc-diamec-u6': { x: 'f', L: 0.3, dec: [-0.15, 0.25, 0] },
   'filtre.lp12-4845': { chemin: '1>7>3>3', y: 'long' }, 'verin-corps.dr1500-u': { x: 'f' },
@@ -337,7 +338,7 @@ function posage(l, ligne) {
   if (l.f === alimentation) return ELECTRIQUES[ligne[0]] ? { vue: ENSEMBLES[ligne[0]], elec: true } : null;
   const id = ligne[0], precis = PRECIS[`${l.id}.${id}`], t = TABLE[l.id], mesuree = COMPOSANTS[id]?.[l.id];
   if (mesuree) return { vue: ENSEMBLES[id], chemin: [].concat(mesuree.p), meca: [NOMS[l.id] || l.nom, l.f, options(l, id)], pose: mesuree }; // place mesurée sur la vraie pièce
-  const nom = t && Object.keys(PLACES[id] || {}).find((n) => t.test(n)), m = nom && MECANISMES[id].find((q) => q[0] === nom);
+  const nom = t && [(n) => MECANISMES[id].some((q) => q[0] === n), () => true].map((q) => Object.keys(PLACES[id] || {}).find((n) => t.test(n) && q(n))).find(Boolean), m = nom && MECANISMES[id].find((q) => q[0] === nom);
   if (nom) return { vue: ENSEMBLES[id], meca: [nom, l.f, m?.[1] === l.f ? { ...m[2], ...(l.o.type ? { type: l.o.type } : {}), ...l.oSur?.[id] } : options(l, id)], pose: schema(PLACES[id][nom]), table: true };
   const p = place(ligne); return p && { vue: p[0], chemin: precis?.chemin?.split('>') || p[1], meca: [NOMS[l.id] || l.nom, l.f, options(l, id)], pose: precis || POSES[l.id] || GRAND };
 }
@@ -380,7 +381,7 @@ async function situerSurMachine(ligne, garder = false) {
     const pales = []; model.root.traverse((o) => { if (o.isMesh && !o.userData.isEdges) { if (!o.userData.garde) pales.push([o, ouvrable(vraie(o))]); o.renderOrder = 1; } });
     const ancres = pos.elec ? null : ancresDe(model.root, id, l, pos);
     if (ancres && !ancres[0]?.objets.length) throw new Error(`Aucune place pour ${l.id} sur ${id}`);
-    const [posee] = pos.elec ? [brancher(model, id, l)] : placerMecanismes(model, id, null, ([n, f, o], garder) => monter({ ...l, nom: n, f, o }, false, huile, garder), ancres);
+    const [posee] = pos.elec ? [brancher(model, id, l)] : placerMecanismes(model, id, null, ([n, f, o], garder, place) => monter({ ...l, nom: n, f, o }, false, huile, garder, place), ancres);
     for (const g of posee.racines) g.traverse((o) => { o.renderOrder = 2; }); // après la foreuse
     // Changer de modèle recadre tout : on garde le point de vue, sauf si un cadrage était en cours.
     const oeil = garder && !viewer.tweens.some((t) => t.kind === 'camera') && [viewer.camera.position.clone(), viewer.controls.target.clone()];
@@ -389,7 +390,7 @@ async function situerSurMachine(ligne, garder = false) {
     lieu = { id, vue, traits: posee.traits, nom: l.f === commande ? 'circuit de commande' : pos.elec ? (id === 'cubex-mri-5200' ? 'alimentation électrique (1000 V au manuel)' : 'alimentation 600 V') : /n'est pas dessinée/.test(posee.pose.libre) ? `${nom} (pièce absente du modèle 3D)` : nom, ligne, objets: posee.racines, regard: posee.regard, haut: !!posee.pose.haut, pres: true, habits: couler(new Map(pales), boyauxRelies(conduitsDe(model), id, l.id, posee.meca[0]), true, conduitsDe(model).periode) }; flux = [...fluides.values()];;
     vetir(); preparerCalque(); if (l.variante || l.variantes) ecrireEtape(); if (garder) poser(); else rembobiner(); lieu.objets.forEach((g, i) => { g.visible = !i; }); percer();
     $('scene').setAttribute('aria-label', `${nom} : mécanisme animé à sa place sur la ${FOREUSES[id]}, en 3D`);
-    $('attente').hidden = true; boutonDehors(); if (ecran) dire(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
+    $('attente').hidden = true; ecrireTrajet(id); boutonDehors(); if (ecran) dire(); cadrerLieu(); if (oeil) viewer._moveCamera(...oeil, true); vueSituee = ''; legender();
   } catch (e) { console.error(e); $('attente').textContent = "La foreuse n'a pas pu s'ouvrir sur cet appareil. Ferme d'autres onglets, puis rouvre la page."; }
 }
 // ------------------------------------------------------------------ tous les mécanismes
@@ -591,7 +592,7 @@ function legender() {
   $('ici').hidden = !lieu || lieu.tous || !$('carte').hidden; $('ici').textContent = lieu ? `${foreuse && foreuse !== lieu.id ? `Pas repéré sur la ${FOREUSES[foreuse]}. ` : ''}${FOREUSES[lieu.id]} : ${lieu.nom}` : '';
   if (lieu?.tous) { if (noms) lieu.liste.forEach((q, i) => (choisi < 0 || choisi === i) && l.push([`#${i}`, q.nom, i + 1])); } else if (viewer.model && mode === 'lecons') {
     if (!clos) (etape()?.[3] || []).forEach(([debut, texte], i) => {
-      let p = pieces.find((k) => k.startsWith(debut) && !l.some(([q]) => q === k)) || pieces.find((k) => k.startsWith(debut)) || pieces.find((k) => k.includes(debut)), t = texte;
+      let p = pieces.find((k) => k.startsWith(debut) && !l.some(([q]) => q === k)) || pieces.find((k) => (k.startsWith(debut) || k.includes(debut)) && (!lieu || !l.some(([q]) => q === k))), t = texte; // jamais deux repères sur la même pièce
       if (!p && debut.includes(' : ')) { const [tete, reste] = debut.split(' : '); p = pieces.find((k) => k.includes(` : ${reste}`)); if (p && t === tete) t = p.split(' : ')[0]; } // la même pièce, sous le nom qu'elle a sur cette foreuse
       for (const ou of ['etape', 'carte']) { const li = $(ou)?.querySelectorAll('ol li')[i]; if (li) li.hidden = !!lieu && !p; }
       if (p || !lieu) l.push([p, t, i + 1]);
@@ -604,14 +605,16 @@ function legender() {
   if (points && touche && reperes.length) { const d = reperes.at(-1); if (d.piece === touche) { d.chip.textContent = d.texte; d.chip.className = 'nom'; d.chip.style.cssText = 'width:max-content;height:auto;border-radius:5px;padding:2px 8px'; } }
   if (viewer.model) { vueSituee = ''; viewer.camera.updateMatrixWorld(); situer(); placer(); }
 }
+let placeA = 0; // instant du dernier placement
 function placer() {
   const L = $('scene').clientWidth, H = $('scene').clientHeight, points = L < 620 || (ecran && H < 500);
   if (points !== $('reperes').classList.contains('points')) { $('reperes').classList.toggle('points', points); document.body.classList.toggle('large', !points); legender(); return; }
+  const ici = performance.now(), dt = (ici - placeA) / 1000, suit = dt > 0.2 || viewer.tweens.some((t) => t.kind === 'camera') ? 1 : 1 - Math.exp(-dt / 0.08); placeA = ici; // le point suit sa pièce au même pas sur un appareil lent ou rapide
   const cotes = [[], []];
   for (const r of reperes) {
     const a = ancres.get(r.piece), vu = !!a?.vu; r.chip.hidden = !vu; r.trait.style.display = r.point.style.display = vu && !points ? '' : 'none';
     if (!vu) continue;
-    a.x += (a.vx - a.x) * 0.2; a.y += (a.vy - a.y) * 0.2;
+    a.x += (a.vx - a.x) * suit; a.y += (a.vy - a.y) * suit;
     if (points) { r.chip.style.transform = `translate(${Math.min(L - r.chip.offsetWidth - 4, Math.max(4, a.x - 13))}px, ${a.y - 13}px)`; continue; }
     const c = r.cote ?? (r.cote = a.x > L / 2 ? 1 : 0); cotes[c].push([a, r]);
   }
@@ -685,14 +688,18 @@ function listeComposants() {
   const id = lieu?.id ?? seule ?? ligneOu()[0], l = composants(id), li = (q) => el('li', '', {}, el('button', '', { onclick: () => { const n = piece(q.rep, q.nom); if (lieu?.tous || clos) return; if (lieu ? lieu.objets[0].userData.parts.some((o) => o.userData.partRef === n) : viewer.model?.refs.has(n)) { touche = null; toucher([n]); } else carte(n, `${q.role} Cette pièce n'est pas dessinée sur le modèle 3D ; « Voir seul » la montre.`, [['Fermer', fermerCarte, true]]); if (innerWidth <= 1080) document.querySelector('main').scrollIntoView({ block: 'start' }); } }, el('b', q.rep), el('span', '', {}, q.nom, el('small', q.role))));
   return el('details', '', { id: 'composants', open: $('composants')?.open ?? false, title: id }, el('summary', `Les ${l.length} composants : ${FOREUSES[id]}`), ...[['coffret', 'Dans le coffret'], ['porte', 'Sur la porte'], ['foreuse', 'Sur la foreuse']].flatMap(([ou, t]) => [el('h4', t), el('ul', '', { className: 'liste compo' }, ...l.filter((q) => q.ou.startsWith(ou)).map(li))]));
 }
+/** Foreuse dont la leçon montre la construction, avant même que la 3D ait changé. */
+const celle = () => { const s = lecon.sur.map(([d]) => d); return (!isole && ligneOu()?.[0]) || [foreuse, lieu?.id, seule].find((d) => d && s.includes(d)) || s[0]; };
+/** Chemin du fluide, tel qu'il est sur cette foreuse. */
+function ecrireTrajet(id) { $('trajet')?.replaceChildren(...(lecon.trajetSur?.[id] || lecon.trajet || []).map((s) => el('li', s))); }
 function ecrire() {
   const l = lecon, ici = foreuse ? [...l.sur].sort((a, b) => (b[0] === foreuse) - (a[0] === foreuse)) : l.sur;
   $('lecon').replaceChildren(
     el('h2', l.nom), el('p', l.role, { className: 'role' }), el('section', '', { id: 'etape' }),
-    ...(l.trajet && (l.fluide === "l'huile" || l.id === 'triplex') ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ...(/^banc|^bloc/.test(l.id) ? [['#d99a24', 'sans pression, ou enfermée']] : []), ...(l.id === 'banc-ls' ? [['#8fcf5a', 'signal de charge (LS)']] : [])].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
+    ...(l.trajet && (l.fluide === "l'huile" || l.id === 'triplex') ? [el('div', '', { className: 'huiles' }, ...[['#e0261d', 'huile sous pression'], ['#2368d8', 'retour ou aspiration'], ...(/^(banc|bloc|pompe|equilibrage|distributeur|verin|filtre)/.test(l.id) ? [['#d99a24', 'sans pression, ou enfermée']] : []), ...(l.id === 'banc-ls' ? [['#8fcf5a', 'signal de charge (LS)']] : [])].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); }))] : []),
     ...(l.schema ? [el('div', '', { className: 'huiles' }, ...[...Object.values(CIRCUITS), [COULEURS.phases[1], 'Trois phases'], ['#56606b', 'Hors tension']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); })), el('p', 'Couleurs du dessin : elles ne sont pas celles des vrais fils.', { className: 'note' }), listeComposants()] : []),
-    ...(l.courant ? [el('div', '', { className: 'huiles' }, ...[...COULEURS.phases.map((c, i) => [c, `phase ${i + 1}`]), [COULEURS.terre, 'terre'], ['#4a525b', 'hors tension']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); })), el('p', 'Couleurs du dessin : elles ne sont pas celles des vrais fils.', { className: 'note' }), el('h3', 'Le trajet du courant'), el('ol', '', { className: 'trajet' }, ...l.courant.map((s) => el('li', s)))] : []),
-    ...(l.trajet ? [el('h3', `Le trajet de ${l.fluide}`), el('ol', '', { className: 'trajet' }, ...(l.trajetSur[ligneOu()?.[0] ?? seule] || l.trajet).map((s) => el('li', s)))] : []),
+    ...(l.courant ? [el('div', '', { className: 'huiles' }, ...[...COULEURS.phases.map((c, i) => [c, `phase ${i + 1}`]), [COULEURS.terre, 'terre'], ['#ff7ab8', 'commande, 120 V'], ['#f2f4f6', 'contrôle de terre'], ['#4a525b', 'hors tension']].map(([c, t]) => { const i = el('i'); i.style.background = c; return el('span', '', {}, i, t); })), el('p', 'Couleurs du dessin : elles ne sont pas celles des vrais fils.', { className: 'note' }), el('h3', 'Le trajet du courant'), el('ol', '', { className: 'trajet' }, ...l.courant.map((s) => el('li', s)))] : []),
+    ...(l.trajet ? [el('h3', `Le trajet de ${l.fluide}`), el('ol', '', { className: 'trajet', id: 'trajet' })] : []),
     el('h3', 'Le reconnaître de dehors'), el('ul', '', {}, ...l.signes.map((s) => el('li', s))),
     ...(l.confondre ? [el('p', '', {}, el('b', 'Ne pas confondre. '), l.confondre)] : []),
     el('h3', 'Sur les foreuses'),
@@ -704,7 +711,7 @@ function ecrire() {
     el('h3', 'Avant d\'y toucher'), el('p', l.securite, { className: 'danger' }),
     ...(l.sources.length ? [el('h3', 'Sources'), el('ul', '', {}, ...l.sources.map(([t, u]) => el('li', '', {}, lien(t, u))))] : []),
   );
-  ecrireEtape(); boutonDehors();
+  ecrireTrajet(celle()); ecrireEtape(); boutonDehors();
 }
 
 // ------------------------------------------------------------------ quiz
