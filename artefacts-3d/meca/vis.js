@@ -14,7 +14,7 @@ const mm = (c) => c.map((p) => p.map((v) => v * K));
 const tour = (c, m, o, r = 0.8) => revol(r ? arrondir(mm(c), r * K, 1) : mm(c), m, { n: 64, ...o });
 const disque = (x0, x1, r0, r1, m, o) => bague(x0 * K, x1 * K, r0 * K, r1 * K, m, { n: 48, ...o });
 const SCIE_VIS = Object.assign(SCIE.clone(), { onBeforeCompile: SCIE.onBeforeCompile, customProgramCacheKey: SCIE.customProgramCacheKey }); SCIE_VIS.color.setHex(0xc3d3df); // tranche de la vis, plus claire que celle de la couronne
-const REPERE = new THREE.MeshStandardMaterial({ color: 0xe5401f, roughness: 0.45, emissive: 0x3a0a02 }); // point de contact
+const REPERE = new THREE.MeshStandardMaterial({ color: 0x5fdc6e, roughness: 0.45, emissive: 0x0d4a18 }); // point de contact : vert, car le rouge et le bleu sont pour l'huile
 const UN = new THREE.Vector3(1, 1, 1), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), AXE = new THREE.Vector3(1, 0, 0), ZED = new THREE.Vector3(0, 0, 1), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _v = new THREE.Vector3();
 
 /* ---------- Denture ---------- */
