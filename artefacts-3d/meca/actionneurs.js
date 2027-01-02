@@ -175,11 +175,15 @@ const boitier = (ou, vis) => tailler(['crémaillères : boîtier', ou, vis], () 
   return soustraire(vis ? unir(cube, foretX('y', 160, 177, 105), foretX('y', -177, -160, 105)) : cube, ...[1, -1].flatMap((s) => [X(-180, 180, 63.5, s), X(143, 180, 73.2, s), X(-180, -143, 73.2, s)]), foretX('z', -153, 153, 127),
     ...(vis ? XS.map((x) => foretX('y', -180, 180, 9.7, x, 30)) : []), ...(ou === 'z' ? [devant()] : ou ? [pave(0, mm(260), mm(-215), mm(215), mm(-190), mm(190), M.coupe)] : []));
 });
-/** Un des quatre fonds et son petit passage vers le tube. valve : l'alésage et l'encoche de la valve d'équilibrage ; sans elle, le passage tourne vers le coude, derrière. */
-const fond = (ou, valve) => tailler(['crémaillères : fond', ou, valve], () => soustraire(bloc(mm(719.6), mm(769), mm(0.6), mm(177), mm(-102), mm(102), mm(5), M.gris, mm(1.5)), foret('x', mm(715), mm(729), mm(73.2), mm(K.ya), 0, M.usine, 66), foret('x', mm(715), mm(749), mm(3.4), mm(118.5), 0, M.usine, 30),
-  ...(valve ? [foret('y', mm(88), mm(180), mm(12), mm(749), 0, M.usine, 30), pave(mm(731), mm(780), mm(154), mm(190), mm(-18), mm(18), M.gris)] : [foret('z', mm(-104), mm(3), mm(4.4), mm(749), mm(118.5), M.usine, 18)]), ...(ou ? [devant()] : [])));
-/** Bride carrée d'un tube, percée au diamètre du tube. */
-const bride = (ou) => tailler(['crémaillères : bride', ou], () => soustraire(bloc(mm(178.7), mm(216), mm(0.6), mm(177), mm(-102), mm(102), mm(5), M.gris, mm(1.5)), foret('x', mm(170), mm(230), mm(73.3), mm(K.ya), 0, M.usine, 66), ...(ou ? [devant()] : [])));
+/**
+ * Fond d'un tube et son petit passage vers lui, avec l'alésage et l'encoche de la valve d'équilibrage (valve).
+ * Sans valve, c'est celui de la Cubex : un seul bloc ferme les deux tubes d'un bout, comme sur F08, et chaque passage tourne vers son coude, derrière.
+ */
+const fond = (ou, valve) => tailler(['crémaillères : fond', ou, valve], () => soustraire(bloc(mm(719.6), mm(769), mm(valve ? 0.6 : -177), mm(177), mm(-102), mm(102), mm(5), M.gris, mm(1.5)),
+  ...(valve ? [1] : [1, -1]).flatMap((s) => [foret('x', mm(715), mm(729), mm(73.2), s * mm(K.ya), 0, M.usine, 66), foret('x', mm(715), mm(749), mm(3.4), s * mm(118.5), 0, M.usine, 30), ...(valve ? [] : [foret('z', mm(-104), mm(3), mm(4.4), mm(749), s * mm(118.5), M.usine, 18)])]),
+  ...(valve ? [foret('y', mm(88), mm(180), mm(12), mm(749), 0, M.usine, 30), pave(mm(731), mm(780), mm(154), mm(190), mm(-18), mm(18), M.gris)] : []), ...(ou ? [devant()] : [])));
+/** Bride carrée, percée au diamètre du tube ; double : une seule pièce pour les deux tubes d'un bout. */
+const bride = (ou, double = false) => tailler(['crémaillères : bride', ou, double], () => soustraire(bloc(mm(178.7), mm(216), mm(double ? -177 : 0.6), mm(177), mm(-102), mm(102), mm(5), M.gris, mm(1.5)), ...(double ? [1, -1] : [1]).map((s) => foret('x', mm(170), mm(230), mm(73.3), s * mm(K.ya), 0, M.usine, 66)), ...(ou ? [devant()] : [])));
 
 const RB = 62, large = (y) => Math.sqrt(RB * RB - y * y); // barre ronde : demi-largeur à la hauteur y au-dessus de son axe
 /** Crémaillère : une barre ronde de -l à +l, aplatie dans le dos (37,9 mm de son axe) et dentée de l'autre côté, du creux -n au creux +n ; le rond de la barre arrête chaque dent. */
@@ -227,9 +231,10 @@ function cremaillere({ P, T }, { charge = 'Support du mât', place = false, mode
   const tetes = (x, s) => semis([[-72, 57.5], [-27.7, 89], [27.7, 89], [72, 57.5]].flatMap(([y, z]) => (clos ? [z, -z] : [-z]).map((z) => [mm(x), yA + mm(y), mm(z)])), [s, 0, 0], { d: mm(15.9), genre: 'chc', rondelle: false }); // huit vis de 5/8 po par bride
   const clef = (a, b) => bague(mm(a), mm(b), mm(69), mm(78), M.zingue, { ...(clos ? {} : { a0: Math.PI - 0.008, da: Math.PI + 0.016 }), n: 48, coupe: M.zingue }); // clavette fendue qui retient la bride sur le tube
   const tube = () => { const g = G(rond([[143.1, 63.6], [143.1, 72.8], [butee - 0.1, 72.8], [butee - 0.1, 63.6]], M.gris, oz, 0), alesage(142.9, butee, 63.45, oz), clef(179, 188.6), clef(mur - 10.1, mur - 0.5)); g.position.y = yA; return G(g); };
-  const duFond = () => { const g = bride(!clos); g.scale.x = -1; g.position.x = mm(mur + 177.9); return G(g); };
-  P('Corps : quatre tubes et leurs fonds', dans(0, peindre(lisse(aux4(() => G(tube(), bride(!clos), duFond(), recule(fond(!clos, F.valves)), tetes(216, 1), tetes(mur - 38.5, -1), ...F.coudes.map((y) => petitCoude(xv, y))))))));
-  if (!F.valves) P('Tourillons', souder(G(...[1, -1].map((s) => { const g = debout(rond([[171, 0], [171, 50, 0], [431, 50, 3], [431, 0]], M.acier, { n: 44 })); g.scale.x = s; return g; }))));
+  const duFond = () => { const g = bride(!clos, !F.valves); g.scale.x = -1; g.position.x = mm(mur + 177.9); return G(g); }, bout = () => [duFond(), recule(fond(!clos, F.valves))];
+  const coin = aux4(() => G(tube(), bride(!clos), ...(F.valves ? bout() : []), tetes(216, 1), tetes(mur - 38.5, -1), ...F.coudes.map((y) => petitCoude(xv, y)))), blocs = F.valves ? [] : [1, -1].map((s) => { const g = G(...bout()); g.scale.x = s; return g; });
+  P('Corps : quatre tubes et leurs fonds', dans(0, peindre(lisse(blocs.length ? souder(G(coin, ...blocs)) : coin))));
+  if (!F.valves) for (const s of [1, -1]) { const g = debout(rond([[171, 0], [171, 50, 0], [404, 50, 3], [404, 0]], M.acier, { n: 44 })); g.scale.x = s; P(s > 0 ? 'Autre tourillon' : 'Tourillon', G(g)); }
 
   // Valve d'équilibrage de chaque fond : sa douille sciée, son clapet, qui se lève quand l'huile passe, et le ressort qui le referme
   let clapet = null, rappel = null;
