@@ -227,15 +227,19 @@ const FEN = { vitesse: 40, chaine: 84, broche: 120, graisse: 140 }; // début de
 /** Ligne du pignon : x0, face de la transmission devant la boîte ; xm, centre du moteur ; e, sa grosseur ; r et ra, portée et roulement du pignon côté transmission. */
 const AMONT = { funk: { x0: 0, xm: 441, e: 1, r: 32.5, ra: 60 }, planetaire: { x0: 22, xm: 309.3, e: 0.82, r: 40, ra: 62.5 } };
 
-function teteChaine({ P }, { z1 = 12, z2 = 24, rangs = 3, maillons = 46, boite = 'funk', cote = 1, dessous = false, tige = 27.8, m = 'rouge', mb = m, mc = m, dunBloc = false, place = false }) {
+/** boite : 'funk' ou 'planetaire' ; cote : 1, le moteur est du côté du mandrin, -1, de l'autre ; dessous : le pignon est sous la broche ; dunBloc : posée sans détacher le moteur.
+ *  trou : 1, le mandrin est devant la tête, du côté du trou (XHS de la DR600 et de la LP12) ; -1, il est derrière, avec le moteur (Boyles et XBH).
+ *  Le pignon est à droite de la broche, vu de l'arrière, comme sur les foreuses : seule, une tête à mandrin et moteur devant se dessine donc en miroir (mx). Posée, le trou est toujours vers +x. */
+function teteChaine({ P }, { z1 = 12, z2 = 24, rangs = 3, maillons = 46, boite = 'funk', cote = 1, trou = boite === 'funk' ? -1 : 1, dessous = false, tige = 27.8, m = 'rouge', mb = m, mc = m, dunBloc = false, place = false }) {
+  const mx = place ? trou : trou > 0 && cote > 0 ? -1 : 1, sensR = trou * mx; // sensR : côté du trou dans le dessin, donc sens de la rotation à droite
   const { tour, anneau, adoucir, demi, rentrer, corps, miroir } = H_, k = KC, ferme = estFerme(), O = FOND, peint = M[m], logis = M[mb], quatre = boite === 'funk', AM = AMONT[boite], { e } = AM;
   const B = BOITES[boite], [A0, A1, V0, V1] = B.x, da = A0 + 100, dv = V1 - 113.5, th = theatre(P), { montrer } = th, penche = [];
   const poser = (nom, ou, ...objets) => th.poser(nom, ou, ...objets.map((o) => { if (place || !ou.includes('graisse')) return o; const g = groupe(o); penche.push(g); return g; })); // ce qui se voit dans la scène du graissage penche d'un bloc
   const dedans = (...a) => { if (!ferme) poser(...a); }; // caché quand la tête est fermée
-  const ch = chaine({ z1: z2, z2: z1, pas: PAS * k, entraxe: 0.35, b: dessous ? Math.PI : -Math.PI / 2, rangs, large: 29.29 * k, maillons, mou: 'B', attache: true, leger: place }), C = ch.C / k, sg = dessous ? -1 : 1, sens = dessous ? 0 : -Math.PI / 2, [yp, zp] = ch.c, BAS = dessous ? ' graisse' : '';
+  const ch = chaine({ z1: z2, z2: z1, pas: PAS * k, entraxe: 0.35, b: dessous ? Math.PI : -Math.PI / 2, rangs, large: 29.29 * k, maillons, mou: sensR > 0 ? 'B' : 'A', attache: true, leger: place }), C = ch.C / k, sg = dessous ? -1 : 1, sens = dessous ? 0 : -Math.PI / 2, [yp, zp] = ch.c, BAS = dessous ? ' graisse' : '';
   // Repères : F, celui de la coupe, sur la broche ; Fp, le même sur le pignon, transmission vers +x ; Dp, debout sur le pignon ; G, à la face de la boîte
-  const F = (...q) => { const g = groupe(...q.filter(Boolean)); g.rotation.x = sens; return g; }, Fp = (...q) => { const g = F(...q); g.position.set(0, yp, zp); g.scale.x = cote; return g; };
-  const Dp = (...q) => { const g = groupe(...q.filter(Boolean)); g.position.set(0, yp, zp); g.scale.x = cote; return g; }, G = (...q) => { const g = groupe(en(groupe(...q.filter(Boolean)), (V1 + AM.x0) * k)); g.position.set(0, yp, zp); g.scale.x = place && !dunBloc ? -1 : cote; return g; };
+  const F = (...q) => { const g = groupe(...q.filter(Boolean)); g.rotation.x = sens; g.scale.x = mx; return g; }, Fp = (...q) => { const g = F(...q); g.position.set(0, yp, zp); g.scale.x = cote * mx; return g; };
+  const Dp = (...q) => { const g = groupe(...q.filter(Boolean)); g.position.set(0, yp, zp); g.scale.x = cote * mx; return g; }, G = (...q) => { const g = groupe(en(groupe(...q.filter(Boolean)), (V1 + AM.x0) * k)); g.position.set(0, yp, zp); g.scale.x = place && !dunBloc ? -1 : cote * mx; return g; };
   const arc = (r, y0 = 0) => Array.from({ length: 41 }, (_, i) => { const a = -(Math.PI * i) / 40; return [y0 + r * Math.cos(a), i % 40 ? r * Math.sin(a) : 0]; }), vis_ = (n, r, x, s, d, a0 = 0) => couronneVis({ n, r: r * k, x: x * k, sens: s, d: d * k, a0, rondelle: false, o: ferme ? null : O }), levre = (x0, x1, r0, r1, s = 1) => { const L = x1 - x0, h = r1 - r0; return tour([[0, 0.34], [0, 1], [0.92, 1], [0.92, 0.84], [0.2, 0.84], [0.2, 0.5], [0.45, 0.42], [0.86, 0.5], [0.9, 0.22], [0.66, 0], [0.5, 0.18], [0.1, 0.3]].map(([a, b]) => [s > 0 ? x0 + a * L : x1 - a * L, r0 + b * h]), M.joint, { a0: O.a0, da: O.da, n: 30, coupe: M.joint }, 0); }, pt = (l) => l.map((p) => p.map((v) => v * k)), haché = (...q) => (place ? (o) => o : contreHachure)(souder(groupe(...q)));
 
   /* ---------- Boîte soudée : deux parois, un tour, un couvercle boulonné dessus ---------- */
@@ -267,7 +271,7 @@ function teteChaine({ P }, { z1 = 12, z2 = 24, rangs = 3, maillons = 46, boite =
   const ecrous = (o) => [tour([[Z(-150), 54.5], [Z(-150), 87], [Z(-186), 87], [Z(-199), 76], [Z(-199), 54.5]], M.usine, o, 1.5), tour([[Z(-202), 54.5], [Z(-202), 73], [Z(-221), 73], [Z(-221), 54.5]], M.usine, o, 1.5), tour([[Z(-224), 45.2], [Z(-224), 73], [Z(-262), 73], [Z(-262), tige + 1], [Z(-232), tige + 1], [Z(-232), 45.2]], M.usine, o, 1.5)], manchonAv = (o) => anneau(X(134.6), X(160), 55.3, 72, M.usine, o), manchonAr = (o) => anneau(jA - 2, jB, 60.2, 66, M.usine, o);
   const brocheAv = groupe(souder(tour(profilAv, M.usine, N40), filetage(X(240) * k, X(302) * k, 53 * k, M.usine, 9), manchonAv(N40))), brocheAr = groupe(souder(tour(profilAr, M.usine, N40), ...ecrous(N40), manchonAr(N40), couronneVis({ n: 6, r: 59 * k, x: Z(-262) * k, sens: -1, d: 9 * k, rondelle: false, m: M.usine })));
   const repere = (r0, r1, x) => net(plaque([[r1, -4], [r1, 4], [r0, 4], [r0, -4]].map((p) => p.map((v) => v * k)), (x - 1.2) * k, (x + 0.4) * k, M.jaune)), moyB = rangs * 14.6 + 1, large = 29.29 * k;
-  const roue = groupe(pignonChaine({ z: z2, pas: PAS * k, rangs, large, ra: 60 * k, m: M.acier, leger: place, moyeu: pt([[fA, -moyB, 75.6], [moyB, X(62), 75.6]]) })), marqueR = groupe(repere(61.5, 75, fA)), marqueP = groupe(repere(15.5, 32, A0));
+  const roue = groupe(pignonChaine({ z: z2, pas: PAS * k, rangs, large, ra: 60 * k, m: M.acier, leger: place, moyeu: pt([[fA, -moyB, 75.6], [moyB, X(62), 75.6]]) })), marqueR = groupe(repere(61.5, 75, fA)), marqueP = groupe(repere(15.5, 32, A0)); roue.scale.x = marqueR.scale.x = mx;
   const broche = place ? [souder(groupe(brocheAv, brocheAr))] : [brocheAv, brocheAr]; poser('Broche creuse', `marche chaine${BAS}`, F(broche[0])); if (!place) poser('Broche creuse', `marche${BAS}`, F(brocheAr)); dedans('Roue de la broche', `marche chaine${BAS}`, roue);
   const rc0 = quatre ? 38 : 36, arbreP = tour([[A0 - 22, 0], [A0 - 22, 14], [A0, 14], [A0, 32.5], [A0 + 30, 32.5], [A0 + 30, rc0], [V0 - 27, rc0], [V0 - 27, AM.r], [V1 - 7, AM.r], [V1 - 7, 23], [V0 - 24, 23], [V0 - 24, 0]], M.acier, { n: 32 }), pig = groupe(souder(arbreP, pignonChaine({ z: z1, pas: PAS * k, rangs, large, ra: 30 * k, m: M.acier, leger: place })));
   poser('Pignon', 'marche vitesse chaine broche graisse', Dp(pig)); if (!ferme && !place) { poser('Roue de la broche', 'chaine', marqueR); poser('Pignon', 'vitesse chaine', Dp(marqueP)); } const LP = [['billes', A0 + 2, A0 + 25, 32.5, 60], ['billes', V0 - 25, V0 - 2, AM.r, AM.ra]], rp = portees(k, LP, { a0: O.a0, da: O.da, n: 30 }, { cage: false, leger: place }), jointsP = () => souder(groupe(levre(V0 + 1, V0 + 10, AM.r, AM.ra, -1), levre(V0 + 11, V0 + 20, AM.r, AM.ra, -1))), bagP = haché(...rp.bagues);
@@ -308,17 +312,17 @@ function teteChaine({ P }, { z1 = 12, z2 = 24, rangs = 3, maillons = 46, boite =
     const rc2 = portees(k, LB, { a0: O.a0, da: O.da, n: 34 }, { tout: true, cage: false }); poser('Roulements de la broche', 'broche', F(haché(...rc2.bagues)));
     poser('Broche creuse', 'broche', F(souder(groupe(tour([...profilAr.slice(0, 5), ...profilAv.slice(2)], M.usine, O), manchonAr(O), manchonAv(O)))), F(haché(...ecrous(O)))); poser('Tige de forage', 'broche', horsTaille(F(souder(tuyau(O)))));
     eau = [tige * 0.5, 0, -tige * 0.5].map((y) => filet(pt([[bout[0], y, -4], [100, y, -4], [bout[1], y, -4]]), M.eau, 5 * k, 0.05)); poser("Passage de l'eau", 'broche', ...eau.map((f) => horsTaille(F(f)))); const veine = groupe(tour([[bout[0], 0], [bout[0], tige - 5], [bout[1], tige - 5], [bout[1], 0]], M.eau, { a0: O.a0, da: O.da, n: 30, coupe: M.eau }, 0)); veine.traverse((o) => { o.userData.dense = true; }); poser("Passage de l'eau", 'broche', horsTaille(F(veine)));
-    graisse = graissage({ poser, Dp, C, B, dessous, cote, peint, couv: M[mc], alese, LP, jointsP, rV, pt, haché, couvP, yb, yv, xp });
+    graisse = graissage({ poser, Dp, C, B, dessous, cote, trou, sensR, peint, couv: M[mc], alese, LP, jointsP, rV, pt, haché, couvP, yb, yv, xp });
   }
-  return { ch, montrer, tr, quatre, tourner(g, zmax) { // g : angle de la broche ; rend l'angle du pignon
+  return { ch, montrer, tr, quatre, sensR, tourner(g, zmax) { // g : angle de la broche ; rend l'angle du pignon
     const [a, b] = ch.tourner(ch.r1 * g, zmax); roue.rotation.x = marqueR.rotation.x = a; for (const o of tourne) o.rotation.x = g; rb.tourner(g); pig.rotation.x = marqueP.rotation.x = b; rp.tourner(b); return b;
-  }, pignon(b) { pig.rotation.x = marqueP.rotation.x = b; }, moteur(a) { for (const o of tourneM) o.rotation.x = a; mo.tourner(a); }, droit() { for (const g of penche) g.rotation.z = 0; }, couler(t) { for (const f of eau) f.avancer(t); }, graisser(u) { const a = graisse.regler(u); for (const g of penche) g.rotation.z = a; } };
+  }, pignon(b) { pig.rotation.x = marqueP.rotation.x = b; }, moteur(a, sens = 1) { for (const o of tourneM) o.rotation.x = a; mo.tourner(a, sens); }, droit() { for (const g of penche) g.rotation.z = 0; }, couler(t) { for (const f of eau) f.avancer(trou * t); }, graisser(u) { const a = graisse.regler(u); for (const g of penche) g.rotation.z = a; } };
 }
 /** Porte-roulement avant, d'un seul tour : pour la scène de la chaîne, où la boîte est entière. */
 const avantC = (X) => [[X(50), 91], [X(50), 121], [X(113.5), 121], [X(113.5), 181], [X(160), 181], [X(160), 90], [X(136), 90], [X(136), 100], [X(62), 100], [X(62), 91]], miroirRond = (tour, c, m) => tour(c, m, { n: 52 }, 1.5);
 /** Graissage de la tête (feuille P049) : une pompe au bout de l'arbre du pignon aspire l'huile par une valve à trois voies, la pousse dans un filtre, puis vers les roulements et la transmission.
  *  On coupe la boîte par le plan vertical du pignon pour voir l'huile. Le tracé des boyaux est simplifié. */
-function graissage({ poser, Dp, C, B, dessous, cote, peint, couv, alese, LP, jointsP, rV, pt, haché, couvP, yb, yv, xp }) {
+function graissage({ poser, Dp, C, B, dessous, cote, trou, sensR, peint, couv, alese, LP, jointsP, rV, pt, haché, couvP, yb, yv, xp }) {
   const { tour, demi, corps } = H_, k = KC, [A0, A1, V0, V1] = B.x, haut = B.bas, bas = B.bas, fond = B.fond, z9 = B.pignon;
   if (!dessous) { // côte à côte : la boîte est coupée devant le pignon ; l'autre scène garde la coupe des deux axes
     const ext = [[haut, 0], [haut, -z9], [-bas, -z9], [-bas, 0]], tourBoite = [[haut - 9, 0], [haut - 9, -z9], [-bas, -z9], [-bas, 0], [fond - bas, 0], [fond - bas, B.ep - z9], [haut - 9, B.ep - z9]], mur = (x0, x1, r) => corps(demi([[haut - 9, 0], ...ext.slice(1).map(([y, z]) => [Math.min(y, haut - 9), z])], [[0, r]]), null, x0, x1, alese([[0, r]]), peint, peint);
@@ -339,20 +343,20 @@ function graissage({ poser, Dp, C, B, dessous, cote, peint, couv, alese, LP, joi
   poser('Boyaux de graissage', 'graisse', horsTaille(Dp(souder(groupe(...tubes.map((l, i) => (i === 1 ? maille(new THREE.TubeGeometry(courbe(pt(l)), 4, r, 10), M.verre) : boyau(pt(l), r, 18))), deb(av, 0, 0, tour([[bac - 9, 6], [bac - 9, 13], [bac, 13], [bac, 9], [bac + fond + 8, 9], [bac + fond + 8, 6]], M.zingue, { n: 18 }, 1)), tour([[A0 - 8, 6], [A0 - 8, 13], [A0, 13], [A0, 9], [A1 + 10, 9], [A1 + 10, 6]], M.zingue, { n: 18 }, 1).translateY((yv - 2) * k)))))); poser("Huile de graissage", 'graisse', horsTaille(Dp(...lignes, ...(goutte ? [goutte] : []))));
   if (!dessous) poser('Régulateur', 'graisse', Dp(souder(groupe(pave_(-46, 22, haut + 18, haut + 44, -14, 14, 4, M.noir), pave_(-2, 14, haut, haut + 18, -9, 9, 2, M.noir), tour([[-52, 0], [-52, 12], [28, 12], [28, 0]], M.zingue, { n: 6 }, 1).translateY((haut + 30) * k), deb(-12, haut + 44, 0, tour([[0, 0], [0, 7], [8, 7], [8, 11], [24, 11], [24, 0]], M.laiton, { n: 20 }, 1))))));
   return { regler(u) { // u : secondes depuis le début de la scène. Le trou descend, la tête se redresse, on bascule la poignée, le trou monte
-    const a = -55 * RAD * (part(u, 1.5, 4) - part(u, 8.5, 10.25)) + 55 * RAD * (part(u, 10.25, 12) - part(u, 17.5, 20)), f = part(u, 9.9, 10.9) - part(u, 18.4, 19.4); bain.pencher(a);
-    manette.rotation.z = Math.PI * (1 - (cote > 0 ? f : 1 - f)); const avant = (cote > 0 ? f : 1 - f) < 0.5; lignes.forEach((l, i) => { if (i > 1 || (i === 0) === avant) l.avancer(u * 1.3); }); goutte?.avancer(u * 1.3); voir(avant, lignes[0]); voir(!avant, lignes[1]); return a;
+    const a = sensR * 55 * RAD * (part(u, 8.5, 10.25) - part(u, 1.5, 4) + part(u, 10.25, 12) - part(u, 17.5, 20)), f = part(u, 9.9, 10.9) - part(u, 18.4, 19.4), q = cote * trou > 0 ? f : 1 - f; bain.pencher(a); // q : 0, la pompe aspire au bout opposé ; 1, de son côté
+    manette.rotation.z = Math.PI * (1 - q); const avant = q < 0.5; lignes.forEach((l, i) => { if (i > 1 || (i === 0) === avant) l.avancer(u * 1.3); }); goutte?.avancer(u * 1.3); voir(avant, lignes[0]); voir(!avant, lignes[1]); return a;
   } };
 }
 const tourneZm = (o) => { const g = groupe(o); g.rotation.y = -Math.PI / 2; return g; }; // l'axe de l'outil devient la profondeur
 /** Fenêtres de la tête à chaîne : l'ensemble en marche [0, 30] (cinq tours de broche), les vitesses passées l'une après l'autre (quatre vitesses [40, 67,2], deux vitesses [40, 55]),
  *  la chaîne vue de l'arrière [84, 107] (un tour de broche), la broche coupée [120, 132], le graissage [140, 160]. */
 function aChaine(api, o) {
-  const t = teteChaine(api, o), { T } = api, { tr, quatre } = t, ferme = estFerme(), bal = [0, 0, 1], prog = quatre ? programme(tr.sortie, DENTS_FUNK) : programme(tr.sortieDe, [24, 24], { marche: 6, passage: 3, tours: 4 });
+  const t = teteChaine(api, o), { T } = api, { tr, quatre, sensR } = t, ferme = estFerme(), bal = [0, 0, 1], prog = quatre ? programme(tr.sortie, DENTS_FUNK) : programme(tr.sortieDe, [24, 24], { marche: 6, passage: 3, tours: 4 });
   T((s) => {
     const vue = o.place || ferme || s < 35 || s >= 165 ? 'marche' : s < 75 ? 'vitesse' : s < 112 ? 'chaine' : s < 135 ? 'broche' : 'graisse'; t.montrer(vue); if (vue !== 'graisse') t.droit();
     if (vue === 'vitesse') { const q = prog(s - FEN.vitesse); if (quatre) { baladeurs(q.n, q.suite, q.u, bal); tr.regler(q.e, q.s, ...bal); } else tr.regler(q.e, q.s, q.n > 1 ? 1 : part(q.u, 0.2, 0.8)); t.pignon(q.s); t.moteur(q.e); return; }
-    const g = vue === 'marche' ? (s * Math.PI) / 3 : vue === 'chaine' ? TAU * rampe(s - FEN.chaine, 0.8, 22) : vue === 'graisse' ? (s - FEN.graisse) * 0.6 : 0, b = t.tourner(g, vue === 'graisse' && !o.dessous ? -0.3 : Infinity);
-    if (vue === 'marche') { const e = quatre ? tr.entrer(b, 3) : b * RAPPORT_HUB; if (quatre) { baladeurs(3, 3, 0, bal); tr.regler(e, b, ...bal); } else tr.regler(e, b, 0); t.moteur(e); } else if (vue === 'broche') t.couler((s - FEN.broche) * 1.5); else if (vue === 'graisse') t.graisser(s - FEN.graisse);
+    const g = sensR * (vue === 'marche' ? (s * Math.PI) / 3 : vue === 'chaine' ? TAU * rampe(s - FEN.chaine, 0.8, 22) : vue === 'graisse' ? (s - FEN.graisse) * 0.6 : 0), b = t.tourner(g, vue === 'graisse' && !o.dessous ? -0.3 : Infinity);
+    if (vue === 'marche') { const e = quatre ? tr.entrer(b, 3) : b * RAPPORT_HUB; if (quatre) { baladeurs(3, 3, 0, bal); tr.regler(e, b, ...bal); } else tr.regler(e, b, 0); t.moteur(e, sensR); } else if (vue === 'broche') t.couler((s - FEN.broche) * 1.5); else if (vue === 'graisse') t.graisser(s - FEN.graisse);
   });
 }
 
