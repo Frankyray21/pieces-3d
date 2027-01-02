@@ -474,7 +474,12 @@ function pompeTirants(P, T, { place }) {
 
 /** Pompe à eau à trois cylindres. version : 'kf' (Pratissoli KF40), 'bean' (Bean 435) ou 'tirants' (DU311, Cubex) ; bout : 1, moteur vers +X ; -1, vers -X (tout est construit en miroir, le bloc d'eau reste vers +Z). */
 export function triplex({ P, T }, { version = 'kf', bout = 1, place = false }) {
-  const poser = (nom, ...o) => { if (bout > 0) return P(nom, ...o); const g = groupe(...o); g.scale.x = -1; return P(nom, g); };
+  const poser = (nom, ...o) => {
+    if (bout > 0) return P(nom, ...o);
+    const g = groupe(...o), [a] = o; g.scale.x = -1;
+    if (/^Moteur/.test(nom)) { g.position.set(0, a.position.y, a.position.z); a.position.setY(0).setZ(0); } // placer.js lit sur ce premier objet la hauteur de l'arbre du moteur, posé à part sur la STM-1500
+    return P(nom, g);
+  };
   (version === 'bean' ? pompeBean : version === 'tirants' ? pompeTirants : pompeKF)(poser, T, { place });
 }
 
@@ -698,7 +703,7 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
   const tetes = codes.map((c, i) => dresser(i, culasseSU(c), ...[-1, 1].filter((s) => c !== 'x' || s > 0).map((s) => en(bouchonSU(c === 'z', s > 0), s * xs)), semis([-1, 1].flatMap((a) => [-1, 1].map((b) => [a * 0.1075, a > 0 ? 0.836 : 0.8525, b * 0.1075])).filter(([x, , w]) => (c !== 'z' || w < 0) && (c !== 'x' || x > 0)), [0, 1, 0], { d: 0.032, m: M.usine, rondelle: false })));
   P('Culasses', souder(groupe(...tetes)));
   // ---- Vilebrequin, volant, courroies, poulie du moteur
-  const vil = vilebrequinSU(), volant = volantSU(sens, gorges), cour = courroiesSU(gorges, poulie, rp), pm = en(groupe(poulieSU(gorges, rp)), 0, ...poulie); P('Vilebrequin', net(vil)); P('Volant et ses pales', horsTaille(volant)); P('Courroies', horsTaille(cour)); P('Poulie du moteur', horsTaille(pm));
+  const vil = vilebrequinSU(), volant = volantSU(sens, gorges), cour = courroiesSU(gorges, poulie, rp), pm = en(groupe(poulieSU(gorges, rp)), 0, ...poulie); P('Vilebrequin', horsTaille(net(vil))); P('Volant et ses pales', horsTaille(volant)); P('Courroies', horsTaille(cour)); P('Poulie du moteur', horsTaille(pm));
   const tourner = (a) => { vil.rotation.x = volant.rotation.x = a; cour.avancer(a); pm.children[0].rotation.x = (a * 0.534) / (rp + 0.004); };
   const pompe = (q) => groupe(revol(arrondir([[-0.3595, 0.05], [-0.3595, 0.15], [-0.3865, 0.15, 0.004], [-0.3865, 0.05]], 0, 2), m, { n: 36, ...q }), en(revol(arrondir([[-0.387, 0], [-0.387, 0.085], [-0.42, 0.085, 0.005], [-0.432, 0.05], [-0.432, 0]], 0, 2), m, { n: 28, ...q }), 0, 0.03), couronneVis({ n: 6, r: 0.128, x: -0.3865, sens: -1, a0: 0.5, d: 0.016, rondelle: false, m, o: clos ? null : Q }), ...(clos ? [-0.032, 0.032] : [-0.032]).map((w) => { const g = groupe(tete6(0, 0.024, 0.021, m), bague(0.024, 0.05, 0, 0.012, m, { n: 12 })); g.rotation.y = PI; return en(g, -0.43, 0.05, w); }));
   P('Pompe à huile', net(souder(pompe(Q))));
@@ -739,7 +744,7 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
   const yd = ys + e, versR = [[[-0.03, 0.69, z1], [-0.034, 0.72, z1], [-0.0385, 0.746, z1], [-0.0385, 0.757, z1], [-0.029, 0.7635, z1], [-0.0255, 0.7705, z1], [-0.03, 0.784, z1], [-0.05, 0.797, 0.01], [-0.09, 0.803, 0.014], [-0.14, 0.807, z1], [-0.2, 0.808, z1]], [[-0.1, 0.69, z1], [-0.105, 0.722, z1], [-0.1115, 0.746, z1], [-0.1115, 0.757, z1], [-0.1205, 0.7635, z1], [-0.1245, 0.7705, z1], [-0.128, 0.784, z1], [-0.145, 0.799, z1], [-0.2, 0.803, z1]]];
   const suite = [[-0.19, 0.806, z1], [-0.32, 0.806, z1], [-0.425, 0.8, z1], [CX, 0.77, z1], [CX, 0.66, z1], [CX, 0.56, 0], [CX, CY, -0.05], [CX, CY, -0.2], [CX - 0.02, CY, ZT + 0.02], [CX - 0.08, CY, ZT], ...(place ? [] : sortie)], boucleB = [...(place ? [[-0.522, 0.365, 0]] : tuyau2), [CX, 0.366, z1], [CX, 0.4, z1], [CX, 0.47, 0], [CX, CY, -0.06]];
   const entre = suivie ? courants([...versA.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: tubulure, pas: 0.066 }, ...(blocs ? (place ? [] : [venues[0], venues[2]].map((pts) => ({ pts, pas: 0.1, e: 1.3 }))) : [{ pts: entree, pas: 0.12, e: 1.7 }])], M.air, 0.0125) : null, sort = suivie ? courants([...versR.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: suite, pas: 0.112, e: 1.5 }, { pts: boucleB, pas: 0.108, e: 1.2 }], M.airChaud, 0.0125) : null;
-  P("Air aspiré, à basse pression", froid, ...(entre ? [entre] : [])); P('Air refoulé, comprimé et chaud', chaud, ...(sort ? [sort] : [])); P("Air dans les cylindres", ...C, ouv, ...(suivie ? [gr] : []));
+  P("Air aspiré, à basse pression", horsTaille(froid), ...(entre ? [entre] : [])); P('Air refoulé, comprimé et chaud', horsTaille(chaud), ...(sort ? [sort] : [])); P("Air dans les cylindres", ...C, ouv, ...(suivie ? [gr] : []));
   const vent = suivie ? courants(N3.flatMap((i) => [-1, 1].map((s) => ({ pts: [[0.95, 0.27, 0.05], [0.6, 0.31, 0.1], [0.36, 0.42, 0.175], [0.1, 0.52, 0.215], [-0.2, 0.56, 0.2], [-0.45, 0.57, 0.12]].map(([x, y, w]) => { const [a, b] = polaire(Math.hypot(y, w), AS[i] + s * Math.atan2(w, y)); return [x, a, b]; }), pas: 0.27 }))), VENT, 0.0115) : null; if (vent) P('Vent du volant', horsTaille(vent));
   P("Bain d'huile du carter", plaque([[-0.3535, -0.268], [-0.3245, -0.2985], [-0.262, -0.2985], [-0.262, 0.2985], [-0.3245, 0.2985], [-0.3535, 0.268]], -0.307, 0.271, M.huile));
   const O = [{}, {}, {}]; let vu = 0;
