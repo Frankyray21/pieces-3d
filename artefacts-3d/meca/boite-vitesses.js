@@ -94,9 +94,12 @@ export function filet(pts, m, r, pas = 0.05) {
    Coupe : le plan vertical des deux arbres ; il reste la moitié du fond. Les arbres, les engrenages, les fourchettes et le levier sont entiers.
    ==================================================================================================================== */
 const MOITIE = { get a0() { return estFerme() ? 0 : -Math.PI; }, get da() { return estFerme() ? TAU : Math.PI; } };
-const D8 = 25.4 / 8, D6 = 25.4 / 6, CF = 114.3;
-/** Rapport de chaque vitesse : tours de l'entrée pour un tour de la sortie. */
-export const RAPPORTS = [(51 / 21) * (40 / 14), (51 / 21) * (32 / 22), (51 / 21) * (23 / 31), 1];
+const CF = 114.3, module = (a, b) => (2 * CF) / (a + b); // entraxe des deux arbres ; module d'une paire de roues qui le remplit
+/** Dents de la paire d'entrée, puis des trois paires [arbre intermédiaire, arbre principal]. 21 et 14 sont écrites au manuel ; les autres sont celles qui donnent à la fois cet entraxe
+ *  et les rapports publiés par Funk pour sa boîte à quatre vitesses de la série 23000 : 6,63, 3,17, 1,72 et 1. */
+const ENTREE = [21, 50], PAIRES = [[14, 39], [27, 36], [36, 26]], [ME, M1, M2, M3] = [ENTREE, ...PAIRES].map((p) => module(...p));
+/** Dents qui doivent tomber en face pour entrer dans chaque vitesse. */
+export const DENTS_FUNK = [39, 36, 26, 21];
 /** Course des deux baladeurs [celui de la 3e et de la 4e, celui de la 1re et de la 2e] pour chaque vitesse, en mm ; 0 : point mort. */
 const COURSES = [[0, 0], [0, -11], [0, 22.9], [-22.7, 0], [11, 0]];
 const roueDroite = (k, z, mo, x0, x1, ra, m) => plaque(denture(z, mo * k, { flancs: 2 }), x0 * k, x1 * k, m, ra ? [Array.from({ length: 32 }, (_, i) => polaire(ra * k, (i / 32) * TAU))] : []);
@@ -115,12 +118,12 @@ export function funk(k, { m = M.rouge, dedans = M.fonte } = {}) {
     en(tourneY(tour([[0, 0], [0, 12], [7, 12], [7, 8], [12, 8], [12, 13], [24, 13], [24, 0]], M.zingue, { n: 18 }, 1.5)), 115 * k, 193 * k, 0), semis(v([[100, -216, 0]]), [0, -1, 0], { d: 12.7 * k, rondelle: false }), tour([[6, 0], [6, 9], [210, 9], [210, 0]], M.usine, { n: 16 }, 1).translateY(105.6 * k))));
   // Arbre principal (la sortie), roue de première folle sur ses rouleaux, arbre intermédiaire, arbre d'entrée
   const principal = groupe(souder(tour([[-52, 0], [-52, 17], [-2, 17], [-2, 25], [27, 25], [27, 31], [57, 31], [57, 22], [172, 22], [172, 15], [190, 15], [190, 0]], M.acier, { n: 30 }), cannelures(-51 * k, -4 * k, 16.5 * k, 14, 4 * k, M.acier), cannelures(58 * k, 171 * k, 21.6 * k, 16, 2.8 * k, M.acier)));
-  const libre = groupe(souder(roueDroite(k, 40, D6, 28, 55, 31.5, M.acier), anneau(55, 66, 31.5, 36, M.acier, { n: 32 }), cannelures(55 * k, 66 * k, 35.6 * k, 20, 3.4 * k, M.acier)));
-  const inter = groupe(souder(tour([[2, 0], [2, 20], [26, 20], [26, 27], [196, 27], [196, 20], [214, 20], [214, 0]], M.acier, { n: 28 }), roueDroite(k, 14, D6, 28, 55, 0, M.acier), roueDroite(k, 22, D6, 89.4, 111, 20, M.acier), roueDroite(k, 31, D6, 116, 138.6, 20, M.acier), roueDroite(k, 51, D8, 178.4, 201.5, 20, M.acier)));
-  const entree = groupe(souder(roueDroite(k, 21, D8, 178.4, 201.5, 0, M.sombre), anneau(167, 178.4, 15.2, 26, M.sombre, { n: 30 }), cannelures(167 * k, 178.4 * k, 25.6 * k, 18, 3.4 * k, M.sombre), tour([[201.5, 0], [201.5, 26], [205, 21], [236, 21], [240, 17], [268, 17], [268, 0]], M.sombre, { n: 26 })), dentPeinte(21, D8 * k, 178.4 * k, 201.5 * k));
+  const libre = groupe(souder(roueDroite(k, 39, M1, 28, 55, 31.5, M.acier), anneau(55, 66, 31.5, 36, M.acier, { n: 32 }), cannelures(55 * k, 66 * k, 35.6 * k, 20, 3.4 * k, M.acier)));
+  const inter = groupe(souder(tour([[2, 0], [2, 20], [26, 20], [26, 27], [196, 27], [196, 20], [214, 20], [214, 0]], M.acier, { n: 28 }), roueDroite(k, 14, M1, 28, 55, 0, M.acier), roueDroite(k, 27, M2, 89.4, 111, 20, M.acier), roueDroite(k, 36, M3, 116, 138.6, 20, M.acier), roueDroite(k, 50, ME, 178.4, 201.5, 20, M.acier)));
+  const entree = groupe(souder(roueDroite(k, 21, ME, 178.4, 201.5, 0, M.sombre), anneau(167, 178.4, 15.2, 26, M.sombre, { n: 30 }), cannelures(167 * k, 178.4 * k, 25.6 * k, 18, 3.4 * k, M.sombre), tour([[201.5, 0], [201.5, 26], [205, 21], [236, 21], [240, 17], [268, 17], [268, 0]], M.sombre, { n: 26 })), dentPeinte(21, ME * k, 178.4 * k, 201.5 * k));
   // Baladeurs : ils glissent sur les cannelures et tournent toujours avec la sortie
   const collet = (a, b, s) => { const x = (q) => a + s * q; return tour([[x(0), 24.5], [x(0), 36], [x(4.3), 36], [x(4.3), 29], [x(10.3), 29], [x(10.3), 36], [x(13.7), 36], [x(13.7), 24.5]], M.bronze, { n: 30 }, 0.8); };
-  const balA = groupe(souder(roueDroite(k, 23, D6, 139.3, 161, 24.5, M.bronze), collet(139.3, 0, -1), anneau(161, 165, 30, 37, M.bronze, { n: 30 }))), balB = groupe(souder(roueDroite(k, 32, D6, 69.5, 86.5, 24.5, M.bronze), collet(86.5, 0, 1), anneau(67, 69.5, 40, 47, M.bronze, { n: 30 })));
+  const balA = groupe(souder(roueDroite(k, 26, M3, 139.3, 161, 24.5, M.bronze), collet(139.3, 0, -1), anneau(161, 165, 30, 37, M.bronze, { n: 30 }))), balB = groupe(souder(roueDroite(k, 36, M2, 69.5, 86.5, 24.5, M.bronze), collet(86.5, 0, 1), anneau(67, 69.5, 40, 47, M.bronze, { n: 30 })));
   // Fourchettes : un demi-anneau dans la gorge du baladeur, un bras, une douille sur le rail, une crosse où vient pousser le doigt du levier
   const fourche = (xg, d0, d1, xc, z) => { const r = revol([[xg - 2.7, 30], [xg - 2.7, 45], [xg + 2.7, 45], [xg + 2.7, 30]].map((p) => p.map((q) => q * k)), M.laiton, { a0: -100 * RAD, da: 200 * RAD, n: 30, coupe: M.laiton }), b = (x0, x1, y0, y1, z0, z1) => bloc(x0 * k, x1 * k, y0 * k, y1 * k, z0 * k, z1 * k, 1.5 * k, M.laiton, 1 * k); return groupe(souder(r, b(xg - 2.7, xg + 2.7, 42, 96, -13, 13), b(Math.min(xg - 2.7, d0), Math.max(xg + 2.7, d1), 91, 97, -9, 9), tour([[d0, 9.2], [d0, 17], [d1, 17], [d1, 9.2]], M.laiton, { n: 24 }, 1.5).translateY(105.6 * k), b(Math.min(d0, xc - 13), Math.max(d1, xc + 13), 119, 125, z - 5, z + 5), b(xc - 13, xc - 6.4, 121, 137, z - 5, z + 5), b(xc + 6.4, xc + 13, 121, 137, z - 5, z + 5))); };
   const fA = fourche(132.2, 134, 158, 113, -9), fB = fourche(93.8, 68, 92, 113, 9);
@@ -131,13 +134,13 @@ export function funk(k, { m = M.rouge, dedans = M.fonte } = {}) {
   return { carter, principal, libre, inter: axeBas(inter), entree, balA, balB, fA, fB, levier, bagues: souder(...rl.bagues, bi), roulants: groupe(rl.roulants, axeBas(ri.roulants)),
     /** Angles des arbres et place des baladeurs (mm) : e, entrée ; s, sortie ; a et b, courses ; sel : -1 ou 1, la fourchette choisie. */
     regler(e, s, a, b, sel) {
-      const i = engrene(e, 21, 51, Math.PI); entree.rotation.x = e; inter.rotation.x = i; libre.rotation.x = engrene(i, 14, 40, 0); principal.rotation.x = s; balA.rotation.x = balB.rotation.x = s; balA.position.x = a * k; balB.position.x = b * k; fA.position.x = a * k; fB.position.x = b * k; rl.tourner(s); ri.tourner(i);
+      const i = engrene(e, ...ENTREE, Math.PI); entree.rotation.x = e; inter.rotation.x = i; libre.rotation.x = engrene(i, ...PAIRES[0], 0); principal.rotation.x = s; balA.rotation.x = balB.rotation.x = s; balA.position.x = a * k; balB.position.x = b * k; fA.position.x = a * k; fB.position.x = b * k; rl.tourner(s); ri.tourner(i);
       const d = Math.asin(THREE.MathUtils.clamp((sel < 0 ? a : b) / 46, -0.6, 0.6)); levier.rotation.z = d; levier.position.z = sel * 9 * k;
     },
     /** Angle de la sortie pour l'angle e de l'entrée, en vitesse n (1 à 4). */
-    sortie(e, n) { if (n === 4) return e; const i = engrene(e, 21, 51, Math.PI), [a, b] = [[14, 40], [22, 32], [31, 23]][n - 1]; return engrene(i, a, b, 0); },
+    sortie(e, n) { return n === 4 ? e : engrene(engrene(e, ...ENTREE, Math.PI), ...PAIRES[n - 1], 0); },
     /** L'inverse : angle de l'entrée pour l'angle s de la sortie. */
-    entrer(s, n) { if (n === 4) return s; const [a, b] = [[14, 40], [22, 32], [31, 23]][n - 1]; return engrene(engrene(s, b, a, Math.PI), 51, 21, 0); } };
+    entrer(s, n) { if (n === 4) return s; const [a, b] = PAIRES[n - 1]; return engrene(engrene(s, b, a, Math.PI), ENTREE[1], ENTREE[0], 0); } };
 }
 const tourneY = (o) => { const g = groupe(o); g.rotation.z = Math.PI / 2; return g; }, tourneZ = (o) => { const g = groupe(o); g.rotation.y = -Math.PI / 2; return g; };
 /** Programme des vitesses : chaque vitesse est tenue « marche » secondes, puis la tête s'arrête et le levier passe la suivante en « passage » secondes.

@@ -7,7 +7,7 @@ import { cannelures, couronneVis, filetage, jointLevre, moyeuCannele, ressortVif
 import { bloc, cuire, devantPlan, foret, soustraire, unir } from './solide.js';
 import { boyau, contreHachure } from './appoints.js';
 import { moteurBrise, moteurOrbital } from './moteurs.js';
-import { RAPPORT_HUB, alleger, atelier, baladeurs, dentPeinte, filet, funk, portees, programme, torqueHub } from './boite-vitesses.js';
+import { DENTS_FUNK, RAPPORT_HUB, alleger, atelier, baladeurs, dentPeinte, filet, funk, portees, programme, torqueHub } from './boite-vitesses.js';
 import { chaine, dentsChaine, pignonChaine } from './chaine.js';
 
 const FOND = { get a0() { return estFerme() ? 0 : -Math.PI; }, get da() { return estFerme() ? TAU : Math.PI; } }; // moitié gardée : celle du fond, z <= 0
@@ -248,7 +248,7 @@ function teteChaine({ P }, { z1 = 12, z2 = 24, rangs = 3, maillons = 46, boite =
   const visPlat = dessous ? semis(pt([-130, -50, ...(ferme ? [50, 130] : [])].flatMap((z) => [[A0 + 10, B.broche + 9, z], [V1 - 10, B.broche + 9, z]])), [0, 1, 0], petites) : semis(pt(dix.map(([x, y]) => [x, y, B.bas + 10])), [0, 0, 1], petites), couvercle = F(souder(groupe(plat, ...(dessous && ferme ? [miroir(plat)] : []), visPlat)));
   const tout = [...demiAr, ...demiAv], dessus = (_, i) => i < 3 || dessous; poser('Boîte à chaîne', `marche broche${BAS}`, F(souder(groupe(...tout.map((o) => o.clone(true)), ...(ferme ? [...demiAr, ...demiAv.filter(dessus)].map(miroir) : []))))); if (ferme || dessous) poser('Couvercle', `marche broche${BAS}`, couvercle);
   if (!ferme && !place) { // scène de la chaîne : la boîte est entière, sa paroi arrière est ôtée
-    const bord = corps([...EXT, ...[...CAVE].reverse()].map(([y, z]) => [y, -z]), null, A1, A1 + 1, () => peint, M.coupe, null), entiere = [...demiAv, ...demiAv.filter((_, i) => i !== 2 && dessus(_, i)).map(miroir), bord]; poser('Boîte à chaîne', 'chaine', F(souder(groupe(...entiere.map((o) => o.clone(true)))))); poser('Couvercle', 'chaine', F(souder(groupe(plat.clone(true), ...(dessous ? [miroir(plat)] : []), visPlat.clone(true)))));
+    const bord = corps([...EXT, ...[...CAVE].reverse()].map(([y, z]) => [y, -z]), null, A1, A1 + 1, () => peint, M.coupe, null), devantC = demiAv.filter((_, i) => i !== 2 || cote > 0), entiere = [...devantC, ...devantC.filter((o) => dessous || demiAv.indexOf(o) < 3).map((o) => { const q = miroir(o); q.position.z = -0.5 * k; return q; }), bord]; poser('Boîte à chaîne', 'chaine', F(souder(groupe(...entiere.map((o) => o.clone(true)))))); poser('Couvercle', 'chaine', F(souder(groupe(plat.clone(true), ...(dessous ? [miroir(plat)] : []), visPlat.clone(true)))));
   }
 
   /* ---------- Porte-roulements, joints, roulements de la broche ---------- */
@@ -273,7 +273,7 @@ function teteChaine({ P }, { z1 = 12, z2 = 24, rangs = 3, maillons = 46, boite =
   poser('Pignon', 'marche vitesse chaine broche graisse', Dp(pig)); if (!ferme && !place) { poser('Roue de la broche', 'chaine', marqueR); poser('Pignon', 'vitesse chaine', Dp(marqueP)); } const LP = [['billes', A0 + 2, A0 + 25, 32.5, 60], ['billes', V0 - 25, V0 - 2, AM.r, AM.ra]], rp = portees(k, LP, { a0: O.a0, da: O.da, n: 30 }, { cage: false }), jointsP = () => souder(groupe(levre(V0 + 1, V0 + 10, AM.r, AM.ra, -1), levre(V0 + 11, V0 + 20, AM.r, AM.ra, -1))), bagP = haché(...rp.bagues);
   dedans('Roulements du pignon', `marche broche${BAS}`, Fp(bagP, rp.roulants, jointsP())); dedans('Chaîne', 'marche chaine graisse', ch.groupe); dedans('Maillon de fermeture', 'marche chaine graisse', ch.groupe.attache);
 
-  if (!ferme && !place) poser('Porte-roulement avant', 'chaine', F(souder(groupe(miroirRond(tour, avantC(X), logis), anneau(X(64.7), X(134.5), 55, 100, M.rectifie, { n: 40 })))), Fp(souder(groupe(anneau(V0 - 25, V0 - 2, AM.r, AM.ra, M.rectifie, { n: 36 })))));
+  if (!ferme && !place) poser('Porte-roulement avant', 'chaine', F(souder(groupe(miroirRond(tour, avantC(X), logis), anneau(X(64.7), X(134.5), 55, 100, M.rectifie, { n: 40 })))), Fp(souder(groupe(...(cote > 0 ? [anneau(V0 - 25, V0 - 2, AM.r, AM.ra, M.rectifie, { n: 36 })] : [anneau(A0 + 2, A0 + 25, 32.5, 60, M.rectifie, { n: 36 }), tour([[A0, 60], [A0, 97], [A0 - 12, 97], [A0 - 12, 15], [A0 - 4, 15], [A0 - 4, 60]], logis, { n: 36 }, 1.5)])))));
 
   /* ---------- Transmission, accouplement, moteur ---------- */
   const tr = quatre ? funk(k, { m: logis }) : torqueHub(k, { m: logis, place }), mo = moteurBrise(0, { e, m: M.noir }), misM = (...q) => { const g = groupe(...q); g.rotation.x = Math.PI / 2; g.position.x = AM.xm * k; return g; }, MV = 'marche vitesse', tourneM = []; // tourneM : ce qui tourne avec le moteur
@@ -347,7 +347,7 @@ const tourneZm = (o) => { const g = groupe(o); g.rotation.y = -Math.PI / 2; retu
 /** Fenêtres de la tête à chaîne : l'ensemble en marche [0, 30] (cinq tours de broche), les vitesses passées l'une après l'autre (quatre vitesses [40, 67,2], deux vitesses [40, 55]),
  *  la chaîne vue de l'arrière [84, 107] (un tour de broche), la broche coupée [120, 132], le graissage [140, 160]. */
 function aChaine(api, o) {
-  const t = teteChaine(api, o), { T } = api, { tr, quatre } = t, ferme = estFerme(), bal = [0, 0, 1], prog = quatre ? programme(tr.sortie, [40, 32, 23, 21]) : programme(tr.sortieDe, [24, 24], { marche: 6, passage: 3, tours: 4 });
+  const t = teteChaine(api, o), { T } = api, { tr, quatre } = t, ferme = estFerme(), bal = [0, 0, 1], prog = quatre ? programme(tr.sortie, DENTS_FUNK) : programme(tr.sortieDe, [24, 24], { marche: 6, passage: 3, tours: 4 });
   T((s) => {
     const vue = o.place || ferme || s < 35 || s >= 165 ? 'marche' : s < 75 ? 'vitesse' : s < 112 ? 'chaine' : s < 135 ? 'broche' : 'graisse'; t.montrer(vue); if (vue !== 'graisse') t.droit();
     if (vue === 'vitesse') { const q = prog(s - FEN.vitesse); if (quatre) { baladeurs(q.n, q.suite, q.u, bal); tr.regler(q.e, q.s, ...bal); } else tr.regler(q.e, q.s, q.n > 1 ? 1 : part(q.u, 0.2, 0.8)); t.pignon(q.s); t.moteur(q.e); return; }
