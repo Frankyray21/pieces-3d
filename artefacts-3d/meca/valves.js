@@ -340,7 +340,7 @@ export function circuit({ P, T }, { noms = {} }) {
   P("Crépine et vanne d'aspiration", en(groupe(crepine()), 0, -0.76, 0));
   if (!clos) P('Chicane', en(boite(0.014, 0.31, 0.244, M.zingue), 0.42, y0 + e + 0.155, -0.124));
   P('Bouchon reniflard', en(surY(revol(arrondir([[-0.01, 0], [-0.01, 0.034], [0.022, 0.034], [0.022, 0.056, 0.004], [0.08, 0.056, 0.012], [0.09, 0.03], [0.09, 0]], 0, 2), M.noir, { n: 26 })), 0.16, haut, -0.12));
-  P('Niveau et thermomètre', souder(groupe(en(boite(0.052, 0.3, 0.011, M.teflon), NIV, -0.6, zc + 0.005), ...[-0.442, -0.758].map((y) => en(boite(0.052, 0.02, 0.018, M.teflon), NIV, y, zc + 0.009)))));
+  P('Niveau et thermomètre', souder(groupe(en(boite(0.052, 0.3, 0.011, M.teflon), NIV, -0.6, zc + 0.005), ...[-0.442, -0.758].map((y) => en(boite(0.052, 0.02, 0.018, M.teflon), NIV, y, zc + 0.009)), ...(estFerme() ? [net(en(boite(0.014, 0.226, 0.003, M.retour), NIV - 0.008, -0.613, zc + 0.013))] : []))));
   // ---- pompe et moteur électrique
   const roue = souder(groupe(surZ(engrenage(12, MODP, -0.0505, -0.0015, 0.0165, M.usine), barre(-0.07, 0.004, 0.0172, M.usine)))).children[0].geometry, roues = exemplaires(roue, M.usine, 2), PR = new THREE.Vector3(), QR = new THREE.Quaternion(), UN = new THREE.Vector3(1, 1, 1), MR = new THREE.Matrix4(), ZZ = new THREE.Vector3(0, 0, 1);
   const tourner = (a) => { [[EP, a], [-EP, engrene(a, 12, 12, Math.PI)]].forEach(([y, t], i) => roues.setMatrixAt(i, MR.compose(PR.set(0, y, 0), QR.setFromAxisAngle(ZZ, t), UN))); roues.instanceMatrix.needsUpdate = true; }; tourner(0);
