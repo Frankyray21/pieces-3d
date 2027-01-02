@@ -51,7 +51,7 @@ const marche = (u, b0, b1, r0, r1) => { const F = b1 - b0, R = r1 - r0, f = born
 function regime(t) {
   const z = { f: 1, p: 1, a: 0, seuls: false, g: 0, v: 0 };
   if (t >= 1200) { const u = t - 1200; z.p = 1 - borne((u - 3) / 0.9) + part(u, 9.9, 10.7); z.g = borne((u - 2.95) / 0.1) * (1 - part(u, 7.6, 9.4)); z.f = 1 - part(u, 3.5, 4) + part(u, 10.3, 10.8); z.a = 0.918 + marche(u, 3.75, 4.45, 10.9, 11.6); return z; }
-  if (t >= 1100) { z.a = 0.92 + (t - 1100) / 4; z.seuls = true; return z; }
+  if (t >= 1100) { z.a = 0.325 + ((t - 1100) * 3) / 8; z.seuls = true; return z; } // trois tours en huit secondes : la boucle se referme
   if (t >= 1000) { const u = t - 1000; z.p = 1 - borne((u - 1.4) / 0.2) + borne((u - 6) / 0.2); z.f = 1 - part(u, 1.5, 2.3) + part(u, 6.1, 6.7); z.a = 0.395 + marche(u, 2.2, 2.9, 6.8, 7.8); return z; }
   const u = t % 10; z.p = borne((u - 1.2) / 0.2) - borne((u - 8.1) / 0.2); z.f = part(u, 1.5, 3.3) - part(u, 8.2, 8.9); z.a = 0.18 + 2 * course(u, 3.5, 8, 0.2); return z;
 }
@@ -108,7 +108,7 @@ function freinDeFusee({ P, T }, { dehors = false, place = false }) {
     if (!ferme) { bronze.visible = !r.seuls; entier.visible = r.seuls; if (r.seuls) { entier.placer(0, 121 * K, 0, 0); entier.fini(); } }
     acier.fini(); bronze.fini(); traits.fini();
     if (avant != null) coule += avant - s; avant = s; if (filet) { filet.avancer(-coule * 0.06); teinter(filet, q); } if (veine) { veine.avancer(-coule * 0.04 - r.v); teinter(veine, q); }
-    if (gouttes) perdre(gouttes, t, r.g, fente);
+    if (gouttes) perdre(gouttes, t, r.g, fente, 96);
   });
 }
 
@@ -159,7 +159,7 @@ function freinDeMoteurDeRoue({ P, T }, { place = false }) {
     for (let j = 0; j < N; j++) { const i = j >> 1, x = (r.seuls ? 30 : G.x0 + j * 2.5 + (s * (j + 1)) / (N + 2)) * K, h = !r.seuls || j === 0 ? UN : RIEN; if (j % 2) bronze.placer(i, x, 0, 0, 0, UN); else { acier.placer(i, x, 0, 0, a, h); traits.placer(i, x, 0, 0, a, h); } }
     if (!ferme) { bronze.visible = !r.seuls; entier.visible = r.seuls; if (r.seuls) { entier.placer(0, 14 * K, 0, 0); entier.fini(); } } cales.position.x = (G.x0 + N * 2.5 + 0.2 + (s * (N + 1)) / (N + 2)) * K;
     acier.fini(); bronze.fini(); traits.fini();
-    if (avant != null) coule += avant - s; avant = s; if (filet) { filet.avancer(-coule * 0.06); teinter(filet, q); } if (veine) { veine.avancer(-coule * 0.04); teinter(veine, q); } if (gouttes) perdre(gouttes, t, r.g, fente);
+    if (avant != null) coule += avant - s; avant = s; if (filet) { filet.avancer(-coule * 0.06); teinter(filet, q); } if (veine) { veine.avancer(-coule * 0.04); teinter(veine, q); } if (gouttes) perdre(gouttes, t, r.g, fente, 31);
   });
 }
 /** Rondelle conique de rayons r0 et r1 (mm), épaisse de e : regler(x du bord intérieur, x de l'appui extérieur) change sa hauteur sans changer son épaisseur. */
@@ -171,9 +171,10 @@ function rondelleConique(r0, r1, e, o) {
   tout.regler(0, e + 4); return tout;
 }
 
-/** Gouttes qui sortent du boyau fendu au point p et tombent : g de 0 à 1. */
-function perdre(o, t, g, p) {
-  const n = 14, T0 = 0.75; for (let i = 0; i < n; i++) { const u = ((((t / T0 + i / n) % 1) + 1) % 1) * T0, a = i * 2.4, v = g > 0.02 ? 1 : 0; if (!v || i >= Math.ceil(g * n)) { o.placer(i, p[0], p[1], p[2], 0, RIEN); continue; } o.placer(i, p[0] + 0.05 * Math.sin(a) * u, p[1] + 0.02 * u - 0.55 * u * u, p[2] + (0.14 + 0.05 * Math.cos(a)) * u, 0, UN); }
+/** Gouttes qui sortent du boyau fendu au point p et tombent de h millimètres, jusqu'au métal d'en dessous : g de 0 à 1. */
+function perdre(o, t, g, p, h) {
+  const T0 = (0.02 + Math.sqrt(0.0004 + 2.2 * h * K)) / 1.1, n = Math.round(21 * T0);
+  for (let i = 0; i < 14; i++) { const u = ((((t / T0 + i / n) % 1) + 1) % 1) * T0, a = i * 2.4; if (i >= n || g < 0.02 || i >= Math.ceil(g * n)) { o.placer(i, p[0], p[1], p[2], 0, RIEN); continue; } o.placer(i, p[0] + 0.05 * Math.sin(a) * u, p[1] + 0.02 * u - 0.55 * u * u, p[2] + (0.03 + 0.03 * Math.cos(a)) * u, 0, UN); }
   o.fini();
 }
 /** Recoud un solide taillé. La taille laisse des sommets au milieu du côté d'un triangle voisin : la lumière passe par ces fentes, en points blancs. On ôte les éclats, puis on fend chaque triangle aux sommets posés sur ses bords. */
