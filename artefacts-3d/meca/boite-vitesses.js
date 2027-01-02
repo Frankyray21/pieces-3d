@@ -53,8 +53,10 @@ export function brutDedans(o, r, m = null, brut = M.fonte) {
 }
 /** Soude des pièces en un seul lot par matière ; les tranches hachurées à l'envers (contreHachure) restent à part, sinon elles se remettraient à l'endroit. */
 export const reunir = (...q) => { const g = groupe(...q), a = []; g.traverse((e) => { if (e.isMesh && e.material === M.coupe && e.scale.x < 0) a.push(e); }); for (const e of a) e.removeFromParent(); return groupe(souder(g), ...a); };
+/** Repère peint : il garde sa couleur pleine en vue translucide. */
+export const net = (o) => { o.traverse((q) => { q.userData.net = true; }); return o; };
 /** Une seule dent peinte en jaune, à peine plus grosse que la vraie : on la suit des yeux. Posée sur l'angle 0, comme la première dent d'engrenage(). Cotes du mécanisme. */
-export function dentPeinte(z, mo, x0, x1, m = M.jaune) { const n = denture(z, mo).length / z, c = denture(z, mo, { epais: 0.5, tete: 0.98 }).slice(0, n), e = mo * 0.07; return plaque(c, x0 - e, x1 + e, m); }
+export function dentPeinte(z, mo, x0, x1, m = M.jaune) { const n = denture(z, mo).length / z, c = denture(z, mo, { epais: 0.5, tete: 0.98 }).slice(0, n), e = mo * 0.07; return net(plaque(c, x0 - e, x1 + e, m)); }
 
 /** Roulements d'un même arbre : liste [[genre, x0, x1, r0, r1, sens], ...] en mm ; genres 'billes', 'deux' (deux rangées de billes), 'cones' (gros bout vers sens), 'rotule' (deux rangées de tonneaux). o : ouverture du carter, la bague du dehors est coupée avec lui.
  *  leger : moins de facettes, pour une tête posée sur sa foreuse. tout : les bagues du dedans sont coupées aussi et il ne reste que les corps roulants du fond (arbre arrêté et coupé).
@@ -204,5 +206,5 @@ export function torqueHub(k, { m = M.gris, place = false, plus = [] } = {}) { //
     sortieDe(e, n) { return n === 1 ? (e * zs) / (zs + zc) : e; } };
 }
 const engrenageDroit = (k, z, mo, x0, x1, ra, m) => plaque(denture(z, mo * k, { flancs: 4 }), x0 * k, x1 * k, m, [cercle(ra * k, 30)]);
-const dentManchon = (k) => { const a = TAU / 24, r = (q, f) => polaire(q * k, f); return plaque([r(28, -a * 0.27), r(32.8, -a * 0.27), r(32.8, a * 0.27), r(28, a * 0.27)], 96.6 * k, 110.5 * k, M.jaune); };
+const dentManchon = (k) => { const a = TAU / 24, r = (q, f) => polaire(q * k, f); return net(plaque([r(28, -a * 0.27), r(32.8, -a * 0.27), r(32.8, a * 0.27), r(28, a * 0.27)], 96.6 * k, 110.5 * k, M.jaune)); };
 const debut = (o, x) => { const g = groupe(o); g.rotation.z = Math.PI / 2; g.position.x = x; return g; };

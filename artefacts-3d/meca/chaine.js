@@ -92,7 +92,7 @@ export function chaine({ z1, z2, pas, entraxe, b = 0, rangs = 1, large = 0.018, 
   const g = groupe(exterieurs, interieurs, axes); let jaune = null;
   if (attache) { // cordon de soudure autour de chaque bout d'axe du maillon qui ferme la chaîne
     const bout = (s, y) => { const q = revol([[x + s * (rangs * large * 0.5 - ep * 0.12), 0.15 * pas], [x + s * (rangs * large * 0.5 - ep * 0.12), 0.27 * pas], [x + s * (rangs * large * 0.5 + ep * 0.3), 0.2 * pas], [x + s * (rangs * large * 0.5 + ep * 0.3), 0.15 * pas]], M.jaune, { n: 14 }); q.position.y = y; return q; };
-    jaune = souder(...plaquesDehors(M.jaune), ...[-1, 1].flatMap((s) => [bout(s, 0), bout(s, pas)])); g.attache = groupe(jaune);
+    jaune = souder(...plaquesDehors(M.jaune), ...[-1, 1].flatMap((s) => [bout(s, 0), bout(s, pas)])); jaune.traverse((q) => { q.userData.net = true; }); g.attache = groupe(jaune); // repère : il reste plein en vue translucide
   }
   const P = [0, 0], Q = [0, 0];
   const tourner = (s0, zmax = Infinity) => { // zmax : les maillons qui passent devant ce plan ne se dessinent pas (chaîne coupée)
