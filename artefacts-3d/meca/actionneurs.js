@@ -99,7 +99,7 @@ function helice({ P, T }, { charge = 'Bras', place = false }) {
   P('Arbre à bride', ar);
   const chapeau = (k) => souder(groupe(tourner([[181, 42.5], [181, 51.4], [182, 52.4], ...fut.map(([u, r, a]) => [220 - u, r, a]).reverse(), [221.3, 52.4], [221.3, 66], [228.5, 66, 2], [228.5, 25.9], ...(k ? [...filet(25.9, 27.4).reverse(), [202.5, 27.3, 0], [201.6, 27.3, 0], [201.6, 31, 0], [196.4, 31, 0], [196.4, 27.3, 0]] : []), [195, 27.3], [195, 42.5]], M.sombre, k), ...garni(-1, k),
     ...(k ? [rondin(196.6, 200, 27.1, 30.9, M.joint, { ...k, n: 40, coupe: M.joint }), rondin(200, 201.4, 27.1, 30.9, M.teflon, { ...k, n: 40, coupe: M.teflon })] : []), ...pastilles(4, 46 * E, ux(228.5), 1, Math.PI / 4, 8 * E, k && dansOC), ...pastilles(2, 27.2 * E, ux(228.5), 1, 0, 6 * E, k && dansOC)));
-  const co = chapeau(), OC = [102, 180], dansOC = (a) => a > OC[0] * RAD && a < OC[1] * RAD + 0.01, coupeCo = clos || place ? null : retrancher(chapeau(ouvert(...OC)));
+  const co = chapeau(), OC = [102, 180], dansOC = (a) => a > OC[0] * RAD && a < OC[1] * RAD + 0.01, coupeCo = clos ? null : retrancher(chapeau(ouvert(...OC)));
   P("Couvercle vissé sur l'arbre", co, ...(coupeCo ? [coupeCo] : []));
   let br = null;
   if (!place) { // bras de démonstration : une plaque serrée par les huit vis de la bride, et le tube qu'elle fait tourner
@@ -113,7 +113,7 @@ function helice({ P, T }, { charge = 'Bras', place = false }) {
   const joints = (k = {}) => [[8.3, 9.7, M.teflon], [9.7, 12.8, M.joint], [12.8, 14.2, M.teflon]].flatMap(([a, b, m]) => [rondin(h + a, h + b, 47.9, 52.6, m, { ...k, n: 48, coupe: m }), ...(k.da ? [rondin(h + 5.3 + (a - 8.3) * 0.85, h + 5.3 + (b - 8.3) * 0.85, 31.05, 35.4, m, { ...k, n: 48, coupe: m })] : [])]);
   const manchon = (teintes) => [torsade(ux(h + 46), ux(h + 67), DP(), H.pas1, cercle(31.3 * E, 52), 0, M.sombre, teintes), torsade(ux(h + 67), ux(h + 102), DP(), H.pas1, DA(0.15), H.pas2, M.sombre, teintes)];
   const entier = souder(groupe(tourner(collet, M.sombre), ...manchon([TOLE, 6]), ...joints())), pi = groupe(entier); let coupe = null;
-  if (!clos && !place) {
+  if (!clos) {
     const fendu = tailler(['actionneur hélice : manchon ouvert'], () => soustraire(souder(groupe(...manchon())).children[0], quartier(...OP, -1, 1, 1)));
     coupe = souder(groupe(tourner(collet, M.sombre, ouvert(...OP)), ...joints(ouvert(...OP)))); pi.add(coupe, fendu); coupe = [coupe, fendu].map(retrancher);
   }
