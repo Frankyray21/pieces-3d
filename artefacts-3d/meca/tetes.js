@@ -351,10 +351,10 @@ const tourneZm = (o) => { const g = groupe(o); g.rotation.y = -Math.PI / 2; retu
 /** Fenêtres de la tête à chaîne : l'ensemble en marche [0, 30] (cinq tours de broche), les vitesses passées l'une après l'autre (quatre vitesses [40, 67,2], deux vitesses [40, 55]),
  *  la chaîne vue de l'arrière [84, 107] (un tour de broche), la broche coupée [120, 132], le graissage [140, 160]. */
 function aChaine(api, o) {
-  const t = teteChaine(api, o), { T } = api, { tr, quatre, sensR } = t, ferme = estFerme(), bal = [0, 0, 1], prog = quatre ? programme(tr.sortie, DENTS_FUNK) : programme(tr.sortieDe, [24, 24], { marche: 6, passage: 3, tours: 4 });
+  const t = teteChaine(api, o), { T } = api, { tr, quatre, sensR } = t, ferme = estFerme(), bal = [0, 0, 1], sortie = (e, n) => sensR * (quatre ? tr.sortie : tr.sortieDe)(sensR * e, n), prog = quatre ? programme(sortie, DENTS_FUNK) : programme(sortie, [24, 24], { marche: 6, passage: 3, tours: 4 }); // les vitesses se passent dans le même sens que le reste
   T((s) => {
     const vue = o.place || ferme || s < 35 || s >= 165 ? 'marche' : s < 75 ? 'vitesse' : s < 112 ? 'chaine' : s < 135 ? 'broche' : 'graisse'; t.montrer(vue); if (vue !== 'graisse') t.droit();
-    if (vue === 'vitesse') { const q = prog(s - FEN.vitesse); if (quatre) { baladeurs(q.n, q.suite, q.u, bal); tr.regler(q.e, q.s, ...bal); } else tr.regler(q.e, q.s, q.n > 1 ? 1 : part(q.u, 0.2, 0.8)); t.pignon(q.s); t.moteur(q.e); return; }
+    if (vue === 'vitesse') { const q = prog(s - FEN.vitesse), e = sensR * q.e, b = sensR * q.s; if (quatre) { baladeurs(q.n, q.suite, q.u, bal); tr.regler(e, b, ...bal); } else tr.regler(e, b, q.n > 1 ? 1 : part(q.u, 0.2, 0.8)); t.pignon(b); t.moteur(e, sensR); return; }
     const g = sensR * (vue === 'marche' ? (s * Math.PI) / 3 : vue === 'chaine' ? TAU * rampe(s - FEN.chaine, 0.8, 22) : vue === 'graisse' ? (s - FEN.graisse) * 0.6 : 0), b = t.tourner(g, vue === 'graisse' && !o.dessous ? -0.3 : Infinity);
     if (vue === 'marche') { const e = quatre ? tr.entrer(b, 3) : b * RAPPORT_HUB; if (quatre) { baladeurs(3, 3, 0, bal); tr.regler(e, b, ...bal); } else tr.regler(e, b, 0); t.moteur(e, sensR); } else if (vue === 'broche') t.couler((s - FEN.broche) * 1.5); else if (vue === 'graisse') t.graisser(s - FEN.graisse);
   });
