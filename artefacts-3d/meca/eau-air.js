@@ -685,7 +685,9 @@ function etatSU(o, q) {
   o.asp = f * ENTRE + (monte ? ENTRE : Math.max(0, ENTRE - x)); o.ref = f * (1 - OUVRE) + (monte ? Math.max(0, x - OUVRE) : 0); return o;
 }
 /** Douze teintes, de l'air froid à l'air chaud : la couleur de la chambre suit la pression. */
-const CHAUFFE = Array.from({ length: 12 }, (_, i) => { const q = M.air.clone(); q.color.lerp(M.airChaud.color, i / 11); q.emissive.lerp(M.airChaud.emissive, i / 11); return q; }), VENT = new THREE.MeshStandardMaterial({ color: 0xe9eef2, roughness: 0.5, metalness: 0, emissive: 0x3a4044 }), BLANC = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0 });
+const TOURNE = new THREE.MeshStandardMaterial({ color: 0xb2b7bc, roughness: 0.4, metalness: 0.8 }); // aluminium tourné des pistons, sans grain de fonte
+const TIEDE = new THREE.MeshStandardMaterial({ color: 0xf2dd96, emissive: 0x3e3514 }); // entre le turquoise et l'orange : un mélange direct des deux donnerait du gris
+const CHAUFFE = Array.from({ length: 12 }, (_, i) => { const q = M.air.clone(), u = i / 5.5, [a, b, k] = u < 1 ? [M.air, TIEDE, u] : [TIEDE, M.airChaud, u - 1]; q.color.copy(a.color).lerp(b.color, k); q.emissive.copy(a.emissive).lerp(b.emissive, k); return q; }), VENT = new THREE.MeshStandardMaterial({ color: 0xe9eef2, roughness: 0.5, metalness: 0, emissive: 0x3a4044 }), BLANC = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0 });
 
 /** Petit boyau de commande du déchargeur : il passe par-dessus et relie les trois bouchons d'aspiration (relevé 3D de la Cubex). */
 function commandeSU() {
@@ -714,7 +716,7 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
   const venues = N3.map(venue); if (blocs) P("Blocs d'aspiration et leurs coudes", horsTaille(blocsSU())); else P("Collecteur d'aspiration", horsTaille(collecteurSU()));
   if (blocs && !place) P("Boyaux d'aspiration", horsTaille(souder(groupe(...venues.map((v) => groupe(maille(new THREE.TubeGeometry(courbe(v), 12, 0.046, 10), clos ? M.caoutchouc : M.verre), embout(v[4], v[3], 0.045), ...(clos ? [embout(v[0], v[1], 0.045)] : [])))))));
   const raccord = (i) => { const g = groupe(bague(0.0005, 0.016, 0, 0.07, z, { n: 24 }), tete6(0.016, 0.046, 0.056), bague(0.046, 0.066, 0, 0.036, z, { n: 16 })); g.rotation.y = PI; return dresser(i, en(g, -0.2475, 0.806)); };
-  P('Croix de refoulement', horsTaille(souder(groupe(fondre(croixSU(), [M.usine], z), raccord(2), ...(clos ? [raccord(0)] : [thermoSU()])))));
+  P('Croix de refoulement', horsTaille(grain(souder(groupe(fondre(croixSU(), [M.usine, z], M.alu), raccord(2), ...(clos ? [raccord(0)] : [thermoSU()]))))));
   const [by, bz] = polaire(0.806, AS[2]), xb = XS[2] - 0.315, tuyau2 = [[xb, by, bz], [xb - 0.16, by, bz - 0.005], [-0.72, by - 0.012, bz + 0.1], [-0.8, 0.378, -0.34], [-0.75, 0.366, -0.09], [-0.63, 0.365, -0.005], [-0.522, 0.365, 0]], tuyau0 = [[XS[0] - 0.315, by, -bz], [-0.56, by, -bz + 0.01], [-0.76, by + 0.02, -bz - 0.1], [-0.82, 0.46, 0.4], [-0.77, 0.5, 0.22], [-0.66, 0.525, 0.166], [-0.53, 0.53, 0.166]], sortie = [[-0.567, CY, ZT], [-0.7, CY, ZT], [-0.84, CY + 0.03, ZT - 0.02], [-0.97, CY + 0.13, ZT - 0.05]];
   if (!place) P('Boyaux de refoulement', horsTaille(souder(groupe(boyau(tuyau2, 0.036, 34), maille(new THREE.TubeGeometry(courbe(sortie), 14, 0.052, 12), clos ? M.caoutchouc : M.verre), embout(sortie[0], sortie[1], 0.05), ...(clos ? [embout(sortie[3], sortie[2], 0.05), boyau(tuyau0, 0.036, 34)] : [])))));
   if (clos) { P('Thermomètre de refoulement', horsTaille(souder(thermoSU()))); P("Tube de remplissage d'huile", horsTaille(souder(groupe(tubeHuileSU())))); P('Petit boyau de commande', horsTaille(commandeSU())); T((t) => tourner(sens * TAU * tours(t))); return; }
@@ -722,7 +724,7 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
   const ra = conique(-0.3305, -0.268, 0.0612, 0.1242, { ...Q, coupe: M.rectifie }, -1); ra.roulants.children.slice(1).forEach((c) => c.removeFromParent());
   P('Roulements du vilebrequin', souder(groupe(ra, bague(0.252, 0.31, 0.0615, 0.124, M.rectifie, { n: 30 }))));
   const bielles = enSerie(3, bielleSU()); P('Bielles', net(bielles));
-  const milieu = souder(groupe(pistonSU(false))), cache = souder(groupe(tourY([[-0.115, 0.099], [-0.115, 0.1095], [SU.c, 0.1095], [SU.c, 0], [0.117, 0], [0.1, 0.084], [-0.02, 0.095]], M.alu, 24))), scie = souder(groupe(pistonSU(true))), pistons = [scie, milieu, cache]; P('Piston du milieu et ses segments', net(milieu)); P('Autres pistons', net(scie), net(cache));
+  const milieu = souder(groupe(pistonSU(false))), cache = souder(groupe(tourY([[-0.115, 0.099], [-0.115, 0.1095], [SU.c, 0.1095], [SU.c, 0], [0.117, 0], [0.1, 0.084], [-0.02, 0.095]], M.alu, 24))), scie = souder(groupe(pistonSU(true))), pistons = [scie, milieu, cache]; pistons.forEach((q) => fondre(q, [M.alu], TOURNE)); P('Piston du milieu et ses segments', net(milieu)); P('Autres pistons', net(scie), net(cache));
   // ---- Clapets du cylindre du milieu, sciés dans leur axe
   const sa = en(groupe(siegeLames()), xs, ys), sr = en(groupe(siegeLames()), -xs, ys + e); sr.scale.y = -1;
   P('Sièges, gardes et manchons des clapets', contreHachure(souder(groupe(sa, sr, en(manchon(0.764, 0.81, 1), xs), en(manchon(0.778, 0.832, -1), -xs), en(surY(anneau(0.758, 0.797, 0, 0.0125), anneau(0.797, 0.821, 0, 0.007), anneau(0.8045, 0.8165, 0.007, 0.0155)), xs), en(surY(anneau(0.779, 0.787, 0, 0.0155), anneau(0.788, 0.796, 0, 0.0155), anneau(0.7962, 0.801, 0, 0.007)), -xs)))));
