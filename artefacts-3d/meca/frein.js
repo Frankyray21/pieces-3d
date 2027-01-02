@@ -20,7 +20,7 @@ function peler(o, test, m = M.usine) {
     let x = 0, r = 0, nx = 0, nr = 0; for (let k = 0; k < 3; k++) { const v = I[i + k], y = P.getY(v), z = P.getZ(v), h = Math.hypot(y, z) || 1; x += P.getX(v) / 3; r += h / 3; nx += N.getX(v) / 3; nr += (N.getY(v) * y + N.getZ(v) * z) / h / 3; }
     (test(x / K, r / K, nx, nr) ? b : a).push(I[i], I[i + 1], I[i + 2]);
   }
-  q.setIndex(a); const d = q.clone(); d.setIndex(b); const p = maille(d, m); if (o.isMesh) return groupe(o, p); o.add(p); return o;
+  const faces = (l) => { const d = q.clone(); d.setIndex(l); return d; }, p = maille(faces(b), m); c.geometry = faces(a); if (o.isMesh) return groupe(o, p); o.add(p); return o; // des copies : un solide cuit sert à tous les montages
 }
 /** Bord d'un anneau plat, de l'angle a0 sur da : un rayon, ou des dents droites { n, r0 (creux), r1 (tête), k (part de dent), d (décalage) }. */
 function bord(f, a0, da, n) {
@@ -178,7 +178,7 @@ function perdre(o, t, g, p, h) {
   o.fini();
 }
 /** Recoud un solide taillé. La taille laisse des sommets au milieu du côté d'un triangle voisin, et des sommets doubles à quelques centièmes de millimètre : la lumière passe par ces fentes, en points blancs.
- *  On réunit les sommets doubles, on fend chaque triangle aux sommets posés sur ses bords, puis on bouche les fentes qui restent. Même forme, même matières, environ un quart de triangles en plus. */
+ *  On réunit les sommets doubles, on fend chaque triangle aux sommets posés sur ses bords, puis on bouche les fentes qui restent. Même forme, mêmes matières, et jusqu'à moitié plus de triangles. */
 export function recoudre(b) {
   const G = b.geometry, P = G.attributes.position, N = G.attributes.normal, I = G.index, nb = I ? I.count : P.count, tol = 5e-5, ids = new Map(), cases = new Map(), V = [], F = [], vus = new Map(), seg = new THREE.Line3(), q = new THREE.Vector3();
   const voisin = (v) => { const [x, y, z] = v.toArray().map((c) => Math.floor(c / tol)), cle = (i, j, l) => i * 73856093 + j * 19349663 + l * 83492791; for (let i = x - 1; i <= x + 1; i++) for (let j = y - 1; j <= y + 1; j++) for (let l = z - 1; l <= z + 1; l++) for (const n of cases.get(cle(i, j, l)) || []) if (V[n].distanceTo(v) < tol) return n; const k = cle(x, y, z); if (!cases.has(k)) cases.set(k, []); cases.get(k).push(V.length); return V.push(v) - 1; };
