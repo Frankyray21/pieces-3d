@@ -25,13 +25,13 @@ export function boucle(r1, r2, c) {
 /** Rayon primitif d'une roue de z dents : les axes de la chaîne y passent. */
 export const primitif = (z, pas) => pas / (2 * Math.sin(Math.PI / z));
 /** Contour d'une roue de chaîne : un creux rond par rouleau, des dents amincies vers la pointe. Un creux est centré sur l'angle 0. */
-function dentsChaine(z, pas) {
+export function dentsChaine(z, pas) {
   const rp = primitif(z, pas), rt = (pas * (0.6 + 1 / Math.tan(Math.PI / z))) / 2, rc = 0.3155 * pas, h = rt - rp, out = [];
   for (let i = 0; i < z; i++) {
     const a = (i * TAU) / z, c = Math.cos(a), s = Math.sin(a), mettre = (r, l) => out.push([r * c - l * s, r * s + l * c]); // r : vers le dehors, l : en travers du creux
     const flanc = [[rp + h * 0.02, 0.326], [rp + h * 0.55, 0.372], [rt - (0.47 * pas) ** 2 / (2 * rt), 0.47]];
     for (const [r, l] of [...flanc].reverse()) mettre(r, -l * pas);
-    for (let j = 0; j <= 6; j++) { const f = ((-64 + (128 * j) / 6) * Math.PI) / 180; mettre(rp - rc * Math.cos(f), rc * Math.sin(f)); }
+    for (let j = 0; j <= 4; j++) { const f = ((-64 + (128 * j) / 4) * Math.PI) / 180; mettre(rp - rc * Math.cos(f), rc * Math.sin(f)); }
     for (const [r, l] of flanc) mettre(r, l * pas);
   }
   return out;
@@ -84,19 +84,20 @@ export function chaine({ z1, z2, pas, entraxe, b = 0, rangs = 1, large = 0.018, 
   const dehors = huit(pas, 0.41 * pas, 0.8), dedans = huit(pas, 0.475 * pas, 0.9), geo = (...l) => souder(...l).children[0].geometry, fin = rangs * large * 0.5 + 0.06 * pas;
   const plaquesDehors = (m) => [plaque(dehors, xr[0] - large / 2 + ep * 0.1, xr[0] - xo, m), plaque(dehors, xr[rangs - 1] + xo, xr[rangs - 1] + large / 2 - ep * 0.1, m), ...xr.slice(1).map((v) => plaque(dehors, v - large + xo, v - xo, m))];
   const exterieurs = exemplaires(geo(...plaquesDehors(M.sombre)), M.sombre, N / 2), interieurs = exemplaires(geo(...xr.flatMap((v) => [plaque(dedans, v - xi - ep, v - xi, M.acier), plaque(dedans, v + xi, v + xi + ep, M.acier)])), M.acier, N / 2);
-  const rivet = (s) => revol([[x + s * (fin - 0.03 * pas), 0], [x + s * (fin - 0.03 * pas), 0.185 * pas], [x + s * fin, 0.15 * pas], [x + s * fin, 0]], M.rectifie, { n: 10 });
-  const axes = exemplaires(geo(bague(x - fin + 0.03 * pas, x + fin - 0.03 * pas, 0, 0.156 * pas, M.rectifie, { n: 10 }), rivet(1), rivet(-1), ...xr.map((v) => bague(v - xi + ep * 0.05, v + xi - ep * 0.05, 0, 0.3125 * pas, M.rectifie, { n: 16 }))), M.rectifie, N);
+  const rivet = (s) => maille(souder(maille(new THREE.CylinderGeometry(s > 0 ? 0.15 * pas : 0.185 * pas, s > 0 ? 0.185 * pas : 0.15 * pas, 0.03 * pas, 8, 1, true).rotateZ(-Math.PI / 2).translate(x + s * (fin - 0.015 * pas), 0, 0), M.rectifie), maille(new THREE.CircleGeometry(0.15 * pas, 8).rotateY((s * Math.PI) / 2).translate(x + s * fin, 0, 0), M.rectifie)).children[0].geometry, M.rectifie);
+  const rouleau = (a, b, r, n) => maille(new THREE.CylinderGeometry(r, r, b - a, n, 1, true).rotateZ(Math.PI / 2).translate((a + b) / 2, 0, 0), M.rectifie); // sans bouts : les plaques les cachent
+  const axes = exemplaires(geo(rouleau(x - fin + 0.03 * pas, x + fin - 0.03 * pas, 0.156 * pas, 8), rivet(1), rivet(-1), ...xr.map((v) => rouleau(v - xi + ep * 0.05, v + xi - ep * 0.05, 0.3125 * pas, 12))), M.rectifie, N);
   const g = groupe(exterieurs, interieurs, axes); let jaune = null;
   if (attache) { // cordon de soudure autour de chaque bout d'axe du maillon qui ferme la chaîne
     const bout = (s, y) => { const q = revol([[x + s * (rangs * large * 0.5 - ep * 0.12), 0.15 * pas], [x + s * (rangs * large * 0.5 - ep * 0.12), 0.27 * pas], [x + s * (rangs * large * 0.5 + ep * 0.3), 0.2 * pas], [x + s * (rangs * large * 0.5 + ep * 0.3), 0.15 * pas]], M.jaune, { n: 14 }); q.position.y = y; return q; };
     jaune = souder(...plaquesDehors(M.jaune), ...[-1, 1].flatMap((s) => [bout(s, 0), bout(s, pas)])); g.attache = groupe(jaune);
   }
   const P = [0, 0], Q = [0, 0];
-  const tourner = (s0) => {
+  const tourner = (s0, zmax = Infinity) => { // zmax : les maillons qui passent devant ce plan ne se dessinent pas (chaîne coupée)
     const s = s0 / (r1 * p1);
     for (let i = 0; i < N; i++) {
-      axe(i + s, P); axe(i + s + 1, Q); const a = Math.atan2(Q[1] - P[1], Q[0] - P[0]); axes.placer(i, 0, P[0], P[1], a);
-      if (i % 2) interieurs.placer(i >> 1, 0, P[0], P[1], a); else if (jaune && i === 0) { jaune.position.set(0, P[0], P[1]); jaune.rotation.x = a; exterieurs.placer(0, 0, P[0], P[1], a, RIEN); } else exterieurs.placer(i >> 1, 0, P[0], P[1], a);
+      axe(i + s, P); axe(i + s + 1, Q); const a = Math.atan2(Q[1] - P[1], Q[0] - P[0]), e = P[1] > zmax || Q[1] > zmax ? RIEN : undefined; axes.placer(i, 0, P[0], P[1], a, P[1] > zmax ? RIEN : undefined);
+      if (i % 2) interieurs.placer(i >> 1, 0, P[0], P[1], a, e); else if (jaune && i === 0) { jaune.position.set(0, P[0], P[1]); jaune.rotation.x = a; jaune.scale.setScalar(e ? 1e-6 : 1); exterieurs.placer(0, 0, P[0], P[1], a, RIEN); } else exterieurs.placer(i >> 1, 0, P[0], P[1], a, e);
     }
     for (const o of [exterieurs, interieurs, axes]) o.fini();
     return [A1 + s * p1, A2 + (s - u2) * p2];

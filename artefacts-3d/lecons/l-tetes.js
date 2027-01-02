@@ -3,19 +3,16 @@ import { tete } from '../meca/tetes.js';
 import { S } from './sources.js';
 
 export default [
-  { id: 'tete-chaine', nom: 'Tête de rotation à chaîne', f: tete, o: { z1: 12, z2: 24, rangs: 3 }, oSur: { 'stm-1500': { vitesses: 4 }, 'dr600-mu': { z1: 11, z2: 23, rangs: 2 }, 'lp12-4845': { z1: 10, z2: 28, rangs: 2 } },
+  { id: 'tete-chaine', nom: 'Tête de rotation à chaîne', f: tete, o: { z1: 12, z2: 24, rangs: 3, maillons: 46, boite: 'funk', tige: 34.9 }, oSur: { 'stm-1500': { tige: 27.8 }, 'dr600-mu': { z1: 10, z2: 28, rangs: 2, maillons: 44, boite: 'planetaire', cote: -1, dessous: true, tige: 27.8, m: 'gris' }, 'lp12-4845': { z1: 10, z2: 28, rangs: 2, maillons: 44, boite: 'planetaire', tige: 27.8, m: 'gris', mb: 'rouge', mc: 'jaune', dunBloc: true } }, vue: [-0.1, 0.72, 1],
     trajet: ["L'huile sous pression entre au dos du moteur (rouge).", "Elle pousse les pistons, puis ressort par l'autre orifice (bleu).", "Au centre, l'eau de forage traverse la broche creuse. Les deux ne se mêlent jamais."],
     allure: 0.35, plein: true,
     role: "Elle fait tourner les tiges et laisse passer l'eau et les outils par le centre.",
     etapes: [
-      ['Moteur, puis transmission', "Le moteur à pistons tourne vite. La transmission choisit entre force et vitesse, comme une boîte de camion.", null, [['Moteur : carter', 'Moteur'], ['Transmission : couronne', 'Transmission']]],
-      ['La chaîne ralentit encore', "Le petit pignon entraîne la grande roue de la broche. Avec 12 et 24 dents, la broche tourne deux fois moins vite et deux fois plus fort.", null, [['Pignon', 'Pignon de 12 dents'], ['Broche', 'Roue de 24 dents'], ['Chaîne', 'Chaîne triple']]],
-      ['La broche est creuse', "Les tiges et l'eau passent au milieu. Les roulements portent la charge, les joints gardent l'huile.", null, [['Broche', 'Broche creuse'], ['Roulements', 'Roulements'], ["Passage de l'eau", "Passage de l'eau"]]],
-    ],
-    variantes: [
-      { pas: 0, sur: ['stm-1500'], etape: ['Quatre vitesses au levier', "Les deux arbres tournent ensemble. Le levier fait glisser un engrenage de l'arbre principal contre un autre de l'arbre intermédiaire : chaque paire donne une vitesse. En quatrième, l'arbre d'entrée entraîne directement la sortie. Regarde les engrenages glisser, puis la broche accélérer. Sur la machine, on change de vitesse tête arrêtée.", [0.2, 23.8], [['Transmission : levier', 'Levier de vitesses'], ['Transmission : arbre principal', 'Engrenages coulissants'], ['Transmission : arbre intermédiaire', 'Arbre intermédiaire']], 1.6] },
-      { pas: 1, sur: ['lp12-4845'], etape: ['La chaîne ralentit encore', "Le petit pignon de 10 dents entraîne la roue de 28 dents de la broche. Elle tourne près de trois fois moins vite et près de trois fois plus fort.", null, [['Pignon', 'Pignon de 10 dents'], ['Broche', 'Roue de 28 dents'], ['Chaîne', 'Chaîne double']]] },
-      { pas: 1, sur: ['dr600-mu'], etape: ['La chaîne ralentit encore', "Le petit pignon de 11 dents entraîne la roue de 23 dents de la broche. Elle tourne environ deux fois moins vite et deux fois plus fort.", null, [['Pignon', 'Pignon de 11 dents'], ['Broche', 'Roue de 23 dents'], ['Chaîne', 'Chaîne double']]] },
+      ['Moteur, boîte de vitesses, chaîne, broche', "A.", [0, 30], [['Moteur : carter', 'Moteur hydraulique'], ['Transmission : carter', 'Boîte de vitesses'], ['Pignon', 'Pignon de 12 dents'], ['Chaîne', 'Chaîne triple'], ['Broche creuse', 'Broche creuse']]],
+      ['Quatre vitesses au levier', "B.", [40, 67.2], [['Transmission : levier', 'Levier'], ['Transmission : baladeurs', 'Engrenages qui glissent'], ['Transmission : arbre intermédiaire', 'Arbre intermédiaire'], ["Transmission : arbre d'entrée", 'Entrée, côté moteur'], ['Pignon', 'Sortie, vers la chaîne']], 1, { sur: ['Transmission : carter', 'Transmission : levier', 'Pignon'], dir: [-0.14, 0.24, 1], marge: -0.05 }],
+      ['Deux fois moins vite, deux fois plus fort', "C.", [84, 107], [['Pignon', 'Pignon de 12 dents'], ['Roue de la broche', 'Roue de 24 dents'], ['Chaîne', 'Chaîne']], 1, { sur: ['Boîte à chaîne', 'Chaîne'], dir: [-1, 0.3, 0.34], marge: -0.05 }],
+      ['La broche est creuse', "D.", [120, 132], [['Broche creuse', 'Broche'], ['Roulements de la broche', 'Roulements'], ['Joints à lèvre', 'Joints'], ["Passage de l'eau", "Eau, dans la tige"]], 1, { sur: ['Porte-roulement avant', 'Porte-roulement arrière', 'Broche creuse'], dir: [0.1, 1, 0.8], marge: -0.05 }],
+      ['Une pompe graisse la tête', "E.", [140, 160], [["Bain d'huile", "Bain d'huile"], ['Pompe de graissage', 'Pompe'], ['Valve à trois voies', 'Valve à trois voies'], ['Filtre', 'Filtre']], 1, { sur: ['Boîte à chaîne', 'Filtre', 'Boyaux de graissage'], dir: [0, 0.22, 1], marge: 0.12 }],
     ],
     signes: ["Un carter haut et plat, en forme de goutte : c'est la chaîne.", "Le moteur et sa transmission sont en haut, la broche en bas."],
     confondre: "La tête à engrenages est plus ramassée, avec un ou deux moteurs collés à la broche.",
