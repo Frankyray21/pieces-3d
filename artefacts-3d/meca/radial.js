@@ -17,6 +17,8 @@ const A0 = 11.25, A1 = 123.75, COUPE = ouvert(A0, A1); // la coupe passe, en hau
 const VISSER = Array.from({ length: CREUX }, (_, k) => [-4.5, 4.5].map((d) => 22.5 + 45 * k + d)).flat(), SP = 20; // seize vis, par paires dans les bosses ; cannelures du bloc
 const FREIN = { x: -0.2, e: 0.0065, n: 9, jeu: 0.0095 }; // premier disque, épaisseur d'un disque, nombre de disques, recul du piston (exagéré pour se voir)
 
+const MARQUE = { rouge: 0xa81820, jaune: 0xd9a514 }; for (const k of Object.keys(MARQUE)) MARQUE[k] = new THREE.MeshStandardMaterial({ color: MARQUE[k], roughness: 0.55, metalness: 0 }); // traits de peinture lisses : le grain de fonte de M.rouge et de M.jaune se verrait de près
+
 const f = (a) => R0 + H * Math.cos(CREUX * a), pente = (a) => -CREUX * H * Math.sin(CREUX * a);
 /** Point de la came en face du galet d'angle a, et direction de la normale, vers le dehors ; d : retrait. */
 function came(a, d = 0) {
@@ -82,7 +84,7 @@ function demiCame() {
   return souder(groupe(redresser(plaque(rond, -XC, -0.0006, M.acier, creux)), redresser(plaque(rond, -0.0006, 0, M.coupe, creux)), fondre(piste(-XC, 0), [M.rectifie], M.acier), bague(-XC + 0.0002, -0.0002, RE - 0.002, RE, M.acier, { n: 72 }), ...VISSER.map((a) => axial(-XC - 0.0004, 0.0004, 0.0084, RV, a, M.acier, 12))));
 }
 /** Trait de peinture sur la tranche, le long de la pente du haut : celle que le galet descend. */
-const penteDuHaut = () => plaque([...Array.from({ length: 13 }, (_, i) => came((-21.5 + i * 1.75) * RAD, 0.0006)[0]), ...Array.from({ length: 13 }, (_, i) => came((-0.5 - i * 1.75) * RAD, 0.0066)[0])], 0.0001, 0.0009, M.rouge);
+const penteDuHaut = () => plaque([...Array.from({ length: 13 }, (_, i) => came((-21.5 + i * 1.75) * RAD, 0.0006)[0]), ...Array.from({ length: 13 }, (_, i) => came((-0.5 - i * 1.75) * RAD, 0.0066)[0])], 0.0001, 0.0009, MARQUE.rouge);
 
 /* ---------- Bloc-cylindres ---------- */
 /** Enlève les parois enfouies dans l'épaisseur d'une pièce (cache(x, y, z) vrai aux trois sommets ; une face en travers de l'axe reste) : vues par la tranche, elles piqueraient de points la face qui les couvre. */
@@ -109,12 +111,31 @@ function blocCylindres() {
 }
 
 /* ---------- Pistons et galets ---------- */
-const dresser = (...o) => { const g = groupe(...o); g.rotation.z = Math.PI / 2; return g; }; // l'axe X des outils devient +Y, le rayon
+/** Corps d'un piston, monté face par face plutôt que taillé : deux faces voisines partagent exactement leur arête, et l'huile rouge qu'il cache ne perce nulle part en points.
+ *  Axe Y ; r : rayon ; g : rayon du berceau, creusé autour de l'axe X. */
+function corpsPiston(r, g) {
+  const P = [], R = [], I = [], H = 0.005, NB = 12, NJ = 6, arc = Array.from({ length: NB + 1 }, (_, k) => { const t = (k / NB - 0.5) * Math.PI, z = g * Math.sin(t); return [Math.sqrt(r * r - z * z), -g * Math.cos(t), z]; }), fz = Math.asin(g / r);
+  const face = (pts, n) => { // polygone convexe ; n : sa normale, ou une fonction du point
+    const b = P.length / 3, [u, v, w] = pts, N = pts.map((q) => (n.call ? n(q) : n)), e = [0, 1, 2].map((i) => v[i] - u[i]), f2 = [0, 1, 2].map((i) => w[i] - v[i]), s = (e[1] * f2[2] - e[2] * f2[1]) * N[0][0] + (e[2] * f2[0] - e[0] * f2[2]) * N[0][1] + (e[0] * f2[1] - e[1] * f2[0]) * N[0][2];
+    pts.forEach((q, i) => { P.push(...q); R.push(...N[i]); }); for (let i = 1; i < pts.length - 1; i++) I.push(b, b + i + (s > 0 ? 0 : 1), b + i + (s > 0 ? 1 : 0));
+  };
+  const joue = (s) => Array.from({ length: NJ + 1 }, (_, k) => { const a = fz + ((Math.PI - 2 * fz) * k) / NJ, c = k === 0 ? arc[NB][0] : k === NJ ? -arc[NB][0] : r * Math.cos(a); return [c * s, H, (k % NJ ? r * Math.sin(a) : arc[NB][2]) * s]; }); // une joue, d'un bord du berceau à l'autre
+  const tour = [...arc, ...joue(1).slice(1, -1), ...[...arc].reverse().map(([x, y, z]) => [-x, y, z]), ...joue(-1).slice(1, -1)], n = tour.length, A = (q, k, y) => [q[0] * k, y, q[2] * k], radial_ = (q) => { const l = Math.hypot(q[0], q[2]); return [q[0] / l, 0, q[2] / l]; };
+  const anneau = (k0, y0, k1, y1, n_) => { for (let i = 0; i < n; i++) { const a = tour[i], b = tour[(i + 1) % n]; face([A(a, k0, y0), A(b, k0, y0), A(b, k1, y1), A(a, k1, y1)], n_); } }, kc = (r - 0.002) / r, kg = (r - 0.0011) / r;
+  face(tour.map((q) => A(q, kc, -0.058)), [0, -1, 0]); anneau(kc, -0.058, 1, -0.056, (q) => { const [x, , z] = radial_(q); return [x * 0.707, -0.707, z * 0.707]; }); anneau(1, -0.056, 1, -0.05, radial_); // dessous, chanfrein, bas du flanc
+  anneau(1, -0.05, kg, -0.05, [0, 1, 0]); anneau(kg, -0.05, kg, -0.0462, radial_); anneau(kg, -0.0462, 1, -0.0462, [0, -1, 0]); // gorge du segment
+  for (let i = 0; i < n; i++) { // haut du flanc : il monte jusqu'au berceau, ou jusqu'au dessus d'une joue
+    const a = tour[i], b = tour[(i + 1) % n], ja = a[1] === H, jb = b[1] === H, bas = (q) => A(q, 1, -0.0462), haut = (q) => [q[0], H, q[2]];
+    face(ja === jb ? [bas(a), bas(b), b, a] : ja ? [bas(a), a, haut(b), b, bas(b)] : [bas(b), b, haut(a), a, bas(a)], radial_);
+  }
+  for (const s of [1, -1]) { const j = joue(s); face(j, [0, 1, 0]); face([j[0], j[NJ], [j[NJ][0], arc[0][1], j[NJ][2]], [j[0][0], arc[0][1], j[0][2]]], [0, 0, -s]); }
+  for (let k = 0; k < NB; k++) { const [x0, y0, z0] = arc[k], [x1, y1, z1] = arc[k + 1]; face([[x0, y0, z0], [x1, y1, z1], [-x1, y1, z1], [-x0, y0, z0]], (q) => [0, -q[1] / g, -q[2] / g]); } // berceau
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(R, 3)); o.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); o.setIndex(I); return o;
+}
 /** Piston court (3030), aussi large que haut, creusé en berceau, avec son segment ; le demi-coussinet et le galet, qui n'a pas d'axe (3035 et 3040). L'origine est au centre du galet, +Y vers la came. */
 function pistonsEtGalets() {
-  const r = RP - 0.0004, corps = cuire('moteur radial|piston', () => soustraire(dresser(revol([[-0.058, 0], [-0.058, r - 0.002], [-0.056, r], [-0.05, r], [-0.05, r - 0.0011], [-0.0462, r - 0.0011], [-0.0462, r], [0.005, r], [0.005, 0]], M.acier, { n: 24 })), foret('x', -0.1, 0.1, RG + 0.0016, 0, 0, M.acier, 26)));
   const coussinet = bague(-0.0285, 0.0285, RG + 0.0001, RG + 0.0015, M.bronze, { a0: Math.PI / 2 + 0.16, da: Math.PI - 0.32, n: 40, coupe: M.bronze }), galet = revol([[-0.032, 0], [-0.032, RG - 0.0014], [-0.0306, RG], [0.0306, RG], [0.032, RG - 0.0014], [0.032, 0]], M.chrome, { n: 30 }), trait = new THREE.BoxGeometry(0.0008, RG * 1.5, RG * 0.2).translate(0.032, 0, 0);
-  const suivent = [[corps.children[0].geometry, M.acier], [coussinet.geometry, M.bronze]].map(([g, m]) => exemplaires(g, m, N)), roulent = [exemplaires(galet.geometry, M.chrome, N), exemplaires(trait, M.jaune, N)];
+  const suivent = [[corpsPiston(RP - 0.0004, RG + 0.0016), M.acier], [coussinet.geometry, M.bronze]].map(([g, m]) => exemplaires(g, m, N)), roulent = [exemplaires(galet.geometry, M.chrome, N), exemplaires(trait, MARQUE.jaune, N)];
   for (const o of [...suivent, ...roulent]) { o.userData.vif = true; o.userData.net = true; }
   return { pistons: groupe(...suivent), galets: groupe(...roulent), regler(t) {
     for (let i = 0; i < N; i++) { const a = (i * TAU) / N + t, r = f(a), y = r * Math.cos(a), z = r * Math.sin(a); for (const o of suivent) o.placer(i, 0, y, z, a); for (const o of roulent) o.placer(i, 0, y, z, (-t * R0) / RG); } // sur la came, le galet roule à l'envers du bloc : dix tours par tour
