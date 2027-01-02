@@ -8,7 +8,7 @@ const SOUPAPES = ['Power and Motion, soupapes de décharge directes et pilotées
 const IRV = ['Eaton, soupape à bobine IRV1-10', 'https://www.appliedfluidpower.com/media/wysiwyg/PDFs/Eaton/Valves/IRV1-10.pdf'];
 const RESERVOIRS = ['Power and Motion, réservoirs : chicane, retour, crépine, reniflard', 'https://www.powermotiontech.com/technologies/other-technologies/article/21884208/chapter-6-hydraulic-reservoirs'];
 const CENTRE = ['Power and Motion, distributeurs à centre ouvert', 'https://www.powermotiontech.com/hydraulics/hydraulic-valves/article/21884084/opencenter-valves-in-mobile-equipment-part-2'];
-const TOUR = { sur: ['Châssis', 'Boyaux', 'Vérin', 'Refroidisseur', 'Réservoir', 'Manomètre', 'Levier'], dir: [0.08, 0.2, 1], marge: -0.15 }; // le circuit entier
+const TOUR = { sur: ['Cadre qui porte les pièces', 'Boyaux', 'Vérin', 'Refroidisseur', 'Réservoir', 'Manomètre', 'Levier'], dir: [0.08, 0.2, 1], marge: -0.15 }; // le circuit entier
 const TOUT = { sur: ['Corps : bloc percé', 'Corps de la cartouche', 'Vis de réglage', 'Bouton', 'Manomètre'], dir: [0.16, 0.26, 1], marge: -0.13 }; // la soupape entière et l'aiguille
 const SORTIE = { sur: ['Corps de la cartouche', 'Sortie vers le réservoir', 'Manomètre'], dir: [-0.12, 0.14, 1], marge: -0.15 }; // la cartouche ouverte, la sortie dessous et l'aiguille
 const ENTIER = ['Bloc et ses passages', 'Tiroir', 'Levier', 'Boîtier', 'Chapeau', 'Bobine', 'Vérin commandé'], ENSEMBLE = { sur: ENTIER, dir: [0.06, 0.16, 1], marge: -0.14 }, SORT = { sur: ENTIER, dir: [-0.16, 0.12, 1], marge: -0.14 }, RENTRE = { sur: ENTIER, dir: [0.2, 0.12, 1], marge: -0.14 }; // le distributeur, sa commande et le vérin
