@@ -7,7 +7,7 @@ import { cannelures, couronneVis, rouleaux } from './quincaillerie.js';
 import { cuire, foret, pave, quartier, soustraire, unir } from './solide.js';
 import { moteurOrbital } from './moteurs.js';
 import { contreHachure } from './appoints.js';
-import { COUPE_MOBILE as SCIE, JAUNE, recoudre } from './frein.js';
+import { COUPE_MOBILE as SCIE, JAUNE, lisse, recoudre } from './frein.js';
 
 const K = 1 / 600; // un millimètre : le module 6 vaut 0,01
 const mm = (c) => c.map((p) => p.map((v) => v * K));
@@ -165,8 +165,8 @@ function metalNu(o, m, q, x0, r) {
 }
 
 /** Couronne à deux vis. type 'lp12' : bride à 24 trous derrière, frein séparé et valves d'équilibrage ; 'dr600' : les deux cercles de trous sur la même face, un moteur à frein. */
-export function visCouronne({ P, T }, { type = 'lp12', m = type === 'dr600' ? M.noir : M.rouge, place = false } = {}) {
-  const ferme = estFerme(), OH = ouvert(0, 180), dr = type === 'dr600', e = 1.087, cache = (nom, ...q) => { if (!ferme) P(nom, ...q); };
+export function visCouronne({ P: poser, T }, { type = 'lp12', m = type === 'dr600' ? M.noir : M.rouge, place = false } = {}) {
+  const ferme = estFerme(), OH = ouvert(0, 180), dr = type === 'dr600', e = 1.087, P = (nom, ...q) => poser(nom, ...q.map((o) => lisse(o))), cache = (nom, ...q) => { if (!ferme) P(nom, ...q); };
 
   // Carter et ce qui s'y visse : couvercles, brides des moteurs, bouchons, graisseur
   const vis4 = (o) => couronneVis({ n: 4, r: 49 * K, x: -202 * K, sens: -1, d: 9 * K, genre: 'chc', rondelle: false, m: M.sombre, o });

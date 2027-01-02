@@ -58,8 +58,8 @@ function regime(t) {
 
 /* ---------- Frein logé dans la fusée d'un réducteur de roue (DR600) ---------- */
 const JEU = 10; // course du piston, en mm du dessin : sur la vraie pièce, quelques millimètres
-function freinDeFusee({ P, T }, { dehors = false, place = false }) {
-  const ferme = estFerme(), f = ferme ? '-ferme' : '', A = -20, B = 100, OF = ouvert(A, B), aH = A * RAD, si = (o) => (ferme ? null : o), DENTS = 36, CANN = 20;
+function freinDeFusee({ P: poser, T }, { dehors = false, place = false }) {
+  const ferme = estFerme(), f = ferme ? '-ferme' : '', A = -20, B = 100, OF = ouvert(A, B), aH = A * RAD, si = (o) => (ferme ? null : o), DENTS = 36, CANN = 20, P = (nom, ...q) => poser(nom, ...q.map((o) => lisse(o)));
   const cache = (nom, ...q) => { if (ferme) for (const o of q) o.visible = false; P(nom, ...q); }, percer = (o) => { o.rotation.x = aH; return o; }, pt = (x, r) => [x * K, r * K * Math.cos(aH), r * K * Math.sin(aH)];
 
   // Moteur, retourné : son arbre entre dans l'arbre de frein, creux
@@ -115,8 +115,8 @@ function freinDeFusee({ P, T }, { dehors = false, place = false }) {
 /* ---------- Frein du moteur de roue de la LP12 (feuille P129) ---------- */
 // Une seule grande rondelle conique fait le travail des ressorts. Le piston n'a qu'un joint, et l'arbre a le sien : l'huile de desserrage remplit donc toute la chambre des disques.
 // Ordre des pièces, dix vis, une rondelle, un piston, cales : la feuille et sa liste (P130). Nombre de disques supposé : ils viennent en trousse.
-function freinDeMoteurDeRoue({ P, T }, { place = false }) {
-  const ferme = estFerme(), f = ferme ? '-ferme' : '', A = -20, B = 100, OF = ouvert(A, B), aH = A * RAD, si = (o) => (ferme ? null : o), DENTS = 36, CANN = 28, L = 8, N = 9;
+function freinDeMoteurDeRoue({ P: poser, T }, { place = false }) {
+  const ferme = estFerme(), f = ferme ? '-ferme' : '', A = -20, B = 100, OF = ouvert(A, B), aH = A * RAD, si = (o) => (ferme ? null : o), DENTS = 36, CANN = 28, L = 8, N = 9, P = (nom, ...q) => poser(nom, ...q.map((o) => lisse(o)));
   const cache = (nom, ...q) => { if (ferme) for (const o of q) o.visible = false; return P(nom, ...q); }, tourner = (o, a) => { o.rotation.x = a * RAD; return o; }, pt = (x, r) => [x * K, r * K * Math.cos(aH), r * K * Math.sin(aH)], dix = (ecart) => Array.from({ length: 10 }, (_, i) => 16 + 36 * i).filter((a) => ferme || a < A + 360 - ecart && a > B + ecart);
 
   // Bout du moteur : son couvercle de distribution, que l'arbre de frein traverse
@@ -207,6 +207,9 @@ export function recoudre(b) {
   const g = new THREE.BufferGeometry(), S = [...lots.values()].flat(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.flatMap((o) => V[o.i].toArray()), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.flatMap((o) => o.n.toArray()), 3));
   let de = 0; for (const [m, l] of lots) { g.addGroup(de, l.length, m); de += l.length; } b.geometry = g; return b;
 }
+const PEINTES = new Set([M.gris, M.rouge, M.jaune, M.noir, M.bleu, M.fonte, M.alu, M.peinture]);
+/** Peinture sans neige : à la distance d'une leçon, le grain de fonte du kit fait des points blancs et noirs. La maille est réduite vingt fois puis agrandie d'autant : le grain, vingt fois plus large, n'est plus qu'une ondulation douce de la fonte peinte. À faire en dernier, et sur une copie, car un solide cuit sert à tous les montages. */
+export function lisse(o, k = 0.05) { o.traverse((q) => { if (q.isMesh && !q.isInstancedMesh && !q.userData.lisse && PEINTES.has(q.material)) { q.geometry = q.geometry.clone().scale(k, k, k); q.scale.multiplyScalar(1 / k); q.userData.lisse = true; } }); return o; }
 /** Coupe d'une pièce mobile : un acier plus bleu que les coupes des pièces fixes, avec les mêmes traits de scie. Sert aussi à la couronne (vis.js). */
 export const COUPE_MOBILE = Object.assign(M.coupe.clone(), { onBeforeCompile: M.coupe.onBeforeCompile, customProgramCacheKey: M.coupe.customProgramCacheKey }); COUPE_MOBILE.color.setHex(0x8fa9bf);
 export const JAUNE = new THREE.MeshStandardMaterial({ color: 0xe3b011, roughness: 0.6 }); // traits de peinture, unis même de très près
