@@ -63,7 +63,7 @@ const support = () => cuit('support', () => soustraire(
 function couvercle() {
   const ferme = estFerme(), bosse = (d, r0, r1, r, x, a, m) => radialT(r0, r1, r, x, a, m, 24);
   return cuit('couvercle', () => soustraire(unir(plaque(contourBride(), -0.074, -XC, M.gris), revol(arrondir([[-0.07, 0], [-0.07, 0.288], [-0.118, 0.286, 0.02], [-0.19, 0.258, 0.008], [-0.19, 0]], 0, 2), M.gris, { n: 60 }), bloc(-0.182, -0.066, 0.2, YP, -0.118, 0.118, 0.014, M.gris, 0.004), bosse(0, 0.2, 0.318, 0.03, -0.118, -56, M.gris)),
-    ...(ferme ? [] : [...gradins([[-0.06, 0, 0.273], [-0.114, -0.05, 0.1905], [-0.166, -0.11, 0.1755], [-0.2, -0.16, 0.093]], M.usine, 50), lot(...[-0.0795, -0.1215, -0.1535].map((x, i) => bague(x - 0.0045, x + 0.0045, i ? 0.17 : 0.18, i ? 0.1835 : 0.1985, M.usine, { n: 50 }))), radialT(0.17, 0.31, 0.0135, GB, A0), axial(-0.1815, -0.16, 0.0095, 0.145, A0), axial(-0.2, -0.143, 0.0085, 0.222, A1)]),
+    ...(ferme ? [] : [...gradins([[-0.06, 0, 0.273], [-0.114, -0.05, 0.1905], [-0.166, -0.11, 0.1755], [-0.2, -0.16, 0.093]], M.usine, 50), lot(...[-0.0795, -0.1215, -0.1535].map((x, i) => bague(x - 0.0045, x + 0.0045, i ? 0.17 : 0.18, i ? 0.1835 : 0.1985, M.usine, { n: 50 }))), radialT(0.17, 0.31, 0.0135, GB, A0), lot(axial(-0.1815, -0.16, 0.0095, 0.145, A0), axial(-0.1808, -0.16, 0.0068, 0.145, A1)), axial(-0.2, -0.143, 0.0085, 0.222, A1)]),
     lot(...TROUS.filter(([y, z]) => ferme || !(z > 0 && y > 0.02)).map(([y, z]) => foret('x', -0.08, -0.03, 0.021, y, z, M.usine, 18))), lot(...['A', 'B'].map((k) => foret('y', 0.286, 0.36, 0.022, XP[k], k === 'A' ? -ZP : ZP, M.usine, 30)), ...[[-0.157, -0.085], [-0.157, -0.028], [-0.094, 0.028], [-0.094, 0.088]].map(([x, z]) => foret('y', 0.31, 0.36, 0.0062, x, z, M.usine, 12))), bosse(0, 0.3, 0.34, 0.014, -0.118, -56, M.usine), scie()));
 }
 /** Carter du frein (2005) : chambre des disques, alésage du piston, gorge du jonc, perçage d'arrivée dans le plan de coupe. */
@@ -144,9 +144,11 @@ function distributeur() {
   const r = ressortVif(0.0062, 0.0014, 5, { seg: 9, m: M.joint }); r.regler(-0.1813, -0.1602); r.position.set(0, ...polaire(0.145, A0 * RAD)); r.userData.vif = false; delete r.regler;
   const corps = cuit('distributeur', () => soustraire(
     revol([[-XB - 0.0004, 0.112], [-XB - 0.0004, 0.19], [-0.09, 0.19], [-0.09, 0.177], [-0.106, 0.177], [-0.106, 0.19], [-0.1125, 0.19], [-0.1125, 0.175], [-0.13, 0.175], [-0.13, 0.1625], [-0.146, 0.1625], [-0.146, 0.175], [-0.16, 0.175], [-0.16, 0.112]], M.bronze, { n: 66 }),
-    ...[[A1, GA, 0.182], [A0, GB, 0.168]].flatMap(([a, x, q]) => [axial(-0.066, -0.05, LUMIERE, RL, a, M.bronze), axial(x - 0.006, -0.06, 0.0085, RL, a, M.bronze), radialT(RL, q, 0.0065, x, a, M.bronze)]), scie()));
+    ...[[A1, GA, 0.182], [A0, GB, 0.168]].flatMap(([a, x, q]) => [axial(-0.066, -0.05, LUMIERE, RL, a, M.bronze), axial(x - 0.006, -0.06, 0.0085, RL, a, M.bronze), radialT(RL, q, 0.0065, x, a, M.bronze)]), axial(-0.17, -0.1468, 0.0068, 0.145, A1, M.bronze), scie()));
   return souder(groupe(corps, r, ...[[-0.0795, 0.19], [-0.1215, 0.175], [-0.1535, 0.175]].flatMap(([x, q]) => [cordon(x, q + 0.0052, 0.0064, COUPE), bague(x - 0.0041, x + 0.0041, q + 0.0002, q + 0.0018, M.joint, { ...COUPE, n: 34, coupe: M.joint })]), cordon(-0.176, 0.0872, 0.0084, COUPE)));
 }
+/** Pion (4010) : moitié dans le fond du couvercle, moitié dans le distributeur, qu'il empêche de tourner. */
+const pion = () => axial(-0.1803, -0.1474, 0.0065, 0.145, A1, M.usine, 14);
 /** Le même distributeur, vu de dos : il ne reste que le tour de ses seize lumières et leur huile, devant les trous du bloc. */
 function lumieres() {
   const disque = (d) => souder(groupe(...Array.from({ length: CREUX }, (_, k) => axial(-XB - 0.009, -XB - 0.0012, LUMIERE - 0.0004, RL, d + 45 * k, M.huile, 18)))), a = disque(33.75), b = disque(A0);
@@ -223,7 +225,7 @@ export function radial({ P, T }, { place = false } = {}) {
     P('Orifice A', co.oA); P('Orifice B', co.oB); P('Orifice du frein', co.oX); return;
   }
   const b = blocCylindres(), pg = pistonsEtGalets(), ro = roulements(), fr = frein(), ha = huileCouvercle(true), hb = huileCouvercle(false), af = arbreDuFrein(), di = distributeur(), cf = carterFreinComplet(), came = cameOuverte();
-  const sup = souder(groupe(support(), fondre(jointLevre(0.256, 0.284, 0.14, 0.182, { ...COUPE, n: 30 }, -1), [M.sombre, M.acier], M.joint))), couv = contreHachure(souder(couvercle())), canalX = radialT(0.209, place ? 0.268 : 0.415, 0.0062, -0.222, A0, M.pression, 14);
+  const sup = souder(groupe(support(), fondre(jointLevre(0.256, 0.284, 0.14, 0.182, { ...COUPE, n: 30 }, -1), [M.sombre, M.acier], M.joint))), couv = contreHachure(souder(groupe(couvercle(), pion()))), canalX = radialT(0.209, place ? 0.268 : 0.415, 0.0062, -0.222, A0, M.pression, 14);
   // pièces des vues sciées : la moitié avant enlevée, ou l'arrière enlevé
   const demi = demiCame(), ph = net(groupe(penteDuHaut())), h = huileBloc(), lum = lumieres(), plat = souder(groupe(plaque(contourBride(), -0.074, -XC - 0.0004, M.sombre, [cercle(0.273, 44), ...TROUS.map(([y, z]) => cercle(0.021, 14, y, z))]), bague(-0.066, -0.06, 0.1, 0.28, M.sombre, { n: 50 })));
   const hA = place ? [[XP.A, YP + 0.034, -ZP]] : co.A, hB = place ? [[XP.B, YP + 0.034, ZP]] : co.B; // sur la foreuse, le filet s'arrête au raccord du vrai boyau
