@@ -107,7 +107,10 @@ const TRAJET = {
 };
 const tube = (pts, r, m, n = 40) => { const o = maille(new THREE.TubeGeometry(courbe(pts), n, r, 10), m); o.castShadow = false; return o; };
 const PRISE = { A: plier([[VB.xl, -VB.h - 0.001, 0], [VB.xl, -0.16, 0], [VB.xl, -0.202, 0.196]], 0.04), B: plier([[VB.xl, VB.h + 0.001, 0], [VB.xl, 0.17, 0], [VB.xl, 0.236, -0.196]], 0.04) }; // de la valve à chaque conduite
-const stub = (c, place) => (place ? plier([TRAJET[c][0], [XO, 0, c === 'A' ? 0.2 : -0.2], [XO + 0.012, c === 'A' ? -0.07 : 0.07, c === 'A' ? 0.2 : -0.2]], 0.045) : TRAJET[c]); // sur la foreuse, un départ seulement
+const stub = (c, place) => (place ? plier([TRAJET[c][0], [XO, 0, c === 'A' ? 0.2 : -0.2], [XO, c === 'A' ? -0.115 : 0.24, c === 'A' ? 0.2 : -0.2]], 0.045) : TRAJET[c]); // sur la foreuse, un départ seulement ; celui de B dépasse du bloc, pour qu'on le voie par-dessus
+
+/** Sur la foreuse, le tuyau scié en long derrière l'huile du départ : sans lui, le rouge se perdrait sur la peinture rouge. */
+const gouttiere = (l) => { const [x, y, z] = l.at(-1), a = 0.05, b = Math.abs(y); return en(debout(0, revol(y > 0 ? [[a, 0.0164], [a, 0.0208], [b, 0.0208], [b, 0.0164]] : [[-b, 0.0164], [-b, 0.0208], [-a, 0.0208], [-a, 0.0164]], M.usine, { ...MOITIE, n: 20 })), x, 0, z); };
 
 /** Toute l'huile d'un côté de la boucle, en deux mailles : la conduite, puis le reste (canal de la pompe, chambre de sa soupape, passages de la valve). Sur la foreuse, une seule. */
 function huileDeLigne(c, canal, place) {
@@ -190,7 +193,7 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   const noir = (c) => [tube(stub(c, place), 0.0215, M.caoutchouc, place ? 14 : 54), ...(place ? [] : [tube(PRISE[c], 0.0098, M.caoutchouc, 14)])]; // vus de dehors, de vrais boyaux noirs
   P(nomC('A'), dehors(groupe(...(clos ? noir('A') : [ligneA[0]]), ...(gA ? [gA] : [])))); P(nomC('B'), dehors(groupe(...(clos ? noir('B') : [ligneB[0]]), ...(gB ? [gB] : []))));
   if (!place && !clos) { P('Huile côté A', ligneA[1]); P('Huile côté B', ligneB[1]); } // dans la pompe, les clapets et la valve de balayage
-  P('Raccords', dehors(souder(groupe(...['A', 'B'].flatMap((c) => { const l = stub(c, place); return [embout(l[0], l[1], 0.0166), ...(place ? [] : [embout(l.at(-1), l.at(-2), 0.0166)])]; })))));
+  P('Raccords', dehors(souder(groupe(...['A', 'B'].flatMap((c) => { const l = stub(c, place); return [embout(l[0], l[1], 0.0166), ...(!place ? [embout(l.at(-1), l.at(-2), 0.0166)] : clos ? [] : [gouttiere(l)])]; })))));
   let tiroirV = null, conesV = null, ressortsV = null;
   if (!place) {
     P('Filtre de gavage', filtre());
