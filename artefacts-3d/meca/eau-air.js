@@ -41,6 +41,8 @@ function contreZ(o) {
 }
 /** Remplace des matières voisines par une autre : autant d'appels de dessin en moins. */
 const fondre = (o, de, vers) => { o.traverse((q) => { if (q.isMesh && de.includes(q.material)) q.material = vers; }); return o; };
+/** Grain de fonte k fois plus fin, pour une pièce vue de près : la forme est agrandie k fois et la maille réduite d'autant, car les matières calculent leur grain dans le repère de la pièce. */
+const grain = (o, k = 7, de = [M.alu]) => { o.traverse((q) => { if (!q.isMesh || q.isInstancedMesh || !de.includes(q.material)) return; q.geometry = q.geometry.clone().scale(k, k, k); q.scale.multiplyScalar(1 / k); }); return o; };
 /** Matières propres à ces deux mécanismes : céramique des plongeurs, eau à basse pression. */
 const CERAMIQUE = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.16, metalness: 0 });
 
@@ -170,9 +172,9 @@ function culasseKF() {
       souder(groupe(...XK.map((x) => en(tourY(cyl(-0.262, -0.2, 0.052), m, 32), x, 0, zv)))), souder(groupe(...[-1, 1].flatMap((s) => [[yA, 0.056], [yR, 0.044]].map(([y, r]) => foret('x', s > 0 ? 0.19 : -0.229, s > 0 ? 0.229 : -0.19, r, y, zv, m, 30)))))),
       aux3(XK, () => groupe(surZ(plaque(goutte, FACE, 0.8, m)), surZ(plaque(ecusson, FACE, 0.8, m)))));
     if (clos) return plein;
-    return soustraire(plein, pave(-5, -E, -5, 5, -5, 5, M.coupe), en(groupe(tourZ([[0.4, 0], [0.4, 0.058], [0.535, 0.058], [0.535, 0.0455], [zv, 0.0455], [zv, 0.0165], [0.8, 0.0165], [0.8, 0]])), -E),
-      en(groupe(tourY([[-0.3, 0], [-0.3, 0.034], [-0.128, 0.034], [-0.128, 0.042], [0.052, 0.042], [0.052, 0.044], [0.2, 0.044], [0.2, 0]])), -E, 0, zv),
-      souder(groupe(foret('x', -0.3, 0.3, rA, yA, zv, M.usine, 30), foret('x', -0.3, 0.3, rR, yR, zv, M.usine, 30))), en(groupe(tourZ(cyl(zv + 0.02, 0.8, 0.0185), M.usine, 32)), -E, yR));
+    return soustraire(plein, pave(-5, -E, -5, 5, -5, 5, M.coupe), en(groupe(tourZ([[0.4, 0], [0.4, 0.058], [0.535, 0.058], [0.535, 0.0455], [zv, 0.0455], [zv, 0.0165], [0.8, 0.0165], [0.8, 0]], m)), -E),
+      en(groupe(tourY([[-0.3, 0], [-0.3, 0.034], [-0.128, 0.034], [-0.128, 0.042], [0.052, 0.042], [0.052, 0.044], [0.2, 0.044], [0.2, 0]], m)), -E, 0, zv),
+      souder(groupe(foret('x', -0.3, 0.3, rA, yA, zv, m, 30), foret('x', -0.3, 0.3, rR, yR, zv, m, 30))), en(groupe(tourZ(cyl(zv + 0.02, 0.8, 0.0185), m, 32)), -E, yR));
   });
 }
 
@@ -221,7 +223,7 @@ function pompeKF(P, T, { place }) {
   const xg = clos ? -0.212 : x0, hauts = [[-0.195, 0.715], [-0.064, 0.715], [0.064, 0.715], [0.195, 0.715], [-E, 0.59], [0, 0.59], [E, 0.59]].filter(([x]) => clos || x > x0 + 0.02), avant = [[-0.182, 0], [0.182, 0], ...[-1, 1].flatMap((a) => [-0.062, 0.062].map((b) => [a * 0.064, b]))].filter(([x]) => clos || x > x0 + 0.02);
   const dessus = groupe(bloc(xg, 0.212, 0.1685, 0.204, 0.566, 0.735, 0.01, M.alu, clos ? 0.004 : 0), semis(hauts.map(([x, z]) => [x, 0.204, z]), [0, 1, 0], { d: 0.024, rondelle: false }), semis(avant.map(([x, y]) => [x, y, 0.756]), [0, 0, 1], { d: 0.024, rondelle: false }));
   const bouchons = groupe(...XK.flatMap((x, i) => { const s = clos || i ? 0 : 1, bas = groupe(bouchonHex(0.034, s * 0.03, 0.05, 0.02)); bas.rotation.z = -PI / 2; return [en(surZ(bouchonHex(0.0165, s * 0.036)), x, 0, 0.756), en(surZ(bouchonHex(0.0185, s * 0.03)), x, yR, FACE), en(bas, x, -0.262, zv)]; }));
-  const culasse = souder(groupe(culasseKF(), dessus, bouchons, ...prises)); if (!clos) culasse.add(contreZ(groupe(pave(x0 - 0.0004, x0 + 0.002, 0.1695, 0.203, 0.5675, 0.7335, M.coupe)))); // le couvercle des clapets : une autre pièce, hachurée dans l'autre sens
+  const culasse = grain(souder(groupe(culasseKF(), dessus, bouchons, ...prises))); if (!clos) culasse.add(contreZ(groupe(pave(x0 - 0.0004, x0 + 0.002, 0.1695, 0.203, 0.5675, 0.7335, M.coupe)))); // le couvercle des clapets : une autre pièce, hachurée dans l'autre sens
   P('Culasse', culasse);
   // ---- Moteur, accouplement à chaîne, support de tôle
   const vil = vilebrequinForge(R), lien = accouplementChaine(0.435, 0.04, 0.032); P('Vilebrequin', net(vil)); P('Accouplement à chaîne', net(lien)); P('Moteur hydraulique, corps fermé', net(moteurFerme(0.606)));
@@ -391,7 +393,7 @@ function blocEntree() {
   return cuire(`pompe à tirants : bloc d'aspiration ${clos ? 'fermé' : 'ouvert'}`, () => {
     const plein = unir(bloc(-0.21, 0.21, -0.106, 0.106, 0.5665, 0.611, 0.022, m, 0.006), plaque([[0.092, 0.6], [0.064, 0.725], [-0.064, 0.725], [-0.092, 0.6]], -E, E, m), ...XK.map((x) => en(groupe(tourZ(cyl(0.595, 0.746, 0.0715), m, 40)), x)), en(groupe(tourY(cyl(-0.128, -0.02, 0.055), m, 32)), 0, 0, zi));
     if (clos) return plein;
-    return soustraire(plein, pave(-5, -E, -5, 5, -5, 5, M.coupe), en(groupe(tourZ([[0.5, 0], [0.5, 0.0497], [0.593, 0.0497], [0.593, 0.031], [0.609, 0.031], [0.609, 0.058], [z0, 0.058], [z0, 0.0612], [0.8, 0.0612], [0.8, 0]])), -E), foret('x', -0.2, 0.02, rA, 0, zi, M.usine, 30));
+    return soustraire(plein, pave(-5, -E, -5, 5, -5, 5, M.coupe), en(groupe(tourZ([[0.5, 0], [0.5, 0.0497], [0.593, 0.0497], [0.593, 0.031], [0.609, 0.031], [0.609, 0.058], [z0, 0.058], [z0, 0.0612], [0.8, 0.0612], [0.8, 0]], m)), -E), foret('x', -0.2, 0.02, rA, 0, zi, m, 30));
   });
 }
 function blocSortie() {
@@ -399,7 +401,7 @@ function blocSortie() {
   return cuire(`pompe à tirants : bloc de refoulement ${clos ? 'fermé' : 'ouvert'}`, () => {
     const plein = unir(bloc(-0.2, 0.2, -0.066, 0.066, 0.851, 1, 0.02, m, 0.008), ...[-E, E].map((x) => en(groupe(tourZ(cyl(0.94, 1.035, 0.052), m, 36)), x)), en(groupe(tourY(cyl(0, 0.11, 0.055), m, 36)), 0, 0, zs), ...COINS.map(([x, y]) => en(groupe(tourZ(cyl(0.849, 0.962, 0.034), m, 28)), x, y)), ...[-1, 1].map((s) => bloc(s * 0.202 - 0.018, s * 0.202 + 0.018, -0.079, 0.079, 0.8525, 0.945, 0.01, m, 0.003)));
     if (clos) return plein;
-    return soustraire(plein, pave(-5, -E, -5, 5, -5, 5, M.coupe), en(groupe(tourZ([[0.8, 0], [0.8, 0.0612], [z1, 0.0612], [z1, 0.0505], [0.95, 0.0505], [0.95, 0.0265], [1.1, 0.0265], [1.1, 0]])), -E), foret('x', -0.3, E + 0.03, rR, 0, zs, M.usine, 30));
+    return soustraire(plein, pave(-5, -E, -5, 5, -5, 5, M.coupe), en(groupe(tourZ([[0.8, 0], [0.8, 0.0612], [z1, 0.0612], [z1, 0.0505], [0.95, 0.0505], [0.95, 0.0265], [1.1, 0.0265], [1.1, 0]], m)), -E), foret('x', -0.3, E + 0.03, rR, 0, zs, m, 30));
   });
 }
 /** Piston à passages et clapet à disque du premier cylindre, sciés ; le dos du piston est en z = 0. */
@@ -427,9 +429,9 @@ function pompeTirants(P, T, { place }) {
   const coiffe = clos ? [en(surY(revol(arrondir([[-0.02, 0], [-0.02, 0.034], [0.02, 0.034], [0.02, 0.05], [0.05, 0.05, 0.006], [0.056, 0.03], [0.056, 0]], 0, 2), M.laiton, { n: 6 })), 0, 0.142, 0.385)] : [];
   P('Carter du vilebrequin', contreZ(souder(groupe(carterTirants(), boitier(), couronneVis(vis4), gauche, ...jauge, semis([-0.2, 0.2].flatMap((x) => [-0.165, 0.18].map((y) => [x, y, -0.209])).filter(([x, y]) => clos || y < 0 || x > 0.195), [0, 0, -1], { d: 0.02, rondelle: false }), ...coiffe))));
   // ---- Les deux blocs, les cylindres et les tirants qui les serrent
-  P("Bloc d'aspiration", souder(groupe(blocEntree(), ...(essai ? [] : [en(surY(tete6(-0.03, 0, 0.056), bague(0, 0.02, 0, 0.04, M.zingue, { n: 20 })), 0, -0.14, zi)]))));
+  P("Bloc d'aspiration", grain(souder(groupe(blocEntree(), ...(essai ? [] : [en(surY(tete6(-0.03, 0, 0.056), bague(0, 0.02, 0, 0.04, M.zingue, { n: 20 })), 0, -0.14, zi)])))));
   const prises = [en(surZ(fondre(bouchonHex(0.0262, clos ? 0 : 0.045, 0.036, 0.02), [M.cuivre], M.zingue), bague(0.02, 0.05, 0, 0.017, M.zingue, { n: 20 })), x0, 0, 1.035), en(surZ(tete6(0, 0.024, 0.042)), E, 0, 1.035), ...(essai ? [] : [en(surY(tete6(0, 0.024, 0.044)), 0, 0.11, zs)])];
-  P('Bloc de refoulement', souder(groupe(blocSortie(), ...prises)));
+  P('Bloc de refoulement', grain(souder(groupe(blocSortie(), ...prises))));
   const chemise = (o) => surZ(bague(z0 + 0.0005, z1 - 0.0005, r, 0.0608, M.rectifie, { n: 48, ...o })), pleine = () => surZ(bague(0.735, 0.862, 0, 0.0608, M.rectifie, { n: 40 }));
   P('Cylindres', contreZ(souder(groupe(...XK.map((x, i) => en(i || clos ? pleine() : chemise(moitie), x)), ...(clos ? [] : [en(surZ(...[0.734, 0.8615].map((z) => torique(z, 0.0598, 0.0052, { n: 36, ...moitie }))), x0 - 0.0005)])))));
   const coins = clos ? COINS : COINS.slice(0, 2); // la coupe enlève les deux tirants de ce côté
@@ -453,7 +455,7 @@ function pompeTirants(P, T, { place }) {
   P("Joints d'huile du carter", souder(groupe(...XK.map((x, i) => en(surZ(i ? revol([[0.3735, 0.024], [0.3735, 0.0402], [0.396, 0.0402], [0.396, 0.023], [0.387, 0.0192]], M.joint, { n: 28 }) : fondre(jointLevre(0.3735, 0.397, 0.019, 0.0402, { ...moitie, coupe: M.joint }, -1), [M.acier, M.sombre], M.joint)), x)))));
   P('Garniture de la tige', contreZ(souder(groupe(...XK.map((x, i) => en(surZ(bague(0.47, 0.566, 0.041, 0.0495, M.bronze, { n: 36, ...(i ? HAUT : moitie), coupe: M.bronze })), x)), en(surZ(jointU(0.5675, 0.592, 0.0247, 0.0494, { ...moitie }, 1, M.joint)), x0)))));
   // ---- Clapet de refoulement du premier cylindre, à ressort, dans le bloc du bout
-  const ys = z1 + 0.0252; P('Siège et cage du clapet de refoulement', contreZ(souder(groupe(en(surZ(siege(moitie, 0.0502), fondre(cage(moitie, 0.0502, 270), [M.laiton], M.usine)), x0, 0, ys))))); const cr = en(clapet(surZ, M.noir), x0, 0, ys); P('Clapet de refoulement', net(cr));
+  const ys = z1 + 0.0252; P('Siège et cage du clapet de refoulement', contreZ(souder(groupe(en(surZ(siege(moitie, 0.0502), fondre(cage(moitie, 0.0502, 270), [M.laiton], M.sombre)), x0, 0, ys))))); const cr = en(clapet(surZ, M.noir), x0, 0, ys); P('Clapet de refoulement', net(cr));
   // ---- L'eau
   const coude = [en(surY(bague(-0.082, 0, 0, 0.038, M.laiton, { n: 28 }), bague(-0.078, -0.05, 0, 0.046, M.laiton, { n: 6 })), -0.085), en(maille(new THREE.SphereGeometry(0.038, 24, 14), M.laiton), -0.085), bague(-0.085, 0, 0, 0.038, M.laiton, { n: 28 }), bague(-0.035, -0.002, 0, 0.045, M.laiton, { n: 28 })]; // le coude 16 de la feuille P326
   const c = essai ? conduites(P, [0.085, 0.19, zs], -0.56, [rR, rA], -0.085, -0.318, zi - zs, coude) : null, j = 0.0008, scie = pave(-5, x0 + j, -5, 5, -5, 5, M.eau), dense = (g) => { g.traverse((o) => { o.castShadow = false; if (o.isMesh) o.userData.dense = true; }); return g; }, moule = (nom, f) => dense(cuire(`pompe à tirants : eau, ${nom}`, () => soustraire(f(), scie)));
@@ -478,6 +480,7 @@ export function triplex({ P, T }, { version = 'kf', bout = 1, place = false }) {
     if (bout > 0) return P(nom, ...o);
     const g = groupe(...o), [a] = o; g.scale.x = -1;
     if (/^Moteur/.test(nom)) { g.position.set(0, a.position.y, a.position.z); a.position.setY(0).setZ(0); } // placer.js lit sur ce premier objet la hauteur de l'arbre du moteur, posé à part sur la STM-1500
+    if (nom === 'Manomètre') a.children[0].scale.x = -1; // remis à l'endroit : son aiguille monte toujours dans le sens des aiguilles d'une montre
     return P(nom, g);
   };
   (version === 'bean' ? pompeBean : version === 'tirants' ? pompeTirants : pompeKF)(poser, T, { place });
