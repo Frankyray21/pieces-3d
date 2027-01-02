@@ -1,9 +1,8 @@
-// Carrousel de tiges, direction articulée, positionneur du mât.
+// Carrousel de tiges, direction articulée.
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
 import { M, RAD, TAU, bague, barre, boite, cercle, en, flux, groupe, horsTaille, maille, ouvert, part, phase, plaque, polaire, revol, teinter, tendre, tuyau, verin } from './outils.js';
 import { moteurOrbital } from './moteurs.js';
-import { POSITIONNEURS, VUES } from './positionneurs.js';
 
 /** Carrousel : croix de Malte à n crans. tiges : quand il y en a plus que de crans, elles suivent une piste en spirale (DU311, P108 et P110) ; bras : le bras de tige de P116 et P118. */
 export function carrousel({ P, T }, { n = 12, tiges = 17, bras = true }) {
@@ -72,16 +71,5 @@ export function direction({ P, T }, {}) {
   });
 }
 
-/** Positionneur : deux vérins lèvent le bras, un vérin bascule la glissière (Diamec U6) ; type : 'stm', 'dr600' ou 'lp12' pour la construction des autres. */
-export function positionneur({ P, T }, { type = null }) {
-  if (POSITIONNEURS[type]) { POSITIONNEURS[type]({ P, T }); return; }
-  P('Socle', en(boite(0.9, 0.06, 0.5, M.jaune), 0.05, -0.05, 0), en(boite(0.06, 0.24, 0.05, M.jaune), 0, 0.1, 0.17), en(boite(0.06, 0.24, 0.05, M.jaune), 0, 0.1, -0.17), en(boite(0.1, 0.1, 0.3, M.jaune), 0.35, 0.03, 0));
-  const Lb = 1.1, bras = groupe(en(boite(Lb, 0.12, 0.05, M.jaune), Lb / 2, 0, 0.1), en(boite(Lb, 0.12, 0.05, M.jaune), Lb / 2, 0, -0.1), en(boite(0.05, 0.12, 0.2, M.jaune), 0.7, 0, 0)); P('Bras', en(bras, 0, 0.18, 0));
-  const gl = groupe(en(boite(2.2, 0.07, 0.16, M.gris), 0.1, 0.09, 0), en(boite(0.3, 0.12, 0.2, M.jaune), 0.45, 0.19, 0), en(barre(-1.1, 1.3, 0.025, M.chrome), 0, 0.27, 0), en(boite(0.12, 0.14, 0.12, M.jaune), 0, 0.02, 0), en(boite(0.12, 0.14, 0.08, M.sombre), -0.42, 0.0, 0)); P('Glissière', gl);
-  const V = [0.19, -0.19].map(() => verin({ L: 0.34, re: 0.04, rt: 0.018, m: M.noir })), B = verin({ L: 0.21, re: 0.036, rt: 0.016, m: M.noir }); P('Vérins de levage', ...V); P('Vérin de bascule', B);
-  T((t) => { const p = phase(t, 14), a = (28 + 26 * (part(p, 0.02, 0.35) - part(p, 0.6, 0.95))) * RAD, s = p < 0.45 ? 1 : -1, i = (62 * (part(p, 0.15, 0.5) - part(p, 0.55, 0.9))) * RAD, si = p < 0.52 ? 1 : -1; bras.rotation.z = a; const at = (d, h) => [d * Math.cos(a) - h * Math.sin(a), 0.18 + d * Math.sin(a) + h * Math.cos(a)]; const [x, y] = at(Lb, 0); gl.position.set(x, y, 0); gl.rotation.z = i; [0.17, -0.17].forEach((z, k) => { const [bx, by] = at(0.62, -0.02); tendre(V[k], [0.38, 0.05, z], [bx, by, z], s); }); const [cx, cy] = at(0.42, 0.06), ex = -0.42, ey = 0.0, E = [x + ex * Math.cos(i) - ey * Math.sin(i), y + ex * Math.sin(i) + ey * Math.cos(i), 0]; tendre(B, [cx, cy, 0], E, si); });
-}
-
 carrousel.vue = [0.9, 0.35, 0.8];
 direction.vue = [-0.25, 1, 0.8];
-positionneur.vue = (o) => VUES[o?.type] || [0.3, 0.3, 1];

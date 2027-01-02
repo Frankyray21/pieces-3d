@@ -7,4 +7,5 @@ export { avance } from './verins.js';
 export { actionneur } from './actionneurs.js';
 export { circuit } from './valves.js';
 export { stabilisateur } from './cartouches.js';
-export { carrousel, direction, positionneur } from './manutention.js';
+export { carrousel, direction } from './manutention.js';
+export { positionneur } from './positionneurs.js';
