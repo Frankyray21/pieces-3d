@@ -87,7 +87,7 @@ function filtre() {
   return souder(fondre(teteFiltre(), [M.usine], M.alu), debout(XF, revol([[-0.126, 0], [-0.126, 0.0285], [-0.1205, 0.034], [0.0036, 0.034], [0.0036, 0.0322], [0.0156, 0.0322], [0.0156, 0.0302], [-0.1195, 0.0302], [-0.1195, 0]], M.alu, o),
     revol([[-0.1195, 0], [-0.1195, 0.0218], [-0.113, 0.0228], [-0.106, 0.0228], [-0.106, 0]], M.alu, o), revol([[0, 0.0078], [0, 0.0228], [0.004, 0.0228], [0.004, 0.0096], [0.018, 0.0096], [0.018, 0.0078]], M.alu, o), papier)); // bol, culot et coiffe de la cartouche
 }
-const corpsValve = () => cuit('valve de balayage', () => ouvrir(soustraire(bloc(VB.x0, VB.x1, -VB.h, VB.h, -VB.z, VB.z, 0.006, M.sombre, 0.003), foret('y', -0.2, 0.2, 0.0126, VB.x, 0, M.usine, 22),
+const corpsValve = () => cuit('valve de balayage', () => ouvrir(soustraire(bloc(VB.x0, VB.x1, -VB.h, VB.h, -VB.z, VB.z, 0.006, M.usine, 0.003), foret('y', -0.2, 0.2, 0.0126, VB.x, 0, M.usine, 22),
   souder(...[0.06, 0, -0.06].map((y) => foret('y', y - (y ? 0.01 : 0.012), y + (y ? 0.01 : 0.012), 0.0172, VB.x, 0, M.usine, 22))), souder(...[1, -1].map((s) => trou('y', s > 0 ? 0.055 : -0.2, s > 0 ? 0.2 : -0.055, 0.0055, VB.xl))),
   souder(...[0.06, -0.06, 0.104, -0.104].map((y) => foret('x', VB.xl, VB.x, Math.abs(y) > 0.1 ? 0.0032 : 0.0052, y, 0, M.usine, 10))), trou('x', VB.x, 0.263, 0.0048, 0), trou('x', 0.2622, 0.4, 0.0098, 0), trou('y', -0.2, 0, 0.0055, VB.xr))));
 const bouchonsValve = () => cuit('bouchons de la valve', () => ouvrir(unir(...[1, -1].flatMap((s) => [trou('y', s > 0 ? 0.118 : -0.126, s > 0 ? 0.126 : -0.118, 0.0124, VB.x), maille(new THREE.CylinderGeometry(0.0165, 0.0165, 0.012, 6).translate(VB.x, s * 0.131, 0), M.usine)]),
@@ -109,13 +109,13 @@ const tube = (pts, r, m, n = 40) => { const o = maille(new THREE.TubeGeometry(co
 const PRISE = { A: plier([[VB.xl, -VB.h - 0.001, 0], [VB.xl, -0.16, 0], [VB.xl, -0.202, 0.196]], 0.04), B: plier([[VB.xl, VB.h + 0.001, 0], [VB.xl, 0.17, 0], [VB.xl, 0.236, -0.196]], 0.04) }; // de la valve à chaque conduite
 const stub = (c, place) => (place ? plier([TRAJET[c][0], [XO, 0, c === 'A' ? 0.2 : -0.2], [XO + 0.012, c === 'A' ? -0.07 : 0.07, c === 'A' ? 0.2 : -0.2]], 0.045) : TRAJET[c]); // sur la foreuse, un départ seulement
 
-/** Toute l'huile d'un côté de la boucle, en une maille : canal de la pompe, conduite, chambre de sa soupape, passages de la valve. */
+/** Toute l'huile d'un côté de la boucle, en deux mailles : la conduite, puis le reste (canal de la pompe, chambre de sa soupape, passages de la valve). Sur la foreuse, une seule. */
 function huileDeLigne(c, canal, place) {
   const h = c === 'A' ? M.retour : M.pression, s = c === 'A' ? -1 : 1, x = XC[c], y = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
-  const g = groupe(canal, tube(stub(c, place), 0.0162, h, place ? 14 : 58), demi('y', 0.0887, 0.1143, 0.0163, x, h, 0.0128), foret('z', -BL.z + 0.0004, -0.001, 0.0076, x, YC, h, 14),
+  const conduite = tube(stub(c, place), 0.0162, h, place ? 14 : 58), g = groupe(canal, ...(place ? [conduite] : []), demi('y', 0.0887, 0.1143, 0.0163, x, h, 0.0128), foret('z', -BL.z + 0.0004, -0.001, 0.0076, x, YC, h, 14),
     ...(place ? [] : [tube(PRISE[c], 0.0072, h, 18), demi('y', ...y(0.0555, VB.h), 0.0053, VB.xl, h), demi('x', VB.xl + 0.005, VB.x - 0.0128, 0.005, s * 0.06, h), demi('x', VB.xl + 0.005, VB.x - 0.0128, 0.003, s * 0.104, h),
       demi('y', ...y(0.0452, 0.1178), 0.0123, VB.x, h, 0.0062), demi('y', ...y(0.0502, 0.0698), 0.017, VB.x, h, 0.0127)]));
-  return dense(g, h);
+  return place ? [dense(g, h)] : [dense(groupe(conduite), h), dense(g, h)];
 }
 /** Plusieurs volumes d'huile en une seule maille, qu'on teinte d'un coup. */
 function dense(g, h) { g.traverse((q) => { if (q.isMesh) { q.material = h; q.userData.dense = true; q.castShadow = false; } }); return souder(g).children[0]; }
@@ -156,7 +156,7 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   alleger(p.fixes.children[0], (x, r, mat) => (mat === M.joint && x > 0.3) || (mat === M.sombre && x < 0.0075) || (x > 0.33 && x < 0.37 && r < 0.046)); p.fixes.children[0].children.filter((q) => !q.isMesh)[1].removeFromParent(); // le palier arrière devient une simple douille à aiguilles
   const fixe = (...o) => souder(fondre(fondre(groupe(...o), [M.rectifie, M.zingue], M.usine), [M.joint], M.sombre)), capB = [...grosse('B').children], faceB = capB.find((q) => q.material === M.coupe) || capB[0], arriere = groupe(blocTaille(), ...capB.filter((q) => q !== faceB), grosse('A'), bouchon('S', 0.0106, 0.0145, 0.164, 0.0084, 0.1345), ...(place ? [YR, YG].map((y) => embout([BL.x1 + 0.0055, y, 0], [1, y, 0], 0.0076)) : [jointFiltre()]), embout([-0.0378, BL.y0 - 0.006, 0], [-0.0378, -0.2, 0], 0.0088),
     semis([-1, ...(clos ? [1] : [])].flatMap((c) => [[BL.x1, -0.058, c * 0.06], [BL.x1, 0.13, c * 0.06]]), [1, 0, 0], { d: 0.014, genre: 'chc', rondelle: false }));
-  P(`${pompe} : carter`, fixe(p.carter, p.tete, k(corpsReg), p.fixes, k(revol([[0.335, 0.0168], [0.335, 0.0418], [0.361, 0.0418], [0.361, 0.0168]], M.usine, { ...ouvert(0, 90), n: 34 })), fondre(p.glace, [M.bronze], M.usine), ...(place ? [] : [arriere]))); if (place) P('Bloc arrière', fixe(arriere));
+  P(`${pompe} : carter`, fixe(p.carter, p.tete, k(corpsReg), fondre(p.fixes, [M.bronze], M.usine), k(revol([[0.335, 0.0168], [0.335, 0.0418], [0.361, 0.0418], [0.361, 0.0168]], M.usine, { ...ouvert(0, 90), n: 34 })), fondre(p.glace, [M.bronze], M.usine), ...(place ? [] : [arriere]))); if (place) P('Bloc arrière', fixe(arriere));
   souder(fondre(p.plateau.children[0].children[0], [M.rectifie], M.acier)); P(`${pompe} : plateau incliné`, p.plateau);
   // l'arbre porte le rotor de la pompe de gavage : ils tournent d'une pièce
   const ligne = p.arbre.children[0], ressortC = ligne.children.find((q) => q.regler), fil = maille(ressortC.geometry, M.acier); fil.position.copy(ressortC.position); ressortC.removeFromParent();
@@ -184,7 +184,8 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   const fuite = [[XC.B, YC, -0.074], [XC.B, YC, -0.03], [XC.B + 0.0125, 0.104, -0.006], [XC.B + 0.0142, 0.0985, 0], [XC.B + 0.0075, 0.0962, 0], [XC.B + 0.003, 0.0925, 0], [XC.B, 0.086, 0], [XC.B - 0.006, YG + 0.001, 0], [XC.A + 0.012, YG, 0], [XC.A + 0.002, 0.0785, 0], entree(XC.A)]; // soupape haute pression ouverte : de la conduite B à la galerie, puis au clapet d'en face
   const gA = suivie && !place && filet({ A: [TRAJET.A, 0.0098, PAS] }, R), gB = suivie && filet({ ...(place ? {} : { B: [TRAJET.B, 0.0098, PAS] }), fuite: [fuite, 0.0036, PASG] }, M.pression);
   const noir = (c) => [tube(stub(c, place), 0.0215, M.caoutchouc, place ? 14 : 58), ...(place ? [] : [tube(PRISE[c], 0.0098, M.caoutchouc, 18)])]; // vus de dehors, de vrais boyaux noirs
-  P(nomC('A'), dehors(groupe(...(clos ? noir('A') : [ligneA]), ...(gA ? [gA] : [])))); P(nomC('B'), dehors(groupe(...(clos ? noir('B') : [ligneB]), ...(gB ? [gB] : []))));
+  P(nomC('A'), dehors(groupe(...(clos ? noir('A') : [ligneA[0]]), ...(gA ? [gA] : [])))); P(nomC('B'), dehors(groupe(...(clos ? noir('B') : [ligneB[0]]), ...(gB ? [gB] : []))));
+  if (!place && !clos) { P('Huile côté A', ligneA[1]); P('Huile côté B', ligneB[1]); } // dans la pompe, les clapets et la valve de balayage
   P('Raccords', dehors(souder(groupe(...['A', 'B'].flatMap((c) => { const l = stub(c, place); return [embout(l[0], l[1], 0.0166), ...(place ? [] : [embout(l.at(-1), l.at(-2), 0.0166)])]; })))));
   let tiroirV = null, conesV = null, ressortsV = null;
   if (!place) {
@@ -218,7 +219,7 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
     for (const [q, h] of cyl) teinter(q, repos ? O : h);
     poussoirs.placer(0, pousse.position.x, 0.11, 0); poussoirs.placer(1, rappel.position.x, -0.11, 0); poussoirs.fini();
     const c1 = v < -0.004 ? R : O, c2 = v > 0.004 ? R : O; teinter(ch1, c1); teinter(hA, c1); teinter(ch2, c2); // l'huile de commande vient du gavage ; celle que le poussoir chasse retourne au réservoir
-    teinter(ligneA, A); teinter(ligneB, B); const ouverte = E.bloque(s) > 0.4, qg = 0.06 * s, qs = E.secours(s), qc = E.conduite(s);
+    for (const q of ligneA) teinter(q, A); for (const q of ligneB) teinter(q, B); const ouverte = E.bloque(s) > 0.4, qg = 0.06 * s, qs = E.secours(s), qc = E.conduite(s);
     if (gA) { gA.marcher([-qc, 'A']); teinter(gA, A); } if (gB) { gB.marcher(...(place ? [] : [[qc, 'B']]), ...(ouverte ? [[qs, 'fuite']] : [])); teinter(gB, B); }
     // clapets : celui du côté basse pression laisse entrer l'huile de gavage ; soupapes : celle du côté haute pression s'ouvre quand la charge coince
     const coince = doux(E.bloque(s) * 1.25), net = doux((Math.abs(i) - 0.05) / 0.25), balai = E.balai(s), so = 0.0026 * (place ? 0.7 : 1 - balai);
