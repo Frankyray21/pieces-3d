@@ -216,7 +216,7 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   if (!clos) { P('Huile de gavage', dehors(groupe(dense(groupe(...orange), O), ...(gO ? [gO] : [])))); P('Huile du réservoir', dehors(groupe(dense(groupe(...bleue), R), ...(gR ? [gR] : [])))); }
 
   for (const g of [p.plateau, ligne, cones]) g.traverse((q) => { if (q.isMesh) q.userData.net = true; }); // vus à travers un carter en verre, le plateau, l'arbre, le rotor du gavage et les cônes restent pleins
-  const cyl = []; for (const g of [p.rot, fut]) g.traverse((q) => { if (q.isInstancedMesh && (q.material === M.pression || q.material === M.retour)) cyl.push([q, g === fut ? q.material : q.material === R ? M.pression : R]); }); // la pompe tourne ici à l'envers du sens prévu par pompeAxiale : ses deux côtés sont échangés
+  const cyl = []; for (const g of [p.rot, fut]) g.traverse((q) => { if (q.isInstancedMesh && (q.material === M.pression || q.material === M.retour)) { q.userData.net = true; cyl.push([q, g === fut ? q.material : q.material === R ? M.pression : R]); } }); // la pompe tourne ici à l'envers du sens prévu par pompeAxiale : ses deux côtés sont échangés
   const ech = new THREE.Vector3(), pose = (o, j, x, xw, s = 1, l = 1) => o.placer(j, x, -xw, 0, 0, ech.set(l, s, s)), serrer = (o, j, x, xw, l, s = 1) => pose(o, j, x, xw, s, l / o.repos), Z = new THREE.Vector3(0, 0, 1);
   const tendre = (j, x, y, a, l, r) => ressortsV.setMatrixAt(j, _m.compose(_v.set(x, y, 0), _q.setFromAxisAngle(Z, a), _e.set(l / ressortsV.repos, r, r)));
   T((t) => {
