@@ -37,11 +37,18 @@ function demi(axe, a, b, r, u, m, r0 = 0) {
   return axe === 'y' ? debout(u, q) : en(groupe(q), 0, u);
 }
 const GRAIN = new THREE.CapsuleGeometry(1, 1, 1, 6).rotateZ(Math.PI / 2), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3(), _x = new THREE.Vector3(1, 0, 0);
+/** Gros tronçon d'huile, bien rond, en 64 triangles : deux calottes et un fût, sans triangle perdu aux bouts. */
+const GROS = (() => {
+  const n = 8, k = Math.SQRT1_2, P = [-1.5, 0, 0], N = [-1, 0, 0], I = [], v = (q, i) => 1 + q * n + (i % n);
+  for (const [x, r] of [[-0.5 - k, k], [-0.5, 1], [0.5, 1], [0.5 + k, k]]) for (let i = 0; i < n; i++) { const [y, z] = polaire(r, (i / n) * TAU); P.push(x, y, z); N.push(x - Math.sign(x) * 0.5, y, z); }
+  P.push(1.5, 0, 0); N.push(1, 0, 0); for (let i = 0; i < n; i++) { I.push(0, v(0, i + 1), v(0, i), v(4, 0), v(3, i), v(3, i + 1)); for (let q = 0; q < 3; q++) I.push(v(q, i), v(q, i + 1), v(q + 1, i), v(q, i + 1), v(q + 1, i + 1), v(q + 1, i)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I); return g;
+})();
 /** Tronçons d'huile sur des trajets au choix : { nom: [points, rayon, écart] } ; marcher([distance en mètres, nom du trajet], …). Ils entrent par un bout et sortent par l'autre ; plusieurs trajets peuvent couler à la fois. */
-function filet(trajets, m) {
+function filet(trajets, m, grain = GRAIN) {
   const S = 140, E = {}; let n = 1;
   for (const [k, [pts, r, pas]] of Object.entries(trajets)) { const c = courbe(pts), L = c.getLength(); E[k] = { L, r, pas, T: Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S)) }; n += Math.ceil(L / pas); }
-  const o = exemplaires(GRAIN, m, n); o.castShadow = false; o.userData.flux = true;
+  const o = exemplaires(grain, m, n); o.castShadow = false; o.userData.flux = true;
   o.marcher = (...liste) => {
     let k = 0;
     for (const [q, nom] of liste) { const { L, r, pas, T } = E[nom]; for (let d = ((q % pas) + pas) % pas; d < L && k < n; d += pas) { const f = (d / L) * S, a = Math.min(S - 1, Math.floor(f)); _v.lerpVectors(T[a], T[a + 1], f - a); _d.subVectors(T[a + 1], T[a]).normalize(); o.setMatrixAt(k++, _m.compose(_v, _q.setFromUnitVectors(_x, _d), _e.set(pas * 0.19, r, r))); } }
@@ -105,7 +112,8 @@ const TRAJET = {
   A: plier([[XO, 0, 0.127], [XO, -0.002, 0.2], [XO + 0.03, -0.205, 0.2], [OA[0] - 0.012, -0.205, 0.21], [OA[0], -0.032, 0.2253], OA]),
   B: plier([[XO, 0, -0.127], [XO, 0.002, -0.2], [XO + 0.03, 0.238, -0.2], [OB[0] - 0.05, 0.238, -0.2], [OB[0], 0.196, -0.17], OB]),
 };
-const tube = (pts, r, m, n = 40) => { const o = maille(new THREE.TubeGeometry(courbe(pts), n, r, 10), m); o.castShadow = false; return o; };
+/** Tube qui passe par les points donnés, un tronçon de l'un à l'autre : tous les pans vont dans les coudes, aucun ne se perd dans les bouts droits. */
+const tube = (pts, r, m, n = 12) => { const c = courbe(pts); c.getPointAt = c.getPoint; c.getTangentAt = c.getTangent; const o = maille(new THREE.TubeGeometry(c, pts.length - 1, r, n), m); o.castShadow = false; return o; };
 const PRISE = { A: plier([[VB.xl, -VB.h - 0.001, 0], [VB.xl, -0.16, 0], [VB.xl, -0.202, 0.196]], 0.04), B: plier([[VB.xl, VB.h + 0.001, 0], [VB.xl, 0.17, 0], [VB.xl, 0.236, -0.196]], 0.04) }; // de la valve à chaque conduite
 const stub = (c, place) => (place ? plier([TRAJET[c][0], [XO, 0, c === 'A' ? 0.2 : -0.2], [XO, c === 'A' ? -0.115 : 0.24, c === 'A' ? 0.2 : -0.2]], 0.045) : TRAJET[c]); // sur la foreuse, un départ seulement ; celui de B dépasse du bloc, pour qu'on le voie par-dessus
 
@@ -115,8 +123,8 @@ const gouttiere = (l) => { const [x, y, z] = l.at(-1), a = 0.05, b = Math.abs(y)
 /** Toute l'huile d'un côté de la boucle, en deux mailles : la conduite, puis le reste (canal de la pompe, chambre de sa soupape, passages de la valve). Sur la foreuse, une seule. */
 function huileDeLigne(c, canal, place) {
   const h = c === 'A' ? M.retour : M.pression, s = c === 'A' ? -1 : 1, x = XC[c], y = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
-  const conduite = tube(stub(c, place), 0.0162, h, place ? 14 : 54), g = groupe(canal, ...(place ? [conduite] : []), demi('y', 0.0887, 0.1143, 0.0163, x, h, 0.0128), foret('z', -BL.z + 0.0004, -0.001, 0.0076, x, YC, h, 14),
-    ...(place ? [] : [tube(PRISE[c], 0.0072, h, 12), demi('y', ...y(0.0555, VB.h), 0.0053, VB.xl, h), demi('x', VB.xl + 0.005, VB.x - 0.0128, 0.005, s * 0.06, h), demi('x', VB.xl + 0.005, VB.x - 0.0128, 0.003, s * 0.104, h),
+  const conduite = tube(stub(c, place), 0.0162, h), g = groupe(canal, ...(place ? [conduite] : []), demi('y', 0.0887, 0.1143, 0.0163, x, h, 0.0128), foret('z', -BL.z + 0.0004, -0.001, 0.0076, x, YC, h, 14),
+    ...(place ? [] : [tube(PRISE[c], 0.0072, h, 9), demi('y', ...y(0.0555, VB.h), 0.0053, VB.xl, h), demi('x', VB.xl + 0.005, VB.x - 0.0128, 0.005, s * 0.06, h), demi('x', VB.xl + 0.005, VB.x - 0.0128, 0.003, s * 0.104, h),
       demi('y', ...y(0.0452, 0.1178), 0.0123, VB.x, h, 0.0062), demi('y', ...y(0.0502, 0.0698), 0.017, VB.x, h, 0.0127)]));
   return place ? [dense(g, h)] : [dense(groupe(conduite), h), dense(g, h)];
 }
@@ -180,6 +188,9 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
 
   /* Moteur */
   const fut = m.fut; const fonds = []; fut.traverse((q) => { if (q.isMesh && !q.isInstancedMesh && q.material === M.usine) fonds.push(q); }); for (const q of fonds) q.removeFromParent();
+  if (!clos) { // l'axe central, absent de la version légère du moteur : sa bille tourne au milieu de la bride d'arbre, et il porte le barillet
+    const corps = fut.children[0].children[0].children.find((q) => q.isMesh && q.material === M.sombre); corps.geometry = souder(groupe(maille(corps.geometry, M.sombre), revol([[-0.0105, 0], [-0.0074, 0.0074], [0, 0.0105], [0.0084, 0.0063], [0.05, 0.0063], [0.05, 0.0108], [0.057, 0.0108], [0.057, 0.0063], [0.158, 0.0063], [0.158, 0]], M.sombre, { n: 10 }))).children[0].geometry;
+  }
   P(`${moteur} : carter`, porte(souder(groupe(m.carter, m.arriere))));
   const moyeu = !place && souder(groupe(plaque(Array.from({ length: 60 }, (_, i) => polaire(0.039 + 0.011 * Math.cos((3 * i * TAU) / 60), (i / 60) * TAU)), -0.137, -0.122, M.acier), ...[0, 1, 2].map((i) => foret('x', -0.145, -0.13, 0.0065, ...polaire(0.039, (i * TAU) / 3), M.acier, 6)), foret('x', -0.15, -0.11, 0.0225, 0, 0, M.acier, 22)));
   if (moyeu) P('Moyeu entraîné', porte(moyeu)); // ce que le moteur fait tourner
@@ -189,8 +200,8 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   const dehors = (o) => (place ? horsTaille(o) : o), ligneA = huileDeLigne('A', p.bp, place), ligneB = huileDeLigne('B', p.hp, place), nomC = (c) => `${place ? 'Départ de ' : ''}Conduite ${c}`;
   const entree = (x) => [x - 0.004, 0.086, 0], entre = (x) => [entree(x), [x - 0.0096, 0.0888, 0], [x - 0.0146, 0.096, 0], [x - 0.0135, 0.104, -0.006], [x - 0.004, YC, -0.03], [x, YC, -0.072]]; // du siège d'un clapet vers sa conduite
   const fuite = [[XC.B, YC, -0.074], [XC.B, YC, -0.03], [XC.B + 0.0125, 0.104, -0.006], [XC.B + 0.0142, 0.0985, 0], [XC.B + 0.0075, 0.0962, 0], [XC.B + 0.003, 0.0925, 0], [XC.B, 0.086, 0], [XC.B - 0.006, YG + 0.001, 0], [XC.A + 0.012, YG, 0], [XC.A + 0.002, 0.0785, 0], entree(XC.A)]; // soupape haute pression ouverte : de la conduite B à la galerie, puis au clapet d'en face
-  const gA = suivie && !place && filet({ A: [TRAJET.A, 0.0098, PAS] }, R), gB = suivie && filet({ ...(place ? {} : { B: [TRAJET.B, 0.0098, PAS] }), fuite: [fuite, 0.0036, PASG] }, M.pression);
-  const noir = (c) => [tube(stub(c, place), 0.0215, M.caoutchouc, place ? 14 : 54), ...(place ? [] : [tube(PRISE[c], 0.0098, M.caoutchouc, 14)])]; // vus de dehors, de vrais boyaux noirs
+  const gA = suivie && !place && filet({ A: [TRAJET.A, 0.0098, PAS] }, R, GROS), gB = suivie && filet({ ...(place ? {} : { B: [TRAJET.B, 0.0098, PAS] }), fuite: [fuite, 0.0036, PASG] }, M.pression, GROS); // les gros tronçons des conduites se voient de près
+  const noir = (c) => [tube(stub(c, place), 0.0215, M.caoutchouc, 16), ...(place ? [] : [tube(PRISE[c], 0.0098, M.caoutchouc)])]; // vus de dehors, de vrais boyaux noirs
   P(nomC('A'), dehors(groupe(...(clos ? noir('A') : [ligneA[0]]), ...(gA ? [gA] : [])))); P(nomC('B'), dehors(groupe(...(clos ? noir('B') : [ligneB[0]]), ...(gB ? [gB] : []))));
   if (!place && !clos) { P('Huile côté A', ligneA[1]); P('Huile côté B', ligneB[1]); } // dans la pompe, les clapets et la valve de balayage
   P('Raccords', dehors(souder(groupe(...['A', 'B'].flatMap((c) => { const l = stub(c, place); return [embout(l[0], l[1], 0.0166), ...(!place ? [embout(l.at(-1), l.at(-2), 0.0166)] : clos ? [] : [gouttiere(l)])]; })))));
