@@ -99,13 +99,13 @@ const FLANC = Math.tan(18 * RAD), dixFois = (g) => Array.from({ length: N }, (_,
 /** Une moitié du bloc : dix parts sans leurs flancs, et sous chaque joint une languette, pour qu'aucun jour ne se voie. */
 const moitie = (cote) => dixFois(groupe(oter(partBloc(cote), (x, y, z) => Math.abs(Math.abs(z) - FLANC * y) < 1.5e-4), maille(new THREE.PlaneGeometry(XB - 0.005, 0.005).rotateX(-Math.PI / 2).translate((cote * XB) / 2, RB * Math.cos(3.6 * RAD) - 0.0004, 0).rotateX(18 * RAD), M.sombre)));
 /** Les deux moitiés du bloc, et la tranche de l'arbre cannelé qu'on voit quand l'avant est scié. La tranche et la face arrière sont des nappes rapportées, dont les dix parts se recouvrent un peu : aucune couture ne se voit. */
-function blocCylindres(entier) {
+function blocCylindres() {
   const trou = contourCannele(SP, 0.098, 0.1045, 0.54), moyeu = (x0, x1) => oter(plaque(cercle(0.1195, 50), x0, x1, M.sombre, [trou]), (x, y, z) => Math.hypot(y, z) > 0.119), axe = (x0, x1, m) => plaque(contourCannele(SP, 0.0975, 0.1038, 0.48), x0, x1, m);
   const r = RB - 0.0012, h = Math.sqrt(r * r - RP * RP), bord = (q, l) => l.map((d) => polaire(q, d * RAD)), tourne = (l, a) => l.map(([y, z]) => [y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]);
   const coupe = [...bord(0.1225, [18.2, 6, -6, -18.2]), ...bord(r, [-18.2, -14]), [h, -RP], [FOND, -RP], [FOND, -0.0105], [0.1395, -0.0105], [0.1395, 0.0105], [FOND, 0.0105], [FOND, RP], [h, RP], ...bord(r, [14, 18.2])], face = [...bord(0.1165, [18.2, 6, -6, -18.2]), ...bord(RB - 0.0045, [-18.2, -9, 0, 9, 18.2])];
   const parts = (faire) => Array.from({ length: N }, (_, i) => faire((i * TAU) / N));
   return { arriere: souder(groupe(...moitie(-1), moyeu(-XB, 0.0002), nappe(cercle(0.1245, 50), 0.0006, M.coupe, [trou]), ...parts((a) => nappe(tourne(coupe, a), 0.0006, M.coupe)), ...parts((a) => nappe(tourne(face, a), -XB - 0.0002, M.sombre, [tourne(cercle(0.0105, 14, RL, 0), a)], -1)))),
-    avant: souder(groupe(...moitie(1), moyeu(0.0008, XB))), tranche: entier && axe(-0.0098, 0.0006, M.coupe) };
+    avant: souder(groupe(...moitie(1), moyeu(0.0008, XB))), tranche: axe(-0.0098, 0.0006, M.coupe) };
 }
 
 /* ---------- Pistons et galets ---------- */
@@ -216,32 +216,32 @@ const arbreDuFrein = () => souder(groupe(arbre([[-0.2615, -0.197, 0.1085], [-0.1
 /** Moteur de roue de la LP12. Fenêtres de la leçon : l'ensemble [0, 12], un galet sur sa pente [14, 26], les dix pistons [28, 40], le distributeur vu de dos [42, 54], la marche arrière [56, 68], le frein [70, 84].
  *  Une boucle fait tourner le bloc d'un ou deux dixièmes de tour : un piston prend la place du suivant, et l'image se referme sans saut. */
 export function radial({ P, T }, { place = false } = {}) {
-  const clos = estFerme(), suivie = huileSuivie() && !clos, seul = !place && !clos, vrai = (...l) => l.filter(Boolean), co = conduites(place), ax = arbreDeRoue();
+  const clos = estFerme(), suivie = huileSuivie() && !clos, co = conduites(place), ax = arbreDeRoue();
   if (clos) {
     const plaqueVierge = plaquette([0.15, ...polaire(0.3322, 62 * RAD)], [0.05, ...polaire(1, 62 * RAD)], 0.09, 0.05);
     P('Arbre et bride de roue', ax); P('Support des roulements', souder(groupe(support(), plaqueVierge))); P('Came à huit creux', bague(-XC, XC, 0.3, RE, M.acier, { n: 72 })); P('Couvercle et orifices', couvercle(), bouchon([-0.118, ...polaire(0.3175, -56 * RAD)], [0, ...polaire(1, -56 * RAD)], 0.026)); P('Carter du frein', carterFreinComplet());
     P('Orifice A', co.oA); P('Orifice B', co.oB); P('Orifice du frein', co.oX); return;
   }
-  const b = blocCylindres(seul), pg = pistonsEtGalets(), ro = roulements(), fr = frein(), ha = huileCouvercle(true), hb = huileCouvercle(false), af = arbreDuFrein(), di = distributeur(), cf = carterFreinComplet(), came = cameOuverte();
+  const b = blocCylindres(), pg = pistonsEtGalets(), ro = roulements(), fr = frein(), ha = huileCouvercle(true), hb = huileCouvercle(false), af = arbreDuFrein(), di = distributeur(), cf = carterFreinComplet(), came = cameOuverte();
   const sup = souder(groupe(support(), fondre(jointLevre(0.256, 0.284, 0.14, 0.182, { ...COUPE, n: 30 }, -1), [M.sombre, M.acier], M.joint))), couv = contreHachure(souder(couvercle())), canalX = radialT(0.209, place ? 0.268 : 0.415, 0.0062, -0.222, A0, M.pression, 14);
   // pièces des vues sciées : la moitié avant enlevée, ou l'arrière enlevé
-  const demi = seul && demiCame(), ph = seul && net(groupe(penteDuHaut())), h = seul && huileBloc(), lum = seul && lumieres(), plat = seul && souder(groupe(plaque(contourBride(), -0.074, -XC - 0.0004, M.sombre, [cercle(0.273, 44), ...TROUS.map(([y, z]) => cercle(0.021, 14, y, z))]), bague(-0.066, -0.06, 0.1, 0.28, M.sombre, { n: 50 })));
+  const demi = demiCame(), ph = net(groupe(penteDuHaut())), h = huileBloc(), lum = lumieres(), plat = souder(groupe(plaque(contourBride(), -0.074, -XC - 0.0004, M.sombre, [cercle(0.273, 44), ...TROUS.map(([y, z]) => cercle(0.021, 14, y, z))]), bague(-0.066, -0.06, 0.1, 0.28, M.sombre, { n: 50 })));
   const hA = place ? [[XP.A, YP + 0.034, -ZP]] : co.A, hB = place ? [[XP.B, YP + 0.034, ZP]] : co.B; // sur la foreuse, le filet s'arrête au raccord du vrai boyau
   const fa = suivie && filet([...[...hA].reverse(), [XP.A, 0.29, -ZP], pol(GA, 0.184, -A0), ...[-45, -90, -135, -180, -225].map((a) => pol(GA, 0.184, a)), pol(GA, 0.181, A1), pol(GA, RL, A1), pol(-0.0575, RL, A1)], M.pression), fb = suivie && filet([pol(-0.0575, RL, A0), pol(GB, RL, A0), pol(GB, 0.17, A0), pol(GB - 0.002, 0.284, A0), ...hB], M.retour);
-  P('Arbre et bride de roue', ax); P('Support des roulements', sup); P('Roulements coniques', ro); P('Came à huit creux', ...vrai(came, demi)); if (seul) P('Pente du haut', ph); P('Bloc-cylindres', ...vrai(b.arriere, b.avant, b.tranche)); P('Pistons', pg.pistons); P('Galets', pg.galets); if (seul) P('Huile des cylindres', h);
-  P('Distributeur', ...vrai(di, lum && lum.tour)); if (seul) P('Huile du distributeur', lum.huile); P('Couvercle et orifices', ...vrai(couv, plat)); P('Huile du côté A', ha); P('Huile du côté B', hb); P('Orifice A', ...vrai(co.oA, fa)); P('Orifice B', ...vrai(co.oB, fb));
+  P('Arbre et bride de roue', ax); P('Support des roulements', sup); P('Roulements coniques', ro); P('Came à huit creux', came, demi); P('Pente du haut', ph); P('Bloc-cylindres', b.arriere, b.avant, b.tranche); P('Pistons', pg.pistons); P('Galets', pg.galets); P('Huile des cylindres', h);
+  P('Distributeur', di, lum.tour); P('Huile du distributeur', lum.huile); P('Couvercle et orifices', couv, plat); P('Huile du côté A', ha); P('Huile du côté B', hb); P('Orifice A', co.oA, ...(fa ? [fa] : [])); P('Orifice B', co.oB, ...(fb ? [fb] : []));
   P('Carter du frein', cf); P('Disques du frein', fr.disques); P('Piston du frein', fr.piston); P('Rondelle ressort', fr.rondelle); P('Huile du frein', fr.huile, canalX); P('Arbre du frein', af); P('Orifice du frein', co.oX);
-  const tout = [ax, sup, ro, came, b.avant, di, couv, ha, hb, cf, fr.disques, fr.piston, fr.rondelle, fr.huile, canalX, af, co.oA, co.oB, co.oX, fa, fb], rotor = vrai(b.arriere, b.avant, b.tranche, ax, af), e = { vue: '', d: 0, sens: 1, k: 1, px: 1 };
+  const tout = [ax, sup, ro, came, di, couv, ha, hb, cf, fr.disques, fr.piston, fr.rondelle, fr.huile, canalX, af, co.oA, co.oB, co.oX, fa, fb], rotor = [b.arriere, b.avant, b.tranche, ax, af], e = { vue: '', d: 0, sens: 1, k: 1, px: 1 }; let libre = false;
   /** Ce que montre l'instant t : la vue, l'angle du bloc en degrés, le sens de marche (0 : arrêté), le recul du piston de frein, la pression dans le frein. */
   const instant = (t) => {
-    const s = (a, l) => borne(t - a, 0, l); e.vue = 'coupe'; e.d = 12 * t; e.sens = e.k = e.px = 1; if (place || t < 13) return;
+    const s = (a, l) => borne(t - a, 0, l); e.vue = 'coupe'; e.d = 12 * t; e.sens = e.k = e.px = 1; if (place && t > 12.2 && t < 13.4) libre = true; if (libre || t < 13) return; // une leçon s'arrête à 12 s ; « Tous les mécanismes » continue : le moteur roule alors sans changer de vue
     if (t < 27) { e.vue = 'face'; e.d = -30 + 3 * (t - 14); } else if (t < 41) e.vue = 'face'; else if (t < 55) { e.vue = 'dos'; e.d = 5 + 6 * (t - 42); }
     else if (t < 69) { const q = s(56, 12); e.d = 72 * doux(q < 6 ? q / 6 : (12 - q) / 6); e.sens = Math.min(q, Math.abs(q - 6), 12 - q) < 0.5 ? 0 : q < 6 ? 1 : -1; }
     else { const q = s(70, 14); e.d = 72 * doux((q - 3.6) / 6.4); e.sens = q > 4.1 && q < 9.5 ? 1 : 0; e.k = doux((q - 1.6) / 1.6) - doux((q - 10.8) / 1.6); e.px = q > 1.4 && q < 10.8 ? 1 : 0; }
   };
   T((t) => {
     instant(t); const th = e.d * RAD, A = huileDe(e.sens), B = huileDe(-e.sens), X = e.px ? M.pression : M.retour;
-    if (seul) { const coupe = e.vue === 'coupe', face = e.vue === 'face'; voir(coupe, ...tout); voir(!coupe, demi, h); voir(face, b.tranche, plat); voir(face && t < 27, ph); voir(e.vue === 'dos', lum.tour, lum.huile); h.regler(th, e.sens); lum.regler(e.sens); }
+    const coupe = e.vue === 'coupe', face = e.vue === 'face'; voir(coupe, ...tout); voir(!coupe, demi, h); voir(!face, b.avant); voir(face, b.tranche, plat); voir(face && t < 27, ph); voir(e.vue === 'dos', lum.tour, lum.huile); h.regler(th, e.sens); lum.regler(e.sens);
     for (const o of rotor) o.rotation.x = th; pg.regler(th); ro.tourner(th); fr.regler(e.k, th); teinter(ha, A); teinter(hb, B); teinter(fr.huile, X); teinter(canalX, X);
     if (suivie) { fa.marcher(e.d / 36); fb.marcher(e.d / 36); teinter(fa, A); teinter(fb, B); }
   });
