@@ -174,7 +174,7 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   const anneau = en(plaque(cercle(GE.re, 64), GE.x0, GE.x1, M.usine, [contourAnneau]), 0, 0, GE.e); dedans('Pompe de gavage', anneau);
 
   /* Clapets de gavage et soupapes : mêmes pièces deux fois, et une petite soupape pour le gavage */
-  const creux = exemplaires(clapetCreux().children[0].geometry, M.usine, 2), cones = exemplaires(revol([[0.0872, 0], [0.0872, 0.0018], [0.0925, 0.0056], [0.0985, 0.0056], [0.0995, 0.0071], [0.108, 0.0071], [0.108, 0.0036], [0.1135, 0.003], [0.1135, 0]], M.sombre, { n: 18 }).geometry, M.sombre, 3);
+  const creux = exemplaires(clapetCreux().children[0].geometry, M.usine, 2), cones = exemplaires(revol([[0.0872, 0], [0.0872, 0.0018], [0.0925, 0.0056], [0.0985, 0.0056], [0.0995, 0.0071], [0.108, 0.0071], [0.108, 0.0036], [0.1135, 0.003], [0.1135, 0]], M.sombre, { n: 16 }).geometry, M.sombre, 3);
   const forts = spires(0.0053, 0.00125, 5.5, 0.0229, 3), faibles = spires(0.0088, 0.0008, 4, 0.0243, 2);
   dedans('Clapets et soupapes', debout(0, creux, cones, forts, faibles)); P('Soupape de la conduite B', faceB); // sa tranche seulement : le reste est soudé au bloc
 
