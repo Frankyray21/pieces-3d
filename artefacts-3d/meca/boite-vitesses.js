@@ -42,18 +42,29 @@ export function atelier(k) {
   const miroir = (o) => { const g = groupe(...o.clone(true).children), T = []; g.traverse((q) => { if (q.isMesh && q.material === M.coupe) T.push(q); }); for (const q of T) q.removeFromParent(); g.scale.z = -1; return g; };
   return { k, mm, tour, anneau, adoucir, demi, rentrer, corps, miroir };
 }
+/** Peinture dehors, fonte brute dedans : les facettes peintes dont le milieu est à moins de r de l'axe X changent de matière. */
+export function brutDedans(o, r, m = null, brut = M.fonte) {
+  const ajouts = []; o.traverse((q) => {
+    if (!q.isMesh || q.material === M.coupe || q.material === brut || (m && q.material !== m)) return; const g = q.geometry, P = g.attributes.position, I = g.index, n = I ? I.count : P.count, A = [], B = [], v = (i) => (I ? I.getX(i) : i);
+    for (let i = 0; i < n; i += 3) { const t = [v(i), v(i + 1), v(i + 2)], y = t.reduce((s, j) => s + P.getY(j), 0) / 3, z = t.reduce((s, j) => s + P.getZ(j), 0) / 3; (Math.hypot(y, z) < r ? B : A).push(...t); }
+    if (!B.length) return; const h = g.clone(); h.setIndex(B); g.setIndex(A); ajouts.push([q.parent || o, maille(h, brut)]);
+  });
+  if (o.isMesh) return groupe(o, ...ajouts.map(([, q]) => q)); for (const [g, q] of ajouts) g.add(q); return o;
+}
+/** Soude des pièces en un seul lot par matière ; les tranches hachurées à l'envers (contreHachure) restent à part, sinon elles se remettraient à l'endroit. */
+export const reunir = (...q) => { const g = groupe(...q), a = []; g.traverse((e) => { if (e.isMesh && e.material === M.coupe && e.scale.x < 0) a.push(e); }); for (const e of a) e.removeFromParent(); return groupe(souder(g), ...a); };
 /** Une seule dent peinte en jaune, à peine plus grosse que la vraie : on la suit des yeux. Posée sur l'angle 0, comme la première dent d'engrenage(). Cotes du mécanisme. */
 export function dentPeinte(z, mo, x0, x1, m = M.jaune) { const n = denture(z, mo).length / z, c = denture(z, mo, { epais: 0.5, tete: 0.98 }).slice(0, n), e = mo * 0.07; return plaque(c, x0 - e, x1 + e, m); }
 
 /** Roulements d'un même arbre : liste [[genre, x0, x1, r0, r1, sens], ...] en mm ; genres 'billes', 'deux' (deux rangées de billes), 'cones' (gros bout vers sens), 'rotule' (deux rangées de tonneaux). o : ouverture du carter, la bague du dehors est coupée avec lui.
- *  tout : les bagues du dedans sont coupées aussi et il ne reste que les corps roulants du fond (arbre arrêté et coupé).
+ *  leger : moins de facettes, pour une tête posée sur sa foreuse. tout : les bagues du dedans sont coupées aussi et il ne reste que les corps roulants du fond (arbre arrêté et coupé).
  *  Rend { bagues : mailles fixes à souder, roulants : groupe qui tourne, tourner(angle de l'arbre) } ; un seul lot par nombre de corps roulants. */
-export function portees(k, liste, o = {}, { tout = false, cage = true } = {}) {
-  const A = atelier(k), bagues = [], lots = new Map(), roulants = groupe(), seg = o.n || 42, N = tout ? { ...o, n: seg } : { n: seg }, F = { ...o, n: seg }, mettre = (n, q) => { if (!lots.has(n)) lots.set(n, []); lots.get(n).push(q); };
+export function portees(k, liste, o = {}, { tout = false, cage = true, leger = false } = {}) {
+  const A = atelier(k), bagues = [], lots = new Map(), roulants = groupe(), seg = Math.min(o.n || 42, leger ? 22 : 99), N = tout ? { ...o, n: seg } : { n: seg }, F = { ...o, n: seg }, mettre = (n, q) => { if (!lots.has(n)) lots.set(n, []); lots.get(n).push(q); };
   const unRang = (x0, x1, r0, r1, sg = 1, sd = 1) => { // sg, sd : épaulement de chaque côté (0 entre deux rangées)
     const L = x1 - x0, h = r1 - r0, xm = (x0 + x1) / 2, rm = (r0 + r1) / 2, rb = Math.min(h * 0.3, L * 0.36), n = Math.floor((TAU * rm) / (rb * 2.3)), gorge = (s) => Array.from({ length: 4 }, (_, i) => { const a = -0.95 + (1.9 * i) / 3; return [xm + rb * 1.03 * Math.sin(a), rm + s * rb * 1.03 * Math.cos(a)]; });
     bagues.push(A.tour([[x0, r0], [x0, rm - rb * 0.55], ...gorge(-1), [x1, rm - rb * 0.55], [x1, r0]], M.rectifie, N, 0), A.tour([[x0, r1], [x0, rm + rb * 0.55], ...gorge(1), [x1, rm + rb * 0.55], [x1, r1]], M.rectifie, F, 0), ...(cage ? [A.anneau(xm - rb * 0.55, xm + rb * 0.55, rm - rb * 0.16, rm + rb * 0.16, M.laiton, { ...N, n: 40, coupe: M.laiton })] : []));
-    mettre(n, maille(new THREE.SphereGeometry(rb * k, ...(rb * k > 0.011 ? [9, 6] : [8, 5])).translate(xm * k, rm * k, 0), M.chrome));
+    mettre(n, maille(new THREE.SphereGeometry(rb * k, ...(leger ? [7, 4] : rb * k > 0.011 ? [9, 6] : [8, 5])).translate(xm * k, rm * k, 0), M.chrome));
   };
   for (const [genre, x0, x1, r0, r1, sens = 1] of liste) {
     const L = x1 - x0, h = r1 - r0, X = (v) => (sens > 0 ? x0 + v * L : x1 - v * L), C = (l) => l.map(([v, j]) => [X(v), r0 + j * h]);
@@ -102,10 +113,10 @@ const ENTREE = [21, 50], PAIRES = [[14, 39], [27, 36], [36, 26]], [ME, M1, M2, M
 export const DENTS_FUNK = [39, 36, 26, 21];
 /** Course des deux baladeurs [celui de la 3e et de la 4e, celui de la 1re et de la 2e] pour chaque vitesse, en mm ; 0 : point mort. */
 const COURSES = [[0, 0], [0, -11], [0, 22.9], [-22.7, 0], [11, 0]];
-const roueDroite = (k, z, mo, x0, x1, ra, m) => plaque(denture(z, mo * k, { flancs: 2 }), x0 * k, x1 * k, m, ra ? [Array.from({ length: 32 }, (_, i) => polaire(ra * k, (i / 32) * TAU))] : []);
+const roueDroite = (k, z, mo, x0, x1, ra, m, flancs = 2) => plaque(denture(z, mo * k, { flancs }), x0 * k, x1 * k, m, ra ? [cercle(ra * k, 16 * flancs)] : []);
 
-export function funk(k, { m = M.rouge, dedans = M.fonte } = {}) {
-  const A = atelier(k), { tour, anneau, demi, rentrer, corps, miroir } = A, ferme = estFerme(), O = MOITIE, v = (l) => l.map((p) => p.map((q) => q * k));
+export function funk(k, { m = M.rouge, dedans = M.fonte, leger = false } = {}) {
+  const fl = leger ? 1 : 2, A = atelier(k), { tour, anneau, demi, rentrer, corps, miroir } = A, ferme = estFerme(), O = MOITIE, v = (l) => l.map((p) => p.map((q) => q * k));
   const U = Array.from({ length: 15 }, (_, i) => { const t = (i * Math.PI) / 28; return [-CF - 101.7 * Math.sin(t), i === 14 ? 0 : -101.7 * Math.cos(t)]; });
   const COTE = [[101.6, -106], [93.6, -114], [-58, -114], [-80, -103], ...U], EXT = [[101.6, 0], ...COTE], INT = rentrer(EXT, 10), flanc = (es = []) => (y, z) => (Math.abs(z) < 1e-6 ? M.coupe : es.some(([a, r]) => Math.hypot(y - a, z) < r + 1.5) ? M.usine : m);
   const cuve = (y, z, ny, nz) => (Math.abs(z) < 1e-6 ? M.coupe : ny * (y + 60) + nz * z > 0 ? m : dedans), haut = [[101.6, -104], ...COTE, ...[...INT.slice(2)].reverse(), [101.6, INT[2][1]]]; // en U : le dessus est ouvert sous le couvercle
@@ -118,18 +129,18 @@ export function funk(k, { m = M.rouge, dedans = M.fonte } = {}) {
     en(tourneY(tour([[0, 0], [0, 12], [7, 12], [7, 8], [12, 8], [12, 13], [24, 13], [24, 0]], M.zingue, { n: 18 }, 1.5)), 115 * k, 193 * k, 0), semis(v([[100, -216, 0]]), [0, -1, 0], { d: 12.7 * k, rondelle: false }), tour([[6, 0], [6, 9], [210, 9], [210, 0]], M.usine, { n: 16 }, 1).translateY(105.6 * k))));
   // Arbre principal (la sortie), roue de première folle sur ses rouleaux, arbre intermédiaire, arbre d'entrée
   const principal = groupe(souder(tour([[-52, 0], [-52, 17], [-2, 17], [-2, 25], [27, 25], [27, 31], [57, 31], [57, 22], [172, 22], [172, 15], [190, 15], [190, 0]], M.acier, { n: 30 }), cannelures(-51 * k, -4 * k, 16.5 * k, 14, 4 * k, M.acier), cannelures(58 * k, 171 * k, 21.6 * k, 16, 2.8 * k, M.acier)));
-  const libre = groupe(souder(roueDroite(k, 39, M1, 28, 55, 31.5, M.acier), anneau(55, 66, 31.5, 36, M.acier, { n: 32 }), cannelures(55 * k, 66 * k, 35.6 * k, 20, 3.4 * k, M.acier)));
-  const inter = groupe(souder(tour([[2, 0], [2, 20], [26, 20], [26, 27], [196, 27], [196, 20], [214, 20], [214, 0]], M.acier, { n: 28 }), roueDroite(k, 14, M1, 28, 55, 0, M.acier), roueDroite(k, 27, M2, 89.4, 111, 20, M.acier), roueDroite(k, 36, M3, 116, 138.6, 20, M.acier), roueDroite(k, 50, ME, 178.4, 201.5, 20, M.acier)));
-  const entree = groupe(souder(roueDroite(k, 21, ME, 178.4, 201.5, 0, M.sombre), anneau(167, 178.4, 15.2, 26, M.sombre, { n: 30 }), cannelures(167 * k, 178.4 * k, 25.6 * k, 18, 3.4 * k, M.sombre), tour([[201.5, 0], [201.5, 26], [205, 21], [236, 21], [240, 17], [268, 17], [268, 0]], M.sombre, { n: 26 })), dentPeinte(21, ME * k, 178.4 * k, 201.5 * k));
+  const libre = groupe(souder(roueDroite(k, 39, M1, 28, 55, 31.5, M.acier, fl), anneau(55, 66, 31.5, 36, M.acier, { n: 32 }), cannelures(55 * k, 66 * k, 35.6 * k, 20, 3.4 * k, M.acier)));
+  const inter = groupe(souder(tour([[2, 0], [2, 20], [26, 20], [26, 27], [196, 27], [196, 20], [214, 20], [214, 0]], M.acier, { n: 28 }), roueDroite(k, 14, M1, 28, 55, 0, M.acier, fl), roueDroite(k, 27, M2, 89.4, 111, 20, M.acier, fl), roueDroite(k, 36, M3, 116, 138.6, 20, M.acier, fl), roueDroite(k, 50, ME, 178.4, 201.5, 20, M.acier, fl)));
+  const entree = groupe(souder(roueDroite(k, 21, ME, 178.4, 201.5, 0, M.sombre, fl), anneau(167, 178.4, 15.2, 26, M.sombre, { n: 30 }), cannelures(167 * k, 178.4 * k, 25.6 * k, 18, 3.4 * k, M.sombre), tour([[201.5, 0], [201.5, 26], [205, 21], [236, 21], [240, 17], [268, 17], [268, 0]], M.sombre, { n: 26 })), leger ? groupe() : dentPeinte(21, ME * k, 178.4 * k, 201.5 * k));
   // Baladeurs : ils glissent sur les cannelures et tournent toujours avec la sortie
   const collet = (a, b, s) => { const x = (q) => a + s * q; return tour([[x(0), 24.5], [x(0), 36], [x(4.3), 36], [x(4.3), 29], [x(10.3), 29], [x(10.3), 36], [x(13.7), 36], [x(13.7), 24.5]], M.bronze, { n: 30 }, 0.8); };
-  const balA = groupe(souder(roueDroite(k, 26, M3, 139.3, 161, 24.5, M.bronze), collet(139.3, 0, -1), anneau(161, 165, 30, 37, M.bronze, { n: 30 }))), balB = groupe(souder(roueDroite(k, 36, M2, 69.5, 86.5, 24.5, M.bronze), collet(86.5, 0, 1), anneau(67, 69.5, 40, 47, M.bronze, { n: 30 })));
+  const balA = groupe(souder(roueDroite(k, 26, M3, 139.3, 161, 24.5, M.bronze, fl), collet(139.3, 0, -1), anneau(161, 165, 30, 37, M.bronze, { n: 30 }))), balB = groupe(souder(roueDroite(k, 36, M2, 69.5, 86.5, 24.5, M.bronze, fl), collet(86.5, 0, 1), anneau(67, 69.5, 40, 47, M.bronze, { n: 30 })));
   // Fourchettes : un demi-anneau dans la gorge du baladeur, un bras, une douille sur le rail, une crosse où vient pousser le doigt du levier
   const fourche = (xg, d0, d1, xc, z) => { const r = revol([[xg - 2.7, 30], [xg - 2.7, 45], [xg + 2.7, 45], [xg + 2.7, 30]].map((p) => p.map((q) => q * k)), M.laiton, { a0: -100 * RAD, da: 200 * RAD, n: 30, coupe: M.laiton }), b = (x0, x1, y0, y1, z0, z1) => bloc(x0 * k, x1 * k, y0 * k, y1 * k, z0 * k, z1 * k, 1.5 * k, M.laiton, 1 * k); return groupe(souder(r, b(xg - 2.7, xg + 2.7, 42, 96, -13, 13), b(Math.min(xg - 2.7, d0), Math.max(xg + 2.7, d1), 91, 97, -9, 9), tour([[d0, 9.2], [d0, 17], [d1, 17], [d1, 9.2]], M.laiton, { n: 24 }, 1.5).translateY(105.6 * k), b(Math.min(d0, xc - 13), Math.max(d1, xc + 13), 119, 125, z - 5, z + 5), b(xc - 13, xc - 6.4, 121, 137, z - 5, z + 5), b(xc + 6.4, xc + 13, 121, 137, z - 5, z + 5))); };
   const fA = fourche(132.2, 134, 158, 113, -9), fB = fourche(93.8, 68, 92, 113, 9);
   // Levier : son arbre traverse le couvercle ; le doigt est dedans, le levier à boule dehors, du côté de la broche
   const levier = groupe(souder(tourneZ(tour([[-60, 0], [-60, 10], [126, 10], [126, 0]], M.acier, { n: 20 })), tourneZ(tour([[-11, 10], [-11, 20], [11, 20], [11, 10]], M.acier, { n: 24 }, 1.5)), tourneY(tour([[-49, 0], [-49, 5.4], [-42, 6], [-12, 11], [-12, 0]], M.acier, { n: 16 }, 1.5)), tourneZ(tour([[104, 10], [104, 23], [136, 23], [136, 0], [130, 0], [130, 10]], m, { n: 28 }, 2)), en(tourneY(tour([[16, 0], [16, 13], [236, 11], [236, 0]], m, { n: 20 })), 0, 0, 120 * k), en(maille(new THREE.SphereGeometry(30 * k, 24, 16), m), 0, 258 * k, 120 * k))); levier.position.set(113 * k, 169 * k, 0);
-  const rl = portees(k, [['billes', 3, 24, 25, 45], ['billes', 203, 224, 21, 42]], { a0: O.a0, da: O.da, n: 26 }, { cage: false }), ri = portees(k, [['billes', 3, 22, 20, 36], ['billes', 197.5, 214, 20, 36]], { a0: O.a0, da: O.da, n: 26 }, { cage: false }), bi = groupe(...ri.bagues); bi.position.y = -CF * k;
+  const rl = portees(k, [['billes', 3, 24, 25, 45], ['billes', 203, 224, 21, 42]], { a0: O.a0, da: O.da, n: 26 }, { cage: false, leger }), ri = portees(k, [['billes', 3, 22, 20, 36], ['billes', 197.5, 214, 20, 36]], { a0: O.a0, da: O.da, n: 26 }, { cage: false, leger }), bi = groupe(...ri.bagues); bi.position.y = -CF * k;
   const axeBas = (q) => en(groupe(q), 0, -CF * k);
   return { carter, principal, libre, inter: axeBas(inter), entree, balA, balB, fA, fB, levier, bagues: souder(...rl.bagues, bi), roulants: groupe(rl.roulants, axeBas(ri.roulants)),
     /** Angles des arbres et place des baladeurs (mm) : e, entrée ; s, sortie ; a et b, courses ; sel : -1 ou 1, la fourchette choisie. */
@@ -170,21 +181,21 @@ export function baladeurs(n, suite, u, out) {
    ==================================================================================================================== */
 const HUB = { zs: 26, zp: 19, zc: 64, mo: 2.19, course: 19 };
 export const RAPPORT_HUB = 1 + HUB.zc / HUB.zs;
-export function torqueHub(k, { m = M.gris, place = false } = {}) {
-  const A = atelier(k), { tour, anneau } = A, O = MOITIE, ferme = estFerme(), { zs, zp, zc, mo, course } = HUB, c0 = ((zs + zp) * mo) / 2, v = (l) => l.map((p) => p.map((q) => q * k)), cran = (x0, x1, r, h, mat) => cannelures(x0 * k, x1 * k, r * k, 24, h * k, mat);
-  const carter = groupe(contreHachure(souder(groupe(
+export function torqueHub(k, { m = M.gris, place = false, plus = [] } = {}) { // plus : pièces peintes soudées au carter (bride, entretoise du moteur)
+  const A = atelier(k), { tour, anneau } = A, O = MOITIE, ferme = estFerme(), inverse = place ? (o) => o : contreHachure, { zs, zp, zc, mo, course } = HUB, c0 = ((zs + zp) * mo) / 2, v = (l) => l.map((p) => p.map((q) => q * k)), cran = (x0, x1, r, h, mat) => cannelures(x0 * k, x1 * k, r * k, 24, h * k, mat);
+  const carter = reunir(inverse(brutDedans(souder(groupe(
     tour([[-12, 42], [-12, 76], [0, 76], [0, 133], [17.5, 133], [17.5, 102], [112, 102], [112, 83], [58, 83], [52, 72.5], [24, 72.5], [19, 60], [19, 42]], m, O, 1.5), anneau(112, 170, 82, 102, m, O), // moitié de la sortie, puis couronne
-    couronneVis({ n: 4, r: 114.3 * k, x: 17.5 * k, sens: 1, d: 14 * k, a0: 45 * RAD, rondelle: false, o: ferme ? null : O })))), souder(tour([[170, 68], [170, 102], [188, 102], [205.5, 80], [205.5, 62], [188, 62], [188, 36], [180, 36], [180, 68]], m, O, 1.5)));
+    couronneVis({ n: 4, r: 114.3 * k, x: 17.5 * k, sens: 1, d: 14 * k, a0: 45 * RAD, rondelle: false, o: ferme ? null : O }))), 92 * k, m)), brutDedans(souder(tour([[170, 68], [170, 102], [188, 102], [205.5, 80], [205.5, 62], [188, 62], [188, 36], [180, 36], [180, 68]], m, O, 1.5)), 74 * k, m), ...plus);
   const cour = couronne(zc, mo * k, 135 * k, 165 * k, 82 * k, M.sombre, ferme ? null : O), sat = satellites({ zs, zp, mo: mo * k, n: 3, x0: 136 * k, x1: 164 * k, ra: 9 * k, b0: 0 }), s0 = (sat.calage * zc) / zs;
-  const scie = ferme ? {} : { a0: 110 * RAD, da: 260 * RAD }, porte = groupe(souder(groupe(tour([[96, 33.6], [96, 46], [109, 46], [121, 60], [133, 64], [133, 38.5], [116, 38.5], [110, 33.6]], M.usine, { ...scie, n: 44, coupe: M.rouge }, 1), anneau(167, 177, 31, 64, M.usine, { n: 44 }), ...[0, 1, 2].map((i) => en(tour([[126, 0], [126, 9], [178, 9], [178, 0]], M.chrome, { n: 16 }, 0.5), 0, ...polaire(c0 * k, (i * TAU) / 3))))));
+  const scie = ferme ? {} : { a0: 110 * RAD, da: 260 * RAD }, porte = groupe(souder(groupe(tour([[96, 33.6], [96, 46], [109, 46], [121, 60], [133, 64], [133, 38.5], [116, 38.5], [110, 33.6]], M.usine, { ...scie, n: 44 }, 1), anneau(167, 177, 31, 64, M.usine, { n: 44 }), ...[0, 1, 2].map((i) => en(tour([[126, 0], [126, 9], [178, 9], [178, 0]], M.chrome, { n: 16 }, 0.5), 0, ...polaire(c0 * k, (i * TAU) / 3))))));
   const sortie = groupe(souder(tour([[-68, 0], [-68, 18], [-18, 18], [-18, 28], [20, 28], [20, 19.5], [112, 19.5], [112, 0]], M.acier, { n: 30 }), cannelures(-67 * k, -30 * k, 17.6 * k, 13, 4.2 * k, M.acier), cannelures(24 * k, 111 * k, 19 * k, 18, 2 * k, M.acier)));
-  const soleil = groupe(souder(engrenageDroit(k, zs, mo, 134, 168, 16, M.sombre), anneau(117, 130, 33.6, 38, M.sombre, { n: 36 }), anneau(126, 134, 16, 38, M.sombre, { n: 36 }), tour([[168, 16], [168, 26], [182, 26], [182, 16]], M.sombre, { n: 30 })), dentPeinte(zs, mo * k, 134 * k, 168 * k));
+  const soleil = groupe(souder(engrenageDroit(k, zs, mo, 134, 168, 16, M.sombre), anneau(117, 130, 33.6, 38, M.sombre, { n: 36 }), anneau(126, 134, 16, 38, M.sombre, { n: 36 }), tour([[168, 16], [168, 26], [182, 26], [182, 16]], M.sombre, { n: 30 })), place ? groupe() : dentPeinte(zs, mo * k, 134 * k, 168 * k));
   // Manchon : il coulisse sur les cannelures de la sortie ; sa denture prend le porte-satellites (petite vitesse) ou le solaire (directe)
-  const ressorts = [[47, 60], [87, 95]].map(([a, b]) => { const r = ressortVif(30 * k, 2.1 * k, 3, { seg: 8 }); r.regler(a * k, b * k); return r; }), manchon = groupe(souder(groupe(tour([[44, 21.4], [44, 34], [47, 34], [47, 25], [95, 25], [95, 29.5], [111, 29.5], [111, 21.4]], M.bronze, { n: 36 }, 0.8), cran(97, 110, 29, 3.6, M.bronze))), dentManchon(k));
-  const rl = portees(k, [['billes', 1, 17, 28, 42]], { a0: O.a0, da: O.da, n: 30 }), rb = portees(k, [['billes', 61, 86, 25.4, 61.6]], { a0: O.a0, da: O.da, n: 34 });
-  const piston = groupe(contreHachure(souder(tour([[52, 61.8], [52, 72], [64, 72], [64, 82.6], [74, 82.6], [74, 72], [92, 72], [92, 64], [87, 61.8]], M.laiton, O, 1)), 1), souder(...rb.bagues), rb.roulants), gauche = volume(72.4 * k, 82.6 * k, M.pression, O), droite = volume(72.4 * k, 82.6 * k, M.pression, O); gauche.userData.dense = droite.userData.dense = true;
+  const ressorts = [[47, 60], [87, 95]].map(([a, b]) => { const r = ressortVif(30 * k, 2.1 * k, 3, { seg: 8 }); r.regler(a * k, b * k); return r; }), manchon = groupe(souder(groupe(tour([[44, 21.4], [44, 34], [47, 34], [47, 25], [95, 25], [95, 29.5], [111, 29.5], [111, 21.4]], M.bronze, { n: 36 }, 0.8), cran(97, 110, 29, 3.6, M.bronze))), place ? groupe() : dentManchon(k));
+  const rl = portees(k, [['billes', 1, 17, 28, 42]], { a0: O.a0, da: O.da, n: 30 }, { cage: !place, leger: place }), rb = portees(k, [['billes', 61, 86, 25.4, 61.6]], { a0: O.a0, da: O.da, n: 34 }, { cage: !place, leger: place });
+  const piston = groupe(reunir(inverse(souder(tour([[52, 61.8], [52, 72], [64, 72], [64, 82.6], [74, 82.6], [74, 72], [92, 72], [92, 64], [87, 61.8]], M.laiton, O, 1))), ...rb.bagues), rb.roulants), brut = { a0: O.a0, da: O.da, brut: true }, gauche = volume(72.4 * k, 82.6 * k, M.pression, brut), droite = volume(72.4 * k, 82.6 * k, M.pression, brut); gauche.userData.dense = droite.userData.dense = true;
   const ports = [[61, 'bas'], [103, 'haut']].map(([x]) => souder(groupe(debut(tour([[100, 4.5], [100, 11], [112, 11], [112, 4.5]], M.zingue, { n: 6 }, 1), x * k), debut(tour([[84, 3.4], [84, 6], [101, 6], [101, 3.4]], M.sombre, { n: 14 }, 0), x * k)))), vif = ports.map((_, i) => filet(v([[[61, 103][i], place ? 112 : 176, 0], [[61, 103][i], 130, 0], [[61, 103][i], 86, 0]]), M.pression, 3.4 * k, 0.02)), tubes = place ? [] : [61, 103].map((x) => maille(new THREE.CylinderGeometry(6.4 * k, 6.4 * k, 66 * k, 14, 1, true).translate(x * k, 145 * k, 0), M.verre));
-  return { carter, couronne: cour, satellites: sat, porte, sortie, soleil, manchon, ressorts: groupe(...ressorts), piston, huile: groupe(gauche, droite), ports: groupe(...ports, ...tubes), vif: groupe(...vif), bagues: souder(...rl.bagues), roulants: rl.roulants,
+  return { carter, couronne: cour, satellites: sat, porte, sortie, soleil, manchon, ressorts: groupe(...ressorts), piston, huile: groupe(gauche, droite), ports: souder(groupe(...ports, ...tubes)), vif: groupe(...vif), bagues: souder(...rl.bagues), roulants: rl.roulants,
     /** e, entrée ; s, sortie ; u : 0, petite vitesse, à 1, directe. q : avance de l'huile. */
     regler(e, s, u) {
       const c = (e * zs) / (zs + zc), x = u * course * k; soleil.rotation.x = e + s0; porte.rotation.x = c; sat.tourner(e + s0, c); sortie.rotation.x = s; manchon.rotation.x = s; manchon.position.x = x; for (const r of ressorts) { r.position.x = x; r.rotation.x = s; } piston.position.x = x; rb.tourner(s); rl.tourner(s);
