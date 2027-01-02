@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const RACINE = resolve(import.meta.dirname, '..'), PARTS = 3;
+const SANS_EFFET = new Set(['page.js', 'ouverture.js', 'cadre.js', 'boyaux.js', 'posage.js', 'places.js', 'placer.js', 'complet.js']); // la page et les places ne changent aucun solide : inutile de tout recalculer pour elles
 
 async function cuirePart(part, sur) {
   const rien = new Proxy(function () {}, { get: (_, k) => (k === 'width' ? 10 : k === 'measureText' ? () => ({ width: 10 }) : k === Symbol.toPrimitive ? () => 0 : rien), apply: () => rien, set: () => true });
@@ -36,7 +37,7 @@ function reunir(paquets) {
 
 /** Tous les solides de la page, réunis et comprimés : texte en base 64, prêt à être mis dans la page. */
 export async function cuireTout() {
-  const h = createHash('sha1'); for (const d of ['artefacts-3d/meca', 'artefacts-3d/lecons', 'scripts/cuire-solides.mjs']) for (const f of d.endsWith('.mjs') ? [d] : readdirSync(resolve(RACINE, d)).filter((f) => f.endsWith('.js')).sort().map((f) => `${d}/${f}`)) h.update(f).update(readFileSync(resolve(RACINE, f)));
+  const h = createHash('sha1'); for (const d of ['artefacts-3d/meca', 'artefacts-3d/lecons', 'scripts/cuire-solides.mjs']) for (const f of d.endsWith('.mjs') ? [d] : readdirSync(resolve(RACINE, d)).filter((f) => f.endsWith('.js') && !SANS_EFFET.has(f)).sort().map((f) => `${d}/${f}`)) h.update(f).update(readFileSync(resolve(RACINE, f)));
   const cache = resolve(RACINE, 'node_modules/.cache/solides'), fichier = `${cache}/${h.digest('hex')}.gz`; if (existsSync(fichier)) return readFileSync(fichier).toString('base64');
   const paquets = await Promise.all([...Array(PARTS).keys()].map((k) => new Promise((oui, non) => execFile('node', [import.meta.filename, k, PARTS], { encoding: 'buffer', maxBuffer: 2 ** 28 }, (e, sortie, err) => { if (err?.length) process.stderr.write(err); e ? non(e) : oui(sortie); }))));
   const { octets, nombre } = reunir(paquets), gz = gzipSync(octets, { level: 9 }); mkdirSync(cache, { recursive: true }); writeFileSync(fichier, gz);
