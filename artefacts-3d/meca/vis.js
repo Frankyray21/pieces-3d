@@ -157,6 +157,13 @@ function moteurFerme(x, e, m) {
   const g = groupe(revol([[0, 0], [0, 0.06], [0.012, 0.092], [0.0995, 0.092], [0.0995, 0.0885], [0.101, 0.0885], [0.101, 0.092], [0.144, 0.092], [0.144, 0.0885], [0.1455, 0.0885], [0.1455, 0.092], [0.196, 0.0905], [0.2, 0.086], [0.2, 0]], m, { n: 40 }), couronneVis({ n: 7, r: 0.078, x: 0.2, d: 0.0115, rondelle: false })); g.scale.setScalar(e); g.position.x = x * K; return g;
 }
 
+/** Dedans d'un corps peint, en métal nu : ses faces passé x0 et sous le rayon r changent de matière. Un conduit peint en rouge aurait l'air plein d'huile sous pression. */
+function metalNu(o, m, q, x0, r) {
+  const L = []; o.traverse((c) => { if (c.isMesh && !c.isInstancedMesh && c.material === m) L.push(c); });
+  for (const c of L) { const P = c.geometry.attributes.position, I = c.geometry.index.array, dehors = [], dedans = [], la = (i) => P.getX(i) > x0 && Math.hypot(P.getY(i), P.getZ(i)) < r; for (let i = 0; i < I.length; i += 3) (la(I[i]) && la(I[i + 1]) && la(I[i + 2]) ? dedans : dehors).push(I[i], I[i + 1], I[i + 2]); const g = c.geometry.clone(); g.setIndex(dedans); c.geometry.setIndex(dehors); const d = maille(g, q); d.applyMatrix4(c.matrix); c.parent.add(d); }
+  return o;
+}
+
 /** Couronne à deux vis. type 'lp12' : bride à 24 trous derrière, frein séparé et valves d'équilibrage ; 'dr600' : les deux cercles de trous sur la même face, un moteur à frein. */
 export function visCouronne({ P, T }, { type = 'lp12', m = type === 'dr600' ? M.noir : M.rouge, place = false } = {}) {
   const ferme = estFerme(), OH = ouvert(0, 180), dr = type === 'dr600', e = 1.087, cache = (nom, ...q) => { if (!ferme) P(nom, ...q); };
@@ -201,7 +208,7 @@ export function visCouronne({ P, T }, { type = 'lp12', m = type === 'dr600' ? M.
   const manchon = ferme ? null : exemplaires(cannelures(160 * K, 216 * K, 14.4 * K, 14, 1.7 * K, M.sombre).geometry, M.sombre, 2), LONG = new THREE.Vector3(4.357, 0, 0); if (manchon) cache('Manchon cannelé', ligne(1, manchon));
   const nomF = 'Frein à ressorts'; P(`${nomF} : corps`, horsTaille(ligne(1, fr.corps))); if (!ferme) { cache(`${nomF} : disques`, horsTaille(ligne(1, fr.acier, fr.bronze))); cache(`${nomF} : piston et ressorts`, horsTaille(ligne(1, fr.piston, fr.ressorts))); cache(`${nomF} : huile de desserrage`, horsTaille(ligne(1, fr.chambre))); cache(`${nomF} : arbre`, horsTaille(ligne(1, fr.arbre))); }
   let mo = null; if (ferme) P('Moteur hydraulique du haut', horsTaille(ligne(1, souder(groupe(moteurFerme(398, e, m), deuxVis(398, -45), ...orifices(398, e))))));
-  else { mo = moteurOrbital(398 * K, { e, m, sortie: 0.03, coupe: [0, 180] }); mo.corps.traverse((o) => { if (!o.userData.flux && !o.isInstancedMesh) o.userData.horsTaille = false; }); P('Moteur hydraulique du haut', horsTaille(ligne(1, souder(groupe(mo.corps, mo.fond)), mo.anneau))); P('Moteur du haut : rotor, arbre et huile', horsTaille(ligne(1, mo.rotor, mo.cases, mo.arbre))); }
+  else { mo = moteurOrbital(398 * K, { e, m, sortie: 0.03, coupe: [0, 180] }); metalNu(mo.corps, m, M.zingue, 0.0115, 0.08); mo.corps.traverse((o) => { if (!o.userData.flux && !o.isInstancedMesh) o.userData.horsTaille = false; }); P('Moteur hydraulique du haut', horsTaille(ligne(1, souder(groupe(mo.corps, mo.fond)), mo.anneau))); P('Moteur du haut : rotor, arbre et huile', horsTaille(ligne(1, mo.rotor, mo.cases, mo.arbre))); }
   const mb = groupe(moteurFerme(264, e, m), flasque(252.2, 45), deuxVis(264, 45)); if (dr) mb.add(...orifices(264, e, 1)); else mb.add(pave(283 * K, 356 * K, -38 * K, 38 * K, 20 * K, 68 * K, m)); P('Moteur hydraulique du bas', horsTaille(ligne(-1, souder(mb))));
   if (!dr) { const c = (x) => { const g = groupe(tour([[0, 0], [0, 12.8], [9, 12.8], [11, 10.5], [11, 9.8], [30, 9.8], [32, 8.5], [32, 0]], M.zingue, { n: 18 }, 0), tour([[31, 0], [31, 8.5], [37, 8.5], [37, 4], [46, 4], [46, 0]], M.zingue, { n: 6 }, 0)); g.rotation.z = -Math.PI / 2; g.position.set(x * K, -42 * K, 94 * K); return g; }, sortie = (x) => raccord([x, 12, 119], [0, 0, 1]); P("Valves d'équilibrage dans leur bloc", horsTaille(ligne(-1, souder(groupe(pave(282 * K, 357 * K, -42 * K, 42 * K, 68.4 * K, 119 * K, M.alu), c(302), c(337), sortie(302), sortie(337)))))); }
 
