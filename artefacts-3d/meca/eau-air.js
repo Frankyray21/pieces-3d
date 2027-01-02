@@ -69,17 +69,26 @@ function courants(trajets, m, r, libres = 0) {
   for (let k = 0; k < libres; k++) o.libre(k, 0, 0, 0, 0); L.forEach((_, i) => o.avancer(i, 0)); o.fini(); return o;
 }
 
+/** Passage de 0 à h quand x va de 0 à 1, avec la même pente m aux deux bouts : le mouvement ne change jamais de vitesse d'un coup. */
+const passage = (x, h, m) => x * (m + x * (3 * (h - m) + 2 * x * (m - h)));
+/** Un tour montré au ralenti pendant la fenêtre d'une étape (u de 0 à 1). Ce que l'étape explique va du tour a au tour b et prend les sept dixièmes de la fenêtre ;
+ *  le reste du tour passe à la vitesse normale, à cheval sur la reprise de la boucle : rien ne saute, et l'étape ne montre que sa course. Rend le nombre de tours faits. */
+function ralenti(u, a, b) {
+  const B = 0.15, l = 1 - 2 * B, s = b - a, m = (1.3 * s) / l;
+  return u < B ? b - 1 + passage((u + B) / (2 * B), 1 - s, 2 * B * m) : u > 1 - B ? b + passage((u - 1 + B) / (2 * B), 1 - s, 2 * B * m) : a + passage((u - B) / l, s, l * m);
+}
+
 /* ---------- Ce que les trois pompes ont en commun ---------- */
 const X3 = (e) => [-e, 0, e];
 /** Trois fois la même chose, une par cylindre, aux places xs. */
 const aux3 = (xs, f) => souder(groupe(...xs.map((x, i) => en(groupe(f(i)), x))));
-/** Horloge. Un tour dure 3,5 s, sauf aux étapes « aspirer » (10,5 à 16,5) et « refouler » (21,75 à 27,75) : là, la course montrée prend les deux tiers de la fenêtre. Rend l'angle du vilebrequin ;
+/** Horloge. Un tour dure 3,5 s, sauf aux étapes « aspirer » (9,625 à 15,625) et « refouler » (20,875 à 26,875), montrées au ralenti. Rend l'angle du vilebrequin ;
  *  h.f : fermeture de la valve de sortie (0 à 1, étape 40 à 54) ; h.s : angle passé sortie fermée ; h.p et h.l : montée de la pression et levée de la soupape (0 à 1). */
-const TOUR = 3.5, h = { f: 0, s: 0, p: 0, l: 0 }, lent = (u) => u - 0.1 * (1 - Math.cos(TAU * u));
+const TOUR = 3.5, h = { f: 0, s: 0, p: 0, l: 0 };
 const aire = (t, a, b) => { const u = borne((t - a) / (b - a)); return (b - a) * (u ** 3 - u ** 4 / 2) + Math.max(0, t - b); };
 function horloge(t) {
   h.f = part(t, 41.5, 43) - part(t, 50.25, 51.75); h.s = (TAU / TOUR) * (aire(t, 41.5, 43) - aire(t, 50.25, 51.75)); h.p = part(t, 42.2, 43.3) - part(t, 50.4, 51.4); h.l = part(t, 43, 43.6) - part(t, 50.3, 51);
-  return TAU * (t < 10.5 ? t / TOUR : t < 16.5 ? 3 + lent((t - 10.5) / 6) : t < 21.75 ? 4 + (t - 16.5) / TOUR : t < 27.75 ? 5.5 + lent((t - 21.75) / 6) : 6.5 + (t - 27.75) / TOUR);
+  return TAU * (t < 9.625 ? t / TOUR : t < 15.625 ? ralenti((t - 9.625) / 6, 3.045, 3.455) : t < 20.875 ? 3.75 + (t - 15.625) / TOUR : t < 26.875 ? ralenti((t - 20.875) / 6, 5.545, 5.955) : 6.25 + (t - 26.875) / TOUR);
 }
 /** Ce que fait un plongeur à l'angle a (0 : il est au bout de sa course, bloc plein), pour une manivelle R et une bielle L. e.h : place de la crosse ; e.v : vitesse, de -1 à 1 ; e.asp et e.ref : chemin déjà fait en aspirant, puis en refoulant. */
 function etat(e, a, R, L) {
@@ -653,7 +662,7 @@ function blocsSU() {
   }), semis([[0.4435, 0.847, -0.06]], [1, 0, 0], { d: 0.024, genre: 'chc', rondelle: false }));
   return contreHachure(souder(fondre(groupe(...N3.map((i) => (i === 1 && !clos ? scie() : entier(i)))), [M.usine], z)));
 }
-/** Courroies trapézoïdales : une bande par gorge, de la poulie du moteur au volant, et des repères jaunes qui montrent leur marche. */
+/** Courroies trapézoïdales : une bande par gorge, de la poulie du moteur au volant, et des repères jaunes qui montrent leur marche. Leur nombre est choisi pour qu'à chaque tour du volant ils retombent l'un sur l'autre (rayon corrigé re, à 3 % près) : la boucle d'une étape ne saute pas. */
 function courroiesSU([n, pas], poulie, rp) {
   const xm = 0.586, r = 0.534, ep = 0.03, C = Math.hypot(...poulie), d = Math.atan2(poulie[1], poulie[0]), g0 = Math.acos((r - rp - 0.004) / C), P = [], I = [], tour = [];
   for (let i = 0; i <= 22; i++) tour.push([0, 0, r, d + g0 + ((TAU - 2 * g0) * i) / 22]); for (let i = 0; i <= 12; i++) tour.push([...poulie, rp + 0.004, d - g0 + (2 * g0 * i) / 12]); // les deux brins droits se ferment d'eux-mêmes
@@ -661,29 +670,29 @@ function courroiesSU([n, pas], poulie, rp) {
   for (const x of xs) for (const [y, z, q, a] of tour) for (const [e, l] of [[0, 0.42], [0, -0.42], [ep, -0.26], [ep, 0.26]]) P.push(x + l * pas, y + (q - e) * Math.cos(a), z + (q - e) * Math.sin(a));
   xs.forEach((_, j) => { for (let i = 0; i < N0; i++) for (let k = 0; k < 4; k++) { const a = (j * N0 + i) * 4, b = (j * N0 + ((i + 1) % N0)) * 4, c = (k + 1) % 4; I.push(a + k, a + c, b + k, b + k, a + c, b + c); } });
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); q.setIndex(I); const plate = q.toNonIndexed(); plate.computeVertexNormals();
-  const bo = boucle(r + 0.001, rp + 0.005, poulie), N = 7, rep = exemplaires(new THREE.BoxGeometry((n - 1) * pas + 0.8 * pas, 0.004, 0.03), M.jaune, N), g = groupe(maille(plate, M.caoutchouc), rep); rep.userData.vif = true;
-  g.avancer = (a) => { for (let i = 0; i < N; i++) { const s = a * r + (bo.L * i) / N, p = bo.point(s), v = bo.point(s + 0.01); rep.placer(i, xm, p[0], p[1], Math.atan2(v[1] - p[1], v[0] - p[0]) - PI / 2); } rep.fini(); }; return g;
+  const bo = boucle(r + 0.001, rp + 0.005, poulie), tourne = (k) => (TAU * r * k) / bo.L, ecart = (k) => Math.abs(Math.round(tourne(k)) / tourne(k) - 1), N = [7, 8, 6, 9].reduce((a, b) => (ecart(b) < ecart(a) ? b : a)), re = (r * Math.round(tourne(N))) / tourne(N), rep = exemplaires(new THREE.BoxGeometry((n - 1) * pas + 0.8 * pas, 0.004, 0.03), M.jaune, N), g = groupe(maille(plate, M.caoutchouc), rep); rep.userData.vif = true;
+  g.avancer = (a) => { for (let i = 0; i < N; i++) { const s = a * re + (bo.L * i) / N, p = bo.point(s), v = bo.point(s + 0.01); rep.placer(i, xm, p[0], p[1], Math.atan2(v[1] - p[1], v[0] - p[0]) - PI / 2); } rep.fini(); }; return g;
 }
 const poulieSU = ([n, pas, creux], rp) => { const xm = 0.586, h = ((n - 1) / 2) * pas + pas * 0.62, c = [[xm - h, 0.05], [xm - h, rp]]; for (let i = 0; i < n; i++) { const x = xm + (i - (n - 1) / 2) * pas; c.push([x - pas * 0.41, rp], [x - pas * 0.2, rp - creux], [x + pas * 0.2, rp - creux], [x + pas * 0.41, rp]); } c.push([xm + h, rp], [xm + h, rp - 0.03], [xm + h - 0.03, rp - 0.045], [xm + h - 0.03, 0.05]); return souder(groupe(revol(c, M.noir, { n: 30 }), bague(xm - h - 0.02, xm + h + 0.01, 0.046, 0.085, M.noir, { n: 28 }), bague(xm - h - 0.14, xm + h + 0.025, 0, 0.045, M.zingue, { n: 24 }), semis(N3.map((i) => [xm + h + 0.01, ...polaire(0.066, (i * TAU) / 3)]), [1, 0, 0], { d: 0.016, genre: 'chc', rondelle: false }))); };
 
 /* ---------- Marche ---------- */
-/** Nombre de tours faits à l'instant t. Un tour dure 3,5 s, sauf dans trois fenêtres de 7 s, un tour chacune, où une course du cylindre du milieu est montrée au ralenti : aspiration, compression, refoulement. */
-const RALENTI = [[10.22, 2.92], [18.6, 4.314], [26.475, 5.564]];
+/** Nombre de tours faits à l'instant t. Un tour dure 3,5 s, sauf dans trois fenêtres de 8 s, un tour chacune, où le cylindre du milieu est montré au ralenti : aspiration, compression, refoulement. [début, du tour, au tour] */
+const RALENTI = [[9.72, 3.085, 3.4693], [19.25, 4.622, 4.8066], [27.88, 5.815, 5.9736]];
 function tours(t) {
-  for (const [a, q] of RALENTI) { if (t < a) return q - (a - t) / 3.5; const u = (t - a) / 7; if (u < 1) return q + u - (0.75 / TAU) * (Math.sin(TAU * (u - 0.4)) + Math.sin(TAU * 0.4)); }
-  return 6.564 + (t - 33.475) / 3.5;
+  for (const [d, a, b] of RALENTI) { if (t < d) return (a + b - 1) / 2 - (d - t) / 3.5; if (t < d + 8) return ralenti((t - d) / 8, a, b); }
+  return 6.3943 + (t - 35.88) / 3.5;
 }
 /** Exemple de marche : l'air entre à 90 psi et sort à 350 psi, 5 % d'espace mort. En montant, le refoulement s'ouvre à 62 % de la course ; en descendant, l'aspiration attend que l'air resté en haut se détende : 7 % de la course. */
-const OUVRE = 0.62, ENTRE = 0.928, MORT = 0.05, VIDE = [8, 10]; // VIDE : tours où le déchargeur tient l'aspiration ouverte
-/** État d'un cylindre qui a fait q tours depuis son point haut : o.h, o.v (voir etat) ; o.x : hauteur du piston, de 0 à 1 ; o.c : air froid (0) ou comprimé et chaud (1) ; o.m : part de l'air présent ; o.a et o.r : levée des deux lamelles ; o.asp et o.ref : chemin fait par l'air, en courses. */
+const OUVRE = 0.62, ENTRE = 0.928, MORT = 0.05, VIDE = [8, 11]; // VIDE : tours où le déchargeur tient l'aspiration ouverte
+/** État d'un cylindre qui a fait q tours depuis son point haut : o.h, o.v (voir etat) ; o.x : hauteur du piston, de 0 à 1 ; o.c : air froid (0) ou comprimé et chaud (1) ; o.m : part de l'air présent ; o.a et o.r : levée des deux lamelles ; o.asp et o.ref : air entré et air sorti, en cylindrées, pour que les tronçons fassent un nombre entier de pas par tour. */
 function etatSU(o, q) {
   const { R, L } = SU, n = Math.floor(q), monte = q - n >= 0.5, libre = n >= VIDE[0] && n < VIDE[1]; etat(o, (q - n) * TAU, R, L);
   const x = (o.h - L + R) / (2 * R), f = Math.min(n, VIDE[0]) + Math.max(0, n - VIDE[1]), V = 1 + MORT - x; o.x = x; o.libre = libre;
-  if (libre) { o.c = o.r = 0; o.a = 1; o.m = V / (1 + MORT); o.asp = f * ENTRE + 1 - x; o.ref = f * (1 - OUVRE); return o; }
+  if (libre) { o.c = o.r = 0; o.a = 1; o.m = V / (1 + MORT); o.asp = f + (1 - x) / ENTRE; o.ref = f; return o; }
   const k = ((1 + MORT) / (1 + MORT - OUVRE)) ** 1.4, p = monte ? ((1 + MORT) / V) ** 1.4 : k * (MORT / V) ** 1.4; o.c = borne((p - 1) / (k - 1));
   o.a = monte ? 0 : doux((ENTRE - x) / 0.05) * levee(-o.v); o.r = monte ? doux((x - OUVRE) / 0.05) * levee(o.v) : 0;
   o.m = monte ? (x < OUVRE ? 1 : V / (1 + MORT - OUVRE)) : x > ENTRE ? MORT / (1 + MORT - OUVRE) : V / (1 + MORT);
-  o.asp = f * ENTRE + (monte ? ENTRE : Math.max(0, ENTRE - x)); o.ref = f * (1 - OUVRE) + (monte ? Math.max(0, x - OUVRE) : 0); return o;
+  o.asp = f + (monte ? 1 : Math.max(0, ENTRE - x) / ENTRE); o.ref = f + (monte ? Math.max(0, x - OUVRE) / (1 - OUVRE) : 0); return o;
 }
 /** Douze teintes, de l'air froid à l'air chaud : la couleur de la chambre suit la pression. */
 const TOURNE = new THREE.MeshStandardMaterial({ color: 0xb2b7bc, roughness: 0.4, metalness: 0.8 }); // aluminium tourné des pistons, sans grain de fonte
@@ -710,7 +719,7 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
   P('Culasses', grain(souder(groupe(...tetes))));
   // ---- Vilebrequin, volant, courroies, poulie du moteur
   const vil = vilebrequinSU(), volant = volantSU(sens, gorges), cour = courroiesSU(gorges, poulie, rp), pm = en(groupe(poulieSU(gorges, rp)), 0, ...poulie); P('Vilebrequin', horsTaille(net(vil))); P('Volant et ses pales', horsTaille(volant)); P('Courroies', horsTaille(cour)); P('Poulie du moteur', horsTaille(pm));
-  const tourner = (a) => { vil.rotation.x = volant.rotation.x = a; cour.avancer(a); pm.children[0].rotation.x = (a * 0.534) / (rp + 0.004); };
+  const tourner = (a) => { vil.rotation.x = volant.rotation.x = a; cour.avancer(a); pm.children[0].rotation.x = (a * Math.round((3 * 0.534) / (rp + 0.004))) / 3; }; // la poulie a trois vis : un nombre entier de tiers de tour par tour du volant
   const pompe = (q) => groupe(revol(arrondir([[-0.3595, 0.05], [-0.3595, 0.15], [-0.3865, 0.15, 0.004], [-0.3865, 0.05]], 0, 2), m, { n: 36, ...q }), en(revol(arrondir([[-0.387, 0], [-0.387, 0.085], [-0.42, 0.085, 0.005], [-0.432, 0.05], [-0.432, 0]], 0, 2), m, { n: 28, ...q }), 0, 0.03), couronneVis({ n: 6, r: 0.128, x: -0.3865, sens: -1, a0: 0.5, d: 0.016, rondelle: false, m, o: clos ? null : Q }), ...(clos ? [-0.032, 0.032] : [-0.032]).map((w) => { const g = groupe(tete6(0, 0.024, 0.021, m), bague(0.024, 0.05, 0, 0.012, m, { n: 12 })); g.rotation.y = PI; return en(g, -0.43, 0.05, w); }));
   P('Pompe à huile', net(souder(pompe(Q))));
   // ---- Aspiration, du côté volant ; refoulement, du côté pompe
@@ -762,8 +771,8 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
       if (i < 2) { const y = h + SU.c; C[i].regler(y); if (vu) { teinter(C[i], CHAUFFE[Math.round(o.c * 11)]); if (i) teinter(ouv, CHAUFFE[Math.round(o.c * 11)]); } if (suivie) semer(i, o, y); }
     }
     vu++; bielles.fini(); if (suivie) { gr.fini(); gr.instanceColor.needsUpdate = true; }
-    if (suivie) { const [a, b, c] = O, w = part(t, 47.5, 48.4) - part(t, 55.6, 56.5); for (let j = 0; j < 6; j++) if (w > 0) vent.avancer(j, q * 5 + j * 0.37, w); else vent.taire(j); vent.fini(); for (const j of [0, 1]) { entre.avancer(j, b.asp * 8 + j * 0.5, b.a); sort.avancer(j, b.ref * 18 + j * 0.5, b.r); } entre.avancer(2, b.asp * 6); if (!blocs) entre.avancer(3, (a.asp + b.asp + c.asp) * 3); else if (!place) { entre.avancer(3, a.asp * 5); entre.avancer(4, c.asp * 5); } sort.avancer(2, (a.ref + b.ref + c.ref) * 9); sort.avancer(3, c.ref * 12); entre.fini(); sort.fini(); }
-    const o = O[1], u = part(q, 8.06, 8.14) - part(q, 10, 10.06); ca.lever(o.libre ? Math.max(u, o.v < 0 ? doux((1 - o.x) / 0.05) * levee(-o.v) : 0) : o.a); lr.lever(o.r); de.baisser(u); pilote.regler(0.9183 - (0.0483 + 0.0097 * u) * borne(u * 6), 0.9183);
+    if (suivie) { const [a, b, c] = O, w = part(t, 54, 54.9) - part(t, 62.1, 63); for (let j = 0; j < 6; j++) if (w > 0) vent.avancer(j, q * 5 + j * 0.37, w); else vent.taire(j); vent.fini(); for (const j of [0, 1]) { entre.avancer(j, b.asp * 7 + j * 0.5, b.a); sort.avancer(j, b.ref * 7 + j * 0.5, b.r); } entre.avancer(2, b.asp * 6); if (!blocs) entre.avancer(3, (a.asp + b.asp + c.asp) * 3); else if (!place) { entre.avancer(3, a.asp * 5); entre.avancer(4, c.asp * 5); } sort.avancer(2, ((a.ref + b.ref + c.ref) * 10) / 3); sort.avancer(3, c.ref * 5); entre.fini(); sort.fini(); }
+    const o = O[1], u = part(q, 8.06, 8.14) - part(q, 11, 11.06); ca.lever(o.libre ? Math.max(u, o.v < 0 ? doux((1 - o.x) / 0.05) * levee(-o.v) : 0) : o.a); lr.lever(o.r); de.baisser(u); pilote.regler(0.9183 - (0.0483 + 0.0097 * u) * borne(u * 6), 0.9183);
   });
 }
 
