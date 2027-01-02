@@ -164,7 +164,7 @@ const huileCouvercle = (A) => cuit(`huile ${A ? 'A' : 'B'}`, () => {
 function arbreDeRoue() {
   const ecrou = revol([[0.398, 0.015], [0.398, 0.031], [0.404, 0.03], [0.404, 0.0285], [0.432, 0.0285], [0.436, 0.025], [0.436, 0.015]], M.zingue, { n: 6 }).geometry.toNonIndexed(), tige = revol([[0.355, 0], [0.355, 0.0155], [0.442, 0.0155], [0.446, 0.012], [0.446, 0]], M.zingue, { n: 14 }); ecrou.computeVertexNormals();
   const contour = [[-0.01, 0], [-0.01, 0.1], [0.058, 0.1], [0.058, 0.108], [0.13, 0.108], [0.1315, 0.1065], [0.1765, 0.1065], [0.178, 0.108], [0.24, 0.108], [0.24, 0.138], [0.242, 0.14], [0.292, 0.14], [0.304, 0.168], [0.322, 0.172], [0.327, 0.178], [0.327, 0.258], [0.331, 0.262], [0.356, 0.262], [0.36, 0.258], [0.36, 0.16], [0.378, 0.157], [0.38, 0.155], [0.38, 0.012], [0.372, 0]];
-  return souder(groupe(revol(contour, M.acier, { n: 54 }), ...Array.from({ length: N }, (_, i) => en(groupe(maille(ecrou, M.zingue), tige.clone()), 0, ...polaire(0.218, ((i + 0.5) * TAU) / N)))));
+  return souder(groupe(revol(contour, M.acier, { n: 50 }), ...dixFois(groupe(en(groupe(maille(ecrou, M.zingue), tige), 0, ...polaire(0.218, Math.PI / N))))));
 }
 /** Deux roulements coniques en O (1205 et 1305), serrés par les cales et le circlip (1705 à 1750). Une seule série de rouleaux : le second roulement est le premier, retourné. tourner(angle de l'arbre). */
 function roulements() {
@@ -200,7 +200,8 @@ function carterFreinComplet() {
 
 /* ---------- Conduites ---------- */
 const GRAIN = new THREE.CapsuleGeometry(1, 1, 1, 7).rotateZ(Math.PI / 2);
-const filet = (pts, n, r, m = M.pression) => { const q = flux(pts, m, { n, r }); q.geometry = GRAIN; return q; };
+/** Filet d'huile : un tronçon tous les sept centimètres environ. marcher(d) l'avance de d intervalles ; un nombre entier referme la boucle. */
+function filet(pts, m) { const k = Math.max(2, Math.round(courbe(pts).getLength() / 0.066)), q = flux(pts, m, { n: k * 2.4, r: 0.005 }); q.geometry = GRAIN; q.marcher = (d) => q.avancer(d / k); return q; }
 const pol = (x, r, a) => [x, ...polaire(r, a * RAD)];
 /** Bouts de boyau clair vissés dans les orifices, et raccords. place : sur la foreuse, les vrais boyaux sont là ; il ne reste que l'écrou. */
 function conduites(place) {
@@ -225,7 +226,8 @@ export function radial({ P, T }, { place = false } = {}) {
   const sup = souder(groupe(support(), fondre(jointLevre(0.256, 0.284, 0.14, 0.182, { ...COUPE, n: 30 }, -1), [M.sombre, M.acier], M.joint))), couv = contreHachure(souder(couvercle())), canalX = radialT(0.209, place ? 0.268 : 0.415, 0.0062, -0.222, A0, M.pression, 14);
   // pièces des vues sciées : la moitié avant enlevée, ou l'arrière enlevé
   const demi = seul && demiCame(), ph = seul && net(groupe(penteDuHaut())), h = seul && huileBloc(), lum = seul && lumieres(), plat = seul && souder(groupe(plaque(contourBride(), -0.074, -XC - 0.0004, M.sombre, [cercle(0.273, 44), ...TROUS.map(([y, z]) => cercle(0.021, 14, y, z))]), bague(-0.066, -0.06, 0.1, 0.28, M.sombre, { n: 50 })));
-  const fa = suivie && filet([...co.A].reverse().concat([[XP.A, 0.29, -ZP], pol(GA, 0.184, -A0), ...[-45, -90, -135, -180, -225].map((a) => pol(GA, 0.184, a)), pol(GA, 0.181, A1), pol(GA, RL, A1), pol(-0.0575, RL, A1)]), 26, 0.005), fb = suivie && filet([pol(-0.0575, RL, A0), pol(GB, RL, A0), pol(GB, 0.17, A0), pol(GB - 0.002, 0.284, A0), ...co.B], 12, 0.005, M.retour);
+  const hA = place ? [[XP.A, YP + 0.034, -ZP]] : co.A, hB = place ? [[XP.B, YP + 0.034, ZP]] : co.B; // sur la foreuse, le filet s'arrête au raccord du vrai boyau
+  const fa = suivie && filet([...[...hA].reverse(), [XP.A, 0.29, -ZP], pol(GA, 0.184, -A0), ...[-45, -90, -135, -180, -225].map((a) => pol(GA, 0.184, a)), pol(GA, 0.181, A1), pol(GA, RL, A1), pol(-0.0575, RL, A1)], M.pression), fb = suivie && filet([pol(-0.0575, RL, A0), pol(GB, RL, A0), pol(GB, 0.17, A0), pol(GB - 0.002, 0.284, A0), ...hB], M.retour);
   P('Arbre et bride de roue', ax); P('Support des roulements', sup); P('Roulements coniques', ro); P('Came à huit creux', ...vrai(came, demi)); if (seul) P('Pente du haut', ph); P('Bloc-cylindres', ...vrai(b.arriere, b.avant, b.tranche)); P('Pistons', pg.pistons); P('Galets', pg.galets); if (seul) P('Huile des cylindres', h);
   P('Distributeur', ...vrai(di, lum && lum.tour)); if (seul) P('Huile du distributeur', lum.huile); P('Couvercle et orifices', ...vrai(couv, plat)); P('Huile du côté A', ha); P('Huile du côté B', hb); P('Orifice A', ...vrai(co.oA, fa)); P('Orifice B', ...vrai(co.oB, fb));
   P('Carter du frein', cf); P('Disques du frein', fr.disques); P('Piston du frein', fr.piston); P('Rondelle ressort', fr.rondelle); P('Huile du frein', fr.huile, canalX); P('Arbre du frein', af); P('Orifice du frein', co.oX);
@@ -241,7 +243,7 @@ export function radial({ P, T }, { place = false } = {}) {
     instant(t); const th = e.d * RAD, A = huileDe(e.sens), B = huileDe(-e.sens), X = e.px ? M.pression : M.retour;
     if (seul) { const coupe = e.vue === 'coupe', face = e.vue === 'face'; voir(coupe, ...tout); voir(!coupe, demi, h); voir(face, b.tranche, plat); voir(face && t < 27, ph); voir(e.vue === 'dos', lum.tour, lum.huile); h.regler(th, e.sens); lum.regler(e.sens); }
     for (const o of rotor) o.rotation.x = th; pg.regler(th); ro.tourner(th); fr.regler(e.k, th); teinter(ha, A); teinter(hb, B); teinter(fr.huile, X); teinter(canalX, X);
-    if (suivie) { fa.avancer((e.d / 72) * 0.1765); fb.avancer((e.d / 72) * 0.375); teinter(fa, A); teinter(fb, B); }
+    if (suivie) { fa.marcher(e.d / 36); fb.marcher(e.d / 36); teinter(fa, A); teinter(fb, B); }
   });
 }
 radial.vue = [0.35, 0.42, 1]; radial.ecorche = true;
