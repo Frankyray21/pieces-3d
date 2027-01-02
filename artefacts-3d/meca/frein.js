@@ -177,23 +177,33 @@ function perdre(o, t, g, p, h) {
   for (let i = 0; i < 14; i++) { const u = ((((t / T0 + i / n) % 1) + 1) % 1) * T0, a = i * 2.4; if (i >= n || g < 0.02 || i >= Math.ceil(g * n)) { o.placer(i, p[0], p[1], p[2], 0, RIEN); continue; } o.placer(i, p[0] + 0.05 * Math.sin(a) * u, p[1] + 0.02 * u - 0.55 * u * u, p[2] + (0.03 + 0.03 * Math.cos(a)) * u, 0, UN); }
   o.fini();
 }
-/** Recoud un solide taillé. La taille laisse des sommets au milieu du côté d'un triangle voisin : la lumière passe par ces fentes, en points blancs. On ôte les éclats, puis on fend chaque triangle aux sommets posés sur ses bords. */
+/** Recoud un solide taillé. La taille laisse des sommets au milieu du côté d'un triangle voisin, et des sommets doubles à quelques centièmes de millimètre : la lumière passe par ces fentes, en points blancs.
+ *  On réunit les sommets doubles, on fend chaque triangle aux sommets posés sur ses bords, puis on bouche les fentes qui restent. Même forme, même matières, environ un quart de triangles en plus. */
 export function recoudre(b) {
-  const G = b.geometry, P = G.attributes.position, N = G.attributes.normal, I = G.index, nb = I ? I.count : P.count, tol = 3.5e-5, ids = new Map(), V = [], F = [], vus = new Map();
-  const id = (p) => { const k = p.map((x) => Math.round(x * 1e5)).join(); if (!ids.has(k)) { ids.set(k, V.length); V.push(new THREE.Vector3(...p)); } return ids.get(k); }, seg = new THREE.Line3(), q = new THREE.Vector3(), h = new THREE.Vector3();
+  const G = b.geometry, P = G.attributes.position, N = G.attributes.normal, I = G.index, nb = I ? I.count : P.count, tol = 5e-5, ids = new Map(), cases = new Map(), V = [], F = [], vus = new Map(), seg = new THREE.Line3(), q = new THREE.Vector3();
+  const voisin = (v) => { const [x, y, z] = v.toArray().map((c) => Math.floor(c / tol)), cle = (i, j, l) => i * 73856093 + j * 19349663 + l * 83492791; for (let i = x - 1; i <= x + 1; i++) for (let j = y - 1; j <= y + 1; j++) for (let l = z - 1; l <= z + 1; l++) for (const n of cases.get(cle(i, j, l)) || []) if (V[n].distanceTo(v) < tol) return n; const k = cle(x, y, z); if (!cases.has(k)) cases.set(k, []); cases.get(k).push(V.length); return V.push(v) - 1; };
+  const id = (p) => { const k = p.join(); if (!ids.has(k)) ids.set(k, voisin(new THREE.Vector3(...p))); return ids.get(k); }, plat = (t) => t[0].i === t[1].i || t[1].i === t[2].i || t[0].i === t[2].i;
   for (const { start, count, materialIndex } of G.groups.length ? G.groups : [{ start: 0, count: nb, materialIndex: 0 }]) for (let i = start; i < Math.min(nb, start + count); i += 3) {
-    const t = [0, 1, 2].map((k) => { const v = I ? I.getX(i + k) : i + k; return { i: id([P.getX(v), P.getY(v), P.getZ(v)]), n: new THREE.Vector3().fromBufferAttribute(N, v) }; }); F.push([materialIndex, t]);
+    const t = [0, 1, 2].map((k) => { const v = I ? I.getX(i + k) : i + k; return { i: id([P.getX(v), P.getY(v), P.getZ(v)]), n: new THREE.Vector3().fromBufferAttribute(N, v) }; }); if (!plat(t)) F.push([materialIndex, t]);
   }
-  const eclat = (t) => { const [A, B, C] = t.map((o) => V[o.i]); return q.subVectors(B, A).cross(h.subVectors(C, A)).length() < tol * Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)); }; // moins haut que la tolérance : ses voisins se touchent sans lui
   const rang = V.map((_, i) => i).sort((a, c) => V[a].x - V[c].x), xs = rang.map((i) => V[i].x), depuis = (x) => { let a = 0, c = xs.length; while (a < c) { const k = (a + c) >> 1; if (xs[k] < x) a = k + 1; else c = k; } return a; };
   /** Sommets posés sur le côté a-c, rangés de a vers c : [part du trajet, numéro]. */
   const sur = (a, c) => { const [u, w] = a < c ? [a, c] : [c, a], k = u * V.length + w; if (!vus.has(k)) { const A = V[u], B = V[w], m = tol / A.distanceTo(B), l = []; seg.set(A, B); for (let i = depuis(Math.min(A.x, B.x) - tol); i < xs.length && xs[i] <= Math.max(A.x, B.x) + tol; i++) { const e = seg.closestPointToPointParameter(V[rang[i]], false); if (e > m && e < 1 - m && seg.at(e, q).distanceTo(V[rang[i]]) < tol) l.push([e, rang[i]]); } vus.set(k, l.sort((x, y) => x[0] - y[0])); } const l = vus.get(k); return a < c ? l : l.map(([e, i]) => [1 - e, i]).reverse(); };
-  const lots = new Map(), fendre = (m, t, L) => {
-    const k = L.findIndex((l) => l.length); if (k < 0) { if (!eclat(t)) { if (!lots.has(m)) lots.set(m, []); lots.get(m).push(...t); } return; }
+  const lots = new Map(), bords = new Map(), poser = (m, t) => { if (plat(t)) return; if (!lots.has(m)) lots.set(m, []); lots.get(m).push(...t); for (let k = 0; k < 3; k++) { const a = t[k], c = t[(k + 1) % 3], r = c.i * V.length + a.i; if (bords.get(r)?.length) bords.get(r).pop(); else { const d = a.i * V.length + c.i; if (!bords.has(d)) bords.set(d, []); bords.get(d).push([a, c, m]); } } };
+  const fendre = (m, t, L) => {
+    const k = L.findIndex((l) => l.length); if (k < 0) { poser(m, t); return; }
     const a = t[k], c = t[(k + 1) % 3], d = t[(k + 2) % 3], h = L[k].length >> 1, [u, i] = L[k][h], e = { i, n: a.n.clone().lerp(c.n, u).normalize() };
     fendre(m, [a, e, d], [L[k].slice(0, h).map(([v, j]) => [v / u, j]), [], L[(k + 2) % 3]]); fendre(m, [e, c, d], [L[k].slice(h + 1).map(([v, j]) => [(v - u) / (1 - u), j]), L[(k + 1) % 3], []]);
   };
-  for (const [m, t] of F) if (!eclat(t)) fendre(m, t, [0, 1, 2].map((k) => sur(t[k].i, t[(k + 1) % 3].i).filter(([, i]) => i !== t[(k + 2) % 3].i)));
+  for (const [m, t] of F) fendre(m, t, [0, 1, 2].map((k) => sur(t[k].i, t[(k + 1) % 3].i).filter(([, i]) => i !== t[(k + 2) % 3].i)));
+  // Côtés restés sans voisin : on les suit en boucle, et on bouche chaque boucle en commençant par ses plus petits coins
+  const suite = new Map(); for (const l of bords.values()) for (const [a, c, m] of l) { if (!suite.has(c.i)) suite.set(c.i, []); suite.get(c.i).push([c, a, m]); }
+  for (const [depart, l] of suite) while (l.length) {
+    const B = []; let ou = depart, m = 0; while (B.length < 40) { const e = suite.get(ou)?.pop(); if (!e) break; B.push(e[0]); m = e[2]; ou = e[1].i; if (ou === depart) break; }
+    if (ou !== depart || B.length < 3) continue;
+    while (B.length > 3) { let k = 0, court = Infinity; B.forEach((_, i) => { const d = V[B[i].i].distanceTo(V[B[(i + 2) % B.length].i]); if (d < court) { court = d; k = i; } }); poser(m, [B[k], B[(k + 1) % B.length], B[(k + 2) % B.length]]); B.splice((k + 1) % B.length, 1); }
+    poser(m, B);
+  }
   const g = new THREE.BufferGeometry(), S = [...lots.values()].flat(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.flatMap((o) => V[o.i].toArray()), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.flatMap((o) => o.n.toArray()), 3));
   let de = 0; for (const [m, l] of lots) { g.addGroup(de, l.length, m); de += l.length; } b.geometry = g; return b;
 }
