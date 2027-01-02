@@ -176,8 +176,8 @@ function perdre(o, t, g, p) {
   const n = 14, T0 = 0.75; for (let i = 0; i < n; i++) { const u = ((((t / T0 + i / n) % 1) + 1) % 1) * T0, a = i * 2.4, v = g > 0.02 ? 1 : 0; if (!v || i >= Math.ceil(g * n)) { o.placer(i, p[0], p[1], p[2], 0, RIEN); continue; } o.placer(i, p[0] + 0.05 * Math.sin(a) * u, p[1] + 0.02 * u - 0.55 * u * u, p[2] + (0.14 + 0.05 * Math.cos(a)) * u, 0, UN); }
   o.fini();
 }
-/** Coupe d'une pièce mobile : un acier plus bleu que les coupes des pièces fixes, avec les mêmes traits de scie. */
-const COUPE_MOBILE = Object.assign(M.coupe.clone(), { onBeforeCompile: M.coupe.onBeforeCompile, customProgramCacheKey: M.coupe.customProgramCacheKey }); COUPE_MOBILE.color.setHex(0x8fa9bf);
+/** Coupe d'une pièce mobile : un acier plus bleu que les coupes des pièces fixes, avec les mêmes traits de scie. Sert aussi à la couronne (vis.js). */
+export const COUPE_MOBILE = Object.assign(M.coupe.clone(), { onBeforeCompile: M.coupe.onBeforeCompile, customProgramCacheKey: M.coupe.customProgramCacheKey }); COUPE_MOBILE.color.setHex(0x8fa9bf);
 function teindre(o) { o.traverse((q) => { if (q.isMesh && q.material === M.coupe) q.material = COUPE_MOBILE; }); return o; }
 const UN = new THREE.Vector3(1, 1, 1), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6);
 
