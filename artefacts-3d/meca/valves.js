@@ -1,11 +1,10 @@
 // Circuit d'huile complet, distributeur à tiroir, soupapes de décharge.
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
-import { M, TAU, arrondir, bague, barre, boite, courbe, debout, doux, en, engrenage, engrene, estFerme, exemplaires, flux, groupe, horsTaille, huileSuivie, maille, ouvert, part, phase, plaque, polaire, ressort, revol, souder, stade, teinter, tuyau, verin, volume } from './outils.js';
+import { M, TAU, arrondir, bague, barre, boite, courbe, doux, en, engrenage, engrene, estFerme, exemplaires, groupe, horsTaille, maille, ouvert, plaque, polaire, revol, souder, stade, teinter, volume } from './outils.js';
 import { boyau, cadran, contreHachure, tailler } from './appoints.js';
 import { ecrou, plaquette, ressortVif, semis, torique } from './quincaillerie.js';
 import { bloc, devantPlan, foret, pave, soustraire, unir } from './solide.js';
-import { coule } from './commun.js';
 
 /* ---------- Coupe commune : tout s'ouvre dans le plan z = 0, comme sur une planche du manuel ---------- */
 const DEMI = ouvert(0, 180), FIN = -0.0004; // l'huile se tient juste derrière la tranche
@@ -17,9 +16,27 @@ const fond = (x0, x1, y0, y1, z, m = M.fonte) => [en(boite((x1 - x0) * 0.004, (y
 const cles = (p, C) => { let i = 1; while (i < C.length - 1 && p > C[i][0]) i++; const [a, u] = C[i - 1], [b, v] = C[i]; return u + (v - u) * doux((p - a) / (b - a)); };
 /** Additionne d'avance une vitesse sur un cycle de D secondes : rend le chemin parcouru à l'instant t, sans dépendre de l'image d'avant. */
 function cumul(D, v, n = 900) { const C = new Float64Array(n + 1); for (let i = 1; i <= n; i++) C[i] = C[i - 1] + (v(((i - 0.5) / n) * D) * D) / n; return (t) => { const k = Math.floor(t / D), x = (t / D - k) * n, i = Math.min(n - 1, Math.floor(x)); return k * C[n] + C[i] + (C[i + 1] - C[i]) * (x - i); }; }
-const GRAIN = new THREE.CapsuleGeometry(1, 1, 2, 7).rotateZ(Math.PI / 2);
-/** Tronçons d'huile le long d'une ligne de points : r, rayon ; pas : distance entre deux tronçons. L : longueur du trajet. */
-function filet(pts, r, pas, m) { const L = courbe(pts).getLength(), f = flux(pts, m, { n: Math.max(5, Math.round((L / pas) * 2.4)), r }); f.geometry = GRAIN; f.L = L; return f; }
+const capsule = (bouts, pans) => new THREE.CapsuleGeometry(1, 1, bouts, pans).rotateZ(Math.PI / 2), GOUTTE = capsule(1, 6), GRAIN = capsule(2, 9), RIEN3 = new THREE.Vector3(1e-6, 1e-6, 1e-6), AXE3 = new THREE.Vector3(1, 0, 0);
+/** Tronçons d'huile d'une même couleur, en un seul appel. Chaque voie a ses trajets : voies[i].suivre(nom), voies[i].avancer(distance). parFin : les trajets d'une voie ont la même fin (sinon le même début) ; leur partie commune ne saute pas quand on en change. */
+function aiguillage(m, r, pas, ...voies) {
+  const a = pas * 0.125, e = new THREE.Vector3(a * 1.06, r, r), v = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), M4 = new THREE.Matrix4(); let total = 0;
+  const L = voies.map(({ trajets }) => { const t = Object.fromEntries(Object.entries(trajets).filter(([, pts]) => pts).map(([nom, pts]) => { const c = courbe(pts); c.arcLengthDivisions = 400; const l = c.getLength(), S = Math.ceil(l / 0.008); return [nom, { l, S, Q: Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S)), n: Math.ceil(l / pas) }]; })), de = total, nb = Math.max(...Object.values(t).map((x) => x.n)); total += nb * 3; return { t, de, nb }; });
+  const o = exemplaires(GOUTTE, m, total); o.castShadow = false; o.userData.flux = true;
+  o.voies = L.map(({ t, de, nb }, i) => {
+    let c = Object.values(t)[0], vide = false; const poser = (k, dans) => o.setMatrixAt(de + k, M4.compose(v, q, dans ? e : RIEN3));
+    return { suivre: (k) => { c = t[k] || c; vide = !t[k]; }, avancer(x) {
+      const f = x / pas - Math.floor(x / pas), { l, S, Q, n } = c;
+      for (let g = 0; g < nb; g++) for (let j = 0; j < 3; j++) {
+        const u = (voies[i].parFin ? l - (g + 1 - f) * pas : (g + f) * pas) + j * a, w = (u / l) * S, k = Math.floor(w), dans = !vide && g < n && u >= 0 && k < S;
+        if (dans) { v.lerpVectors(Q[k], Q[k + 1], w - k); d.copy(Q[Math.min(S, k + 2)]).sub(Q[Math.max(0, k - 1)]).normalize(); q.setFromUnitVectors(AXE3, d); } poser(g * 3 + j, dans);
+      }
+      o.instanceMatrix.needsUpdate = true;
+    } };
+  });
+  for (const w of o.voies) w.avancer(0); return o;
+}
+/** Le même tracé pour un seul trajet vu de près : L, sa longueur ; avancer(fraction parcourue). arret : le même trajet, court, quand la porte du bout est fermée ; passer(oui) choisit. */
+function filet(pts, r, pas, m, arret) { const L = courbe(pts).getLength(), o = aiguillage(m, r * 1.35, L / Math.max(2, Math.round(L / pas)), { trajets: { libre: pts, arret } }); o.geometry = GRAIN; o.L = L; o.avancer = (q) => o.voies[0].avancer(q * L); o.passer = (oui) => o.voies[0].suivre(oui ? 'libre' : 'arret'); return o; }
 // Cotes en millimètres ; K : un millimètre à l'échelle du dessin. mm([[x, rayon, arrondi?], ...]) : un contour.
 const K = 0.004, mm = (l) => l.map(([x, r, k]) => (k == null ? [x * K, r * K] : [x * K, r * K, k * K]));
 const dents = (x0, x1, r0, r1, p) => { const l = []; for (let x = x0; x < x1 - p * 0.5; x += p) l.push([x, r0], [x + p * 0.5, r1]); l.push([x1, r0]); return l; };
@@ -153,13 +170,14 @@ export function distributeur({ P, T }, { place = false, commande = 'levier', lib
   // ---- tronçons d'huile, un trajet par passage ouvert
   const monte = (c) => m3([[0, -66], [0, -32], [0, -21.5, -3], [c, -13, -14], [2 * c, 0, -19], [4 * c, 13, -14], [8 * c, 14.5, -3], [15 * c, 13.2], [26 * c, 13.4], [31.6 * c, 16.2], [35 * c, 21], [38 * c, 29], [38 * c, 60], [38 * c, 77]]);
   const rend = (c) => m3([[38 * c, 77], [38 * c, 60], [38 * c, 28], [40.5 * c, 21], [43.8 * c, 16.2], [49.5 * c, 13.3], [60 * c, 13], [70 * c, 13.5], [77 * c, 14.5, -3], [80 * c, 13, -14], [82 * c, 0, -19], [82 * c, -13, -14], [82 * c, -21.5, -3], [82 * c, -32], [82 * c, -43], [77 * c, GAL], [60 * c, GAL], ...(c > 0 ? [[34, GAL], [27, GAL, -6], [24, GAL, -18], [14, GAL, -24], [-14, GAL, -24], [-24, GAL, -18], [-27, GAL, -6], [-34, GAL], [-44, GAL - 1]] : [[-56, GAL - 1]]), [XTR, GAL - 8], [XTR, -66], [XTR, -101]]);
-  const tourne = (l) => [...l].reverse(), av = place ? [] : m3(tourne(hP)), ap = place ? [] : m3(hT), G = 1.9 * K, PASD = 25 * K, [fPA, fPB, fBT, fAT] = [[...av, ...monte(-1), ...(place ? [] : m3(hA))], [...av, ...monte(1), ...(place ? [] : m3(hB))], [...(place ? [] : m3(tourne(hB))), ...rend(1), ...ap], [...(place ? [] : m3(tourne(hA))), ...rend(-1), ...ap]].map((l, i) => filet(l.filter((q, j) => !j || Math.hypot(q[0] - l[j - 1][0], q[1] - l[j - 1][1], q[2] - l[j - 1][2]) > 1e-5), G, PASD, i < 2 ? M.pression : M.retour));
-  P('Huile qui va au vérin', fPA, fPB); P("Huile qui revient du vérin", fBT, fAT);
+  const tourne = (l) => [...l].reverse(), av = place ? [] : m3(tourne(hP)), ap = place ? [] : m3(hT), nette = (l) => l.filter((q, j) => !j || Math.hypot(q[0] - l[j - 1][0], q[1] - l[j - 1][1], q[2] - l[j - 1][2]) > 1e-5), G = 2.6 * K, PASD = 25 * K;
+  const pousse = aiguillage(M.pression, G, PASD, { trajets: { A: nette([...av, ...monte(-1), ...(place ? [] : m3(hA))]), B: nette([...av, ...monte(1), ...(place ? [] : m3(hB))]) } }), revient = aiguillage(M.retour, G, PASD, { parFin: true, trajets: { A: nette([...(place ? [] : m3(tourne(hB))), ...rend(1), ...ap]), B: nette([...(place ? [] : m3(tourne(hA))), ...rend(-1), ...ap]) } });
+  for (const o of [pousse, revient]) o.geometry = GRAIN; P('Huile qui va au vérin', pousse); P('Huile qui revient du vérin', revient);
   T((t) => {
     const p = ((t % D) + D) % D, s = sP(p), q = debit(s), a = sort(t), b = rentre(t), V = 0.34; ti.position.x = s * COURSE * K; for (const f of poser) f(s, p);
     const neutre = libre ? M.retour : M.huile, mA = q > 0 ? (s < 0 ? M.pression : M.retour) : neutre, mB = q > 0 ? (s < 0 ? M.retour : M.pression) : neutre, tot = sort(D), k = 0.02 + 0.96 * ((sort(p) - (rentre(p) / rentre(D)) * tot) / tot);
     if (!clos) { teinter(hA_, mA); teinter(hB_, mB); teinter(dA, mA); teinter(dB, mB); gP.position.x = gT.position.x = s * COURSE * K; } if (vt) vt.regler(k, mA, mB);
-    fPA.visible = fBT.visible = s < 0 && q > 0; fPB.visible = fAT.visible = s > 0 && q > 0; fPA.avancer((a * V) / fPA.L); fBT.avancer((a * V) / RAP / fBT.L); fPB.avancer((b * V) / fPB.L); fAT.avancer((b * V * RAP) / fAT.L);
+    const o = s < 0 ? 'A' : 'B', [va] = pousse.voies, [vient] = revient.voies; pousse.visible = revient.visible = q > 0; va.suivre(o); vient.suivre(o); va.avancer((s < 0 ? a : b) * V); vient.avancer(s < 0 ? (a * V) / RAP : b * V * RAP); // le débit de retour suit le rapport des sections du piston
   });
 }
 
@@ -224,9 +242,9 @@ export function decharge({ P, T }, { place = false, pilotee = false }) {
     P('Clapet conique', clapet); P('Ressort réglé', res);
     const nez = nappe([[-73, 0], [-73, 9.5], [-72.4, 9.5], [-70.9, 7.9], [-57.1, 7.9], [-61.3, 3.7], [-64.2, 3.4], [-64.2, 0]], Hp), chRes = volume(0, 10.9 * K, Ht, { ...DEMI, brut: true, n: 40 }); chRes.position.z = FIN;
     P('Huile qui pousse', serre(groupe(amont, nez))); P('Huile côté réservoir', serre(groupe(aval, veine([-52.5, 14], [-52.5, 11], 4.4, Ht), veine([-52.5, -11], [-52.5, -14], 4.4, Ht))), chRes);
-    const fe = filet([...bP, ...vers([[-121, 0], [-100, 0], [-84, 0, 0.5], [-75, -0.5, 4.4], [-69, -0.8, 6.4], [-63.5, -2, 6.4], [-60.4, -5.6, 4], [-57.8, -8]])], G, PAS, Hp), fs = filet([...vers([[-57.4, -8.4], [-54.9, -10.9], [-53, -13.6], [-51.5, -18], [XS, -25], [XS, -40], [XS, -55]]), ...bT], G, PAS, Ht), fh = filet(vers([[-57.4, 8.4], [-54.9, 10.9], [-52.8, 13.8], [-49, 17, -1], [-46, 12, -12.5], [-45, 0, -17.4]]), G, PAS, Ht);
+    const fe = filet([...bP, ...vers([[-121, 0], [-100, 0], [-84, 0, 0.5], [-75, -0.5, 4.4], [-69, -0.8, 6.4], [-63.5, -2, 6.4], [-60.4, -5.6, 4], [-57.8, -8]])], G, PAS, Hp, [...bP, ...vers([[-121, 0], [-100, 0], [-84, 0, 0.5], [-75, -0.5, 4.4], [-69, -0.8, 6.4], [-64.5, -1.6, 6.4], [-62.6, -3.4, 5.6]])]), fs = filet([...vers([[-57.4, -8.4], [-54.9, -10.9], [-53, -13.6], [-51.5, -18], [XS, -25], [XS, -40], [XS, -55]]), ...bT], G, PAS, Ht), fh = filet(vers([[-57.4, 8.4], [-54.9, 10.9], [-52.8, 13.8], [-49, 17, -1], [-46, 12, -12.5], [-45, 0, -17.4]]), G, PAS, Ht);
     P('Huile qui entre', fe); P("Huile qui s'échappe", fs, fh);
-    T((t) => { const [v, o, , tr] = poser(t), leve = (3 * o + 0.1 * tr) * K, q = qp(t) * 0.16; clapet.position.x = leve; res.regler(-51.6 * K + leve, -DEP * K * v); chRes.regler(-55 * K + leve, -DEP * K * v); fs.visible = fh.visible = o > 0.05; fe.avancer(q / fe.L); fs.avancer(q / fs.L); fh.avancer(q / fh.L); });
+    T((t) => { const [v, o, , tr] = poser(t), leve = (3 * o + 0.1 * tr) * K, q = qp(t) * 0.16; clapet.position.x = leve; res.regler(-51.6 * K + leve, -DEP * K * v); chRes.regler(-55 * K + leve, -DEP * K * v); fs.visible = fh.visible = o > 0.05; fe.passer(o > 0.05); fe.avancer(q / fe.L); fs.avancer(q / fs.L); fh.avancer(q / fh.L); });
     return;
   }
   // ---- pilotée : piston équilibré, siège et clapet du pilote
@@ -236,16 +254,17 @@ export function decharge({ P, T }, { place = false, pilotee = false }) {
   P('Piston principal et son petit trou', piston); P('Ressort léger', leger); P('Petit clapet pilote', petit); P('Ressort réglé', res);
   const v0 = (r0, r1, m) => { const v = volume(r0 * K, r1 * K, m, { ...DEMI, brut: true, n: 40 }); v.position.z = FIN; v.userData.dense = true; return v; };
   const nez = v0(0, 11.4, Hp), trou = v0(0, 1.1, Hp), coupeP = v0(0, 8.9, Hp), tour2 = v0(8.9, 11.4, Hp), siege = groupe(nappe([[-24, 0], [-24, 3.9], [-22.2, 2.1], [-15.2, 2.1], [-16.9, 0.3], [-16.9, 0]], Hp)), chPil = v0(0, 9.4, Ht);
-  P('Huile qui pousse', serre(groupe(amont, nappe([[-73, 0], [-73, 10.1], [-60, 10.1], [-60, 0]], Hp))), nez); P('Huile derrière le piston', trou, coupeP, tour2, serre(siege));
-  P('Huile côté réservoir', serre(groupe(aval, veine([-52, 14], [-52, 11.5], 4.4, Ht), veine([-52, -11.5], [-52, -14], 4.4, Ht)))); P('Retour du petit clapet', serre(groupe(veine([-12.7, -9], [-12.7, -14.4], 1.2, Ht), veine([-11.6, -13.4], [-37.4, -13.4], 1.2, Ht))), chPil);
-  const g2 = 0.62 * K, fe = filet([...bP, ...vers([[-121, 0], [-100, 0], [-80, 0], [-66, -1], [-60, -5.5], [-56.6, -10.4]])], G, PAS, Hp), fs = filet([...vers([[-56.2, -11], [-54.6, -13.5], [-52.6, -18], [XS, -25], [XS, -40], [XS, -55]]), ...bT], G, PAS, Ht), fh = filet(vers([[-56.4, 10.6], [-54.4, 13.5], [-51, 17.2, -1], [-47, 12, -12.5], [-45, 0, -17.4]]), G, PAS, Ht);
+  const rond = (m, ...a) => maille(new THREE.CircleGeometry(4.45 * K, 24, ...a), m), demi = (y, m) => { const q = rond(m, 0, Math.PI); q.geometry.rotateX(-Math.PI / 2); return en(q, -52 * K, y * K, FIN); }, seuils = [souder(net(groupe(demi(-11.44, Hp), en(rond(Hp), -52 * K, 0, -11.46 * K)))), net(demi(11.46, Ht))]; // limite des deux huiles dans les fenêtres que le piston découvre : sans elle, le rouge et le bleu se mélangent à l'œil
+  P('Huile qui pousse', serre(groupe(amont, nappe([[-73, 0], [-73, 10.1], [-60, 10.1], [-60, 0]], Hp))), nez, seuils[0]); P('Huile derrière le piston', trou, coupeP, tour2, serre(siege));
+  P('Huile côté réservoir', serre(groupe(aval, veine([-52, 14], [-52, 11.5], 4.4, Ht), veine([-52, -11.5], [-52, -14], 4.4, Ht))), seuils[1]); P('Retour du petit clapet', serre(groupe(veine([-12.7, -9], [-12.7, -14.4], 1.2, Ht), veine([-11.6, -13.4], [-37.4, -13.4], 1.2, Ht))), chPil);
+  const g2 = 0.62 * K, fe = filet([...bP, ...vers([[-121, 0], [-100, 0], [-80, 0], [-66, -1], [-60, -5.5], [-56.6, -10.4]])], G, PAS, Hp, [...bP, ...vers([[-121, 0], [-100, 0], [-80, 0], [-66, -1], [-63, -1]])]), fs = filet([...vers([[-56.2, -11], [-54.6, -13.5], [-52.6, -18], [XS, -25], [XS, -40], [XS, -55]]), ...bT], G, PAS, Ht), fh = filet(vers([[-56.4, 10.6], [-54.4, 13.5], [-51, 17.2, -1], [-47, 12, -12.5], [-45, 0, -17.4]]), G, PAS, Ht);
   const fo = filet(vers([[-62.5, 0], [-54, 0], [-40, 0], [-26, 0], [-17.6, 0]]), g2, 5.2 * K, M.huile), fr = filet(vers([[-15, -2.8], [-13.2, -5.6], [-12.7, -9], [-12.7, -12.8], [-14.5, -13.4], [-26, -13.4], [-38.2, -13.4], [-42, -16], [-46, -19.5], [XS - 1.5, -28]]), g2, 5.2 * K, Ht);
   P('Huile qui entre', fe); P("Huile qui s'échappe", fs, fh); P('Filet du petit clapet', fo, fr);
   T((t) => {
     const [v, o, c, tr] = poser(t), rec = (7.5 * o + 0.12 * tr) * K, x = -60 * K + rec, xr = (15 - DEP * v) * K, m = c > 0.3 ? M.huile : Hp, q = qp(t) * 0.16, w = qc(t) * 0.05;
     piston.position.x = x; leger.regler(x + 5 * K, -24 * K); petit.position.x = (2.2 * c + 0.04 * tr) * K; res.regler((-9.4 + 2.2 * c) * K, xr - 0.5 * K);
     nez.regler(-60 * K, x); trou.regler(x + K, x + 5 * K, m); coupeP.regler(x + 5 * K, -24 * K, m); tour2.regler(x + 24.5 * K, -24 * K, m); teinter(siege, m); chPil.regler(-15 * K, xr);
-    fs.visible = fh.visible = o > 0.05; fo.visible = fr.visible = c > 0.1; fe.avancer((q + w * 0.05) / fe.L); fs.avancer(q / fs.L); fh.avancer(q / fh.L); fo.avancer(w / fo.L); fr.avancer(w / fr.L);
+    fs.visible = fh.visible = seuils[0].visible = seuils[1].visible = o > 0.05; fe.passer(o > 0.05); fo.visible = fr.visible = c > 0.1; fe.avancer((q + w * 0.05) / fe.L); fs.avancer(q / fs.L); fh.avancer(q / fh.L); fo.avancer(w / fo.L); fr.avancer(w / fr.L);
   });
 }
 
@@ -258,25 +277,6 @@ const XF = 0.84, XP = 0.58, XS_ = -0.9, YP = -0.165, YR = -0.26; // axes du filt
 const dmm = (l) => l.map(([x, r, k]) => (k == null ? [x * KD, r * KD] : [x * KD, r * KD, k * KD])), perceD = (axe, a, b, r, u, v, m = M.usine, n = 22) => foret(axe, a * KD, b * KD, r * KD, u * KD, v * KD, m, n);
 /** Courbe souple d'un boyau : des points bien répartis entre ses deux bouts. */
 const souple = (pts, n = 14) => new THREE.CatmullRomCurve3(pts.map(([x, y, z = 0]) => new THREE.Vector3(x, y, z)), false, 'centripetal').getSpacedPoints(n).map((p) => p.toArray());
-const GOUTTE = new THREE.CapsuleGeometry(1, 1, 1, 6).rotateZ(Math.PI / 2), RIEN3 = new THREE.Vector3(1e-6, 1e-6, 1e-6), AXE3 = new THREE.Vector3(1, 0, 0);
-/** Tronçons d'huile d'une même couleur, en un seul appel. Chaque voie a ses trajets : voies[i].suivre(nom), voies[i].avancer(distance). parFin : les trajets d'une voie ont la même fin (sinon le même début) ; leur partie commune ne saute pas quand on en change. */
-function aiguillage(m, r, pas, ...voies) {
-  const a = pas * 0.125, e = new THREE.Vector3(a * 1.06, r, r), v = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), M4 = new THREE.Matrix4(); let total = 0;
-  const L = voies.map(({ trajets }) => { const t = Object.fromEntries(Object.entries(trajets).map(([nom, pts]) => { const c = courbe(pts); c.arcLengthDivisions = 400; const l = c.getLength(), S = Math.ceil(l / 0.008); return [nom, { l, S, Q: Array.from({ length: S + 1 }, (_, i) => c.getPointAt(i / S)), n: Math.ceil(l / pas) }]; })), de = total, nb = Math.max(...Object.values(t).map((x) => x.n)); total += nb * 3; return { t, de, nb }; });
-  const o = exemplaires(GOUTTE, m, total); o.castShadow = false; o.userData.flux = true;
-  o.voies = L.map(({ t, de, nb }, i) => {
-    let c = Object.values(t)[0], vide = false; const poser = (k, dans) => o.setMatrixAt(de + k, M4.compose(v, q, dans ? e : RIEN3));
-    return { suivre: (k) => { c = t[k] || c; vide = !t[k]; }, avancer(x) {
-      const f = x / pas - Math.floor(x / pas), { l, S, Q, n } = c;
-      for (let g = 0; g < nb; g++) for (let j = 0; j < 3; j++) {
-        const u = (voies[i].parFin ? l - (g + 1 - f) * pas : (g + f) * pas) + j * a, w = (u / l) * S, k = Math.floor(w), dans = !vide && g < n && u >= 0 && k < S;
-        if (dans) { v.lerpVectors(Q[k], Q[k + 1], w - k); d.copy(Q[Math.min(S, k + 2)]).sub(Q[Math.max(0, k - 1)]).normalize(); q.setFromUnitVectors(AXE3, d); } poser(g * 3 + j, dans);
-      }
-      o.instanceMatrix.needsUpdate = true;
-    } };
-  });
-  for (const w of o.voies) w.avancer(0); return o;
-}
 /** Réservoir de tôle : couvercle boulonné, flancs, fond ; le devant est ouvert jusqu'à FENTE, le bout de droite garde le sien pour porter le niveau. */
 const cuveTole = () => tailler(['valves', 'circuit cuve', estFerme() ? 'entier' : 'scié'], () => {
   const [x0, x1, y0, y1, z, e] = CUVE, c = unir(bloc(x0, x1, y0, y1, -z, z, 0.03, M.rouge, 0.005), pave(x0 - 0.014, x1 + 0.014, y1 - 0.004, y1 + 0.012, -z - 0.014, z + 0.014, M.rouge)); if (estFerme()) return c;
