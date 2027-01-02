@@ -78,6 +78,17 @@ function ralenti(u, a, b) {
   return u < B ? b - 1 + passage((u + B) / (2 * B), 1 - s, 2 * B * m) : u > 1 - B ? b + passage((u - 1 + B) / (2 * B), 1 - s, 2 * B * m) : a + passage((u - B) / l, s, l * m);
 }
 
+/** Donne la matière m aux faces dont les trois sommets passent le test dans(x, y, z), dans le repère de o : le dedans usiné d'une fonte peinte dehors. */
+function repeindre(o, dans, m) {
+  const v = new THREE.Vector3(), L = []; o.updateMatrixWorld(true); o.traverse((q) => { if (q.isMesh && q.material !== M.coupe) L.push(q); });
+  for (const q of L) {
+    const g = q.geometry, p = g.attributes.position, x = g.index, oui = [], non = [], ok = Array.from({ length: p.count }, (_, i) => { v.fromBufferAttribute(p, i).applyMatrix4(q.matrixWorld); return dans(v.x, v.y, v.z); });
+    for (let i = 0, n = x ? x.count : p.count; i < n; i += 3) { const t = [0, 1, 2].map((k) => (x ? x.getX(i + k) : i + k)); (t.every((k) => ok[k]) ? oui : non).push(...t); }
+    if (oui.length) { const b = g.clone(); b.setIndex(oui); q.geometry = g.clone(); q.geometry.setIndex(non); q.add(maille(b, m)); }
+  }
+  return o;
+}
+
 /* ---------- Ce que les trois pompes ont en commun ---------- */
 const X3 = (e) => [-e, 0, e];
 /** Trois fois la même chose, une par cylindre, aux places xs. */
@@ -590,7 +601,7 @@ function bouchonSU(scie, trou) {
   const m = M.rouge, R = 0.0665, t = trou ? 0.006 : 0;
   if (!scie) return surY(revol(arrondir([[0.8565, 0], [0.8565, 0.0755], [0.904, 0.0755, 0.008], [0.926, 0.064, 0.004], [0.926, 0]], 0, 2), m, { n: 28 }), tete6(0.925, 0.9575, R, m));
   const pan = [[R, 0], [R / 2, -R * 0.866], [-R / 2, -R * 0.866], [-R, 0], ...(trou ? [[-t, 0], [0, -t], [t, 0]] : [])], coin = (s) => [[s * t, 0.9187], [s * 0.062, 0.9187], [s * 0.0635, 0.9262], [s * R, 0.9262], [s * R, 0.954], [s * (R - 0.004), 0.9575], [s * t, 0.9575]];
-  return groupe(surY(revol(arrondir([[0.8565, 0.0685], [0.8565, 0.0755], [0.904, 0.0755, 0.008], [0.926, 0.064, 0.004], [0.926, t], [0.9185, t], [0.9185, 0.0685]], 0, 2), m, { n: 28, ...DZ })), table(pan, 0.926, 0.9575, m), trancheZ(...(trou ? [coin(1), coin(-1)] : [[...coin(1).slice(1, 6), ...coin(-1).slice(1, 6).reverse()]])));
+  return repeindre(groupe(surY(revol(arrondir([[0.8565, 0.0685], [0.8565, 0.0755], [0.904, 0.0755, 0.008], [0.926, 0.064, 0.004], [0.926, t], [0.9185, t], [0.9185, 0.0685]], 0, 2), m, { n: 28, ...DZ })), table(pan, 0.926, 0.9575, m), trancheZ(...(trou ? [coin(1), coin(-1)] : [[...coin(1).slice(1, 6), ...coin(-1).slice(1, 6).reverse()]]))), (x, y, w) => { const d = Math.hypot(x, w); return d < t + 5e-4 || (d < 0.0688 && y < 0.919); }, M.usine);
 }
 /** Fourche du déchargeur, son ressort, et le piston qui la pousse : baisser(0 à 1). */
 function dechargeur() {
@@ -758,21 +769,21 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
   const versA = [[[0.19, 0.79, z1], [0.145, 0.786, z1], [0.122, 0.772, z1], [0.1115, 0.757, z1], [0.1115, 0.746, z1], [0.118, 0.7405, z1], [0.1185, 0.733, z1], [0.109, 0.722, z1], [0.1, 0.69, z1]], [[0.19, 0.784, z1], [0.14, 0.79, 0.008], [0.105, 0.79, 0.02], [0.07, 0.788, 0.022], [0.045, 0.775, 0.01], [0.0385, 0.757, z1], [0.0385, 0.746, z1], [0.0315, 0.7405, z1], [0.031, 0.733, z1], [0.035, 0.72, z1], [0.03, 0.69, z1]]];
   const yd = ys + e, versR = [[[-0.03, 0.69, z1], [-0.034, 0.72, z1], [-0.0385, 0.746, z1], [-0.0385, 0.757, z1], [-0.029, 0.7635, z1], [-0.0255, 0.7705, z1], [-0.03, 0.784, z1], [-0.05, 0.797, 0.01], [-0.09, 0.803, 0.014], [-0.14, 0.807, z1], [-0.2, 0.808, z1]], [[-0.1, 0.69, z1], [-0.105, 0.722, z1], [-0.1115, 0.746, z1], [-0.1115, 0.757, z1], [-0.1205, 0.7635, z1], [-0.1245, 0.7705, z1], [-0.128, 0.784, z1], [-0.145, 0.799, z1], [-0.2, 0.803, z1]]];
   const suite = [[-0.19, 0.806, z1], [-0.32, 0.806, z1], [-0.425, 0.8, z1], [CX, 0.77, z1], [CX, 0.66, z1], [CX, 0.56, 0], [CX, CY, -0.05], [CX, CY, -0.2], [CX - 0.02, CY, ZT + 0.02], [CX - 0.08, CY, ZT], ...(place ? [] : sortie)], boucleB = [...(place ? [[-0.522, 0.365, 0]] : tuyau2), [CX, 0.366, z1], [CX, 0.4, z1], [CX, 0.47, 0], [CX, CY, -0.06]];
-  const entre = suivie ? courants([...versA.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: tubulure, pas: 0.066 }, ...(blocs ? (place ? [] : [venues[0], venues[2]].map((pts) => ({ pts, pas: 0.1, e: 1.3 }))) : [{ pts: entree, pas: 0.12, e: 1.7 }])], M.air, 0.0125) : null, sort = suivie ? courants([...versR.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: suite, pas: 0.112, e: 1.5 }, { pts: boucleB, pas: 0.108, e: 1.2 }], M.airChaud, 0.0125) : null;
+  const entre = suivie ? courants([...versA.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: tubulure, pas: 0.066 }, ...(blocs ? (place ? [] : [venues[0], venues[2]].map((pts) => ({ pts, pas: 0.1, e: 1.3 }))) : [{ pts: entree, pas: 0.12, e: 1.7 }])], M.air, 0.0125) : null, sort = suivie ? courants([...versR.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: suite, pas: 0.112, e: 1.5 }, { pts: boucleB, pas: 0.108, e: 1.2 }, { pts: [[xs, 0.9575, z1], [xs, 0.9185, z1]], pas: 0.0195, e: 0.36 }], M.airChaud, 0.0125) : null; // le dernier : l'air de commande, dans le trou du bouchon
   P("Air aspiré, à basse pression", horsTaille(froid), ...(entre ? [entre] : [])); P('Air refoulé, comprimé et chaud', horsTaille(chaud), ...(sort ? [sort] : [])); P("Air dans les cylindres", ...C, ouv, ...(suivie ? [gr] : []));
   const vent = suivie ? courants(N3.flatMap((i) => [-1, 1].map((s) => ({ pts: [[0.95, 0.27, 0.05], [0.6, 0.31, 0.1], [0.36, 0.42, 0.175], [0.1, 0.52, 0.215], [-0.2, 0.56, 0.2], [-0.45, 0.57, 0.12]].map(([x, y, w]) => { const [a, b] = polaire(Math.hypot(y, w), AS[i] + s * Math.atan2(w, y)); return [x, a, b]; }), pas: 0.27 }))), VENT, 0.0115) : null; if (vent) P('Vent du volant', horsTaille(vent));
   P("Bain d'huile du carter", plaque([[-0.3535, -0.268], [-0.3245, -0.2985], [-0.262, -0.2985], [-0.262, 0.2985], [-0.3245, 0.2985], [-0.3535, 0.268]], -0.307, 0.271, M.huile));
   const O = [{}, {}, {}]; let vu = 0;
   T((t) => {
-    const q = tours(t), th = sens * q * TAU; tourner(th); ra.tourner(th);
+    const q = tours(t), th = sens * q * TAU, vanne = part(q, 8.06, 8.14) - part(q, 11, 11.06); tourner(th); ra.tourner(th); // vanne : air envoyé au déchargeur, de 0 à 1
     for (const i of N3) {
       const o = etatSU(O[i], q - (sens * AS[i]) / TAU), h = o.h; bielles.placer(i, XS[i], ...polaire(R, th), AS[i] - Math.asin((R * Math.sin(th - AS[i])) / L));
       pistons[i].position.set(XS[i], ...polaire(h, AS[i])); pistons[i].rotation.x = AS[i];
       if (i < 2) { const y = h + SU.c; C[i].regler(y); if (vu) { teinter(C[i], CHAUFFE[Math.round(o.c * 11)]); if (i) teinter(ouv, CHAUFFE[Math.round(o.c * 11)]); } if (suivie) semer(i, o, y); }
     }
     vu++; bielles.fini(); if (suivie) { gr.fini(); gr.instanceColor.needsUpdate = true; }
-    if (suivie) { const [a, b, c] = O, w = part(t, 54, 54.9) - part(t, 62.1, 63); for (let j = 0; j < 6; j++) if (w > 0) vent.avancer(j, q * 5 + j * 0.37, w); else vent.taire(j); vent.fini(); for (const j of [0, 1]) { entre.avancer(j, b.asp * 7 + j * 0.5, b.a); sort.avancer(j, b.ref * 7 + j * 0.5, b.r); } entre.avancer(2, b.asp * 6); if (!blocs) entre.avancer(3, (a.asp + b.asp + c.asp) * 3); else if (!place) { entre.avancer(3, a.asp * 5); entre.avancer(4, c.asp * 5); } sort.avancer(2, ((a.ref + b.ref + c.ref) * 10) / 3); sort.avancer(3, c.ref * 5); entre.fini(); sort.fini(); }
-    const o = O[1], u = part(q, 8.06, 8.14) - part(q, 11, 11.06); ca.lever(o.libre ? Math.max(u, o.v < 0 ? doux((1 - o.x) / 0.05) * levee(-o.v) : 0) : o.a); lr.lever(o.r); de.baisser(u); pilote.regler(0.9183 - (0.0483 + 0.0097 * u) * borne(u * 6), 0.9183);
+    if (suivie) { const [a, b, c] = O, w = part(t, 54, 54.9) - part(t, 62.1, 63); for (let j = 0; j < 6; j++) if (w > 0) vent.avancer(j, q * 5 + j * 0.37, w); else vent.taire(j); vent.fini(); for (const j of [0, 1]) { entre.avancer(j, b.asp * 7 + j * 0.5, b.a); sort.avancer(j, b.ref * 7 + j * 0.5, b.r); } entre.avancer(2, b.asp * 6); if (!blocs) entre.avancer(3, (a.asp + b.asp + c.asp) * 3); else if (!place) { entre.avancer(3, a.asp * 5); entre.avancer(4, c.asp * 5); } sort.avancer(2, ((a.ref + b.ref + c.ref) * 10) / 3); sort.avancer(3, c.ref * 5); sort.avancer(4, 3 * vanne + 0.5, borne(vanne * 6)); entre.fini(); sort.fini(); }
+    const o = O[1]; ca.lever(o.libre ? Math.max(vanne, o.v < 0 ? doux((1 - o.x) / 0.05) * levee(-o.v) : 0) : o.a); lr.lever(o.r); de.baisser(vanne); pilote.regler(0.9183 - (0.0483 + 0.0097 * vanne) * borne(vanne * 6), 0.9183);
   });
 }
 
