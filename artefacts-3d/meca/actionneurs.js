@@ -223,6 +223,12 @@ const FORMATS = { du311: { court: 0, creux: 14, course: 219.4, coudes: [96, 137]
 const rond = (c, m, o = {}, r = 1.2) => revol(arrondir(c.map(([x, y, a]) => [mm(x), mm(y), mm(a ?? r)]), 0, 2), m, { n: 60, ...o });
 const surZ = (...o) => { const g = groupe(...o); g.rotation.y = -Math.PI / 2; return g; }; // pièce d'axe X couchée sur l'arbre : son +X va vers l'œil
 const debout = (...o) => { const g = groupe(...o); g.rotation.z = Math.PI / 2; return g; }; // pièce d'axe X redressée : son +X va vers le haut
+let tete12 = null;
+/** Vis de 5/8 po à tête à douze pans, avec leur rondelle (P174, repères 40 et 41 : soixante-seize en tout). L : [[x, y, z, tour], ...] ; s : têtes vers +X (1) ou -X (-1). */
+const vis12 = (L, s = 1) => {
+  const d = mm(15.9); tete12 ||= souder(groupe(revol([[0, d], [0.17 * d, d], [0.17 * d, 0.76 * d], [0.4 * d, 0.76 * d], [0.47 * d, 0.6 * d]], M.zingue, { n: 14 }), torsade(0.42 * d, 1.15 * d, Array.from({ length: 24 }, (_, i) => polaire(d * (i % 2 ? 0.52 : 0.6), (i * TAU) / 24)), 0, null, 0, M.zingue))).children[0].geometry;
+  return souder(groupe(...L.map(([x, y, z, tour = 0]) => { const b = maille(tete12, M.zingue); b.position.set(x, y, z); b.rotation.x = tour; b.scale.x = s; return b; })));
+};
 const OX = ouvert(-180, 0), OZ = ouvert(0, 180); // moitié enlevée : du côté +X pour une pièce de l'arbre (coupe B-B), du côté de l'œil pour une pièce d'axe X (coupe A-A)
 /** Maille à partir de listes de points et de normales (en mm) et de triangles. */
 const toile = (P, N, I, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.map(mm), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I); return maille(g, m); };
@@ -240,9 +246,10 @@ const devant = () => pave(mm(-790), mm(790), mm(-215), mm(215), 0, mm(260), M.co
 
 /** Boîtier : un cube percé de deux tunnels pour les crémaillères et d'un grand alésage pour l'arbre et ses roulements. ou : '' (fermé), 'z' (coupe A-A) ou 'x' (coupe B-B) ; vis : trous des vis de réglage et leur rond de métal nu. */
 const boitier = (ou, vis) => tailler(['crémaillères : boîtier', ou, vis], () => {
+  const centrage = (a, b) => { const o = foretX('y', a, b, 25.5, 110, 40); o.position.z = mm(-109); return o; }; // gros trou près d'un coin de chaque face de fixation
   const X = (a, b, r, s) => foret('x', mm(a), mm(b), mm(r), s * mm(K.ya), 0, M.usine, 66), cube = bloc(mm(-178), mm(178), mm(-171), mm(171), mm(-152), mm(152), mm(5), M.gris, mm(2));
   return soustraire(vis ? unir(cube, foretX('y', 160, 177, 105), foretX('y', -177, -160, 105)) : cube, ...[1, -1].flatMap((s) => [X(-180, 180, 63.5, s), X(143, 180, 73.2, s), X(-180, -143, 73.2, s)]), foretX('z', -153, 153, 127),
-    ...(vis ? XS.map((x) => foretX('y', -180, 180, 9.7, x, 30)) : []), ...(ou === 'z' ? [devant()] : ou ? [pave(0, mm(260), mm(-215), mm(215), mm(-190), mm(190), M.coupe)] : []));
+    ...(vis ? [...XS.map((x) => foretX('y', -180, 180, 9.7, x, 30)), centrage(150, 180), centrage(-180, -150)] : []), ...(ou === 'z' ? [devant()] : ou ? [pave(0, mm(260), mm(-215), mm(215), mm(-190), mm(190), M.coupe)] : []));
 });
 /**
  * Fond d'un tube et son petit passage vers lui, avec l'alésage et l'encoche de la valve d'équilibrage (valve).
@@ -291,13 +298,15 @@ function cremaillere({ P, T }, { charge = 'Support du mât', place = false, mode
   const recule = (o) => { o.position.x = mm(-F.court); return G(o); }, surValve = (...o) => { const g = debout(...o); g.position.x = mm(xv); return G(g); }; // pièce d'un fond ; pièce d'axe X redressée au milieu d'un fond
 
   // Ce qui ne bouge pas : boîtier, fond fermé, tubes pris entre deux brides et leurs fonds
-  const fermeDevant = () => souder(surZ(peindre(rond([[146.5, 0], [146.5, 126, 0], [152.6, 126, 0], [152.6, 170], [170, 170, 2.5], [170, 0]], M.gris, ox)), couronneVis({ n: 12, r: mm(152), x: mm(170), a0: RAD * 15, d: mm(15.9), o: clos ? null : OX }), rond([[170, 0], [170, 5], [176, 5], [180, 3], [180, 0]], M.zingue, { n: 12 }, 0)));
+  const graisseur = () => { const g = rond([[170, 6.2], [175.5, 6.2], [176.5, 4.2], [180.5, 4.2], [182, 2.6], [183.5, 3.3], [186, 2.4], [186.6, 0]], M.zingue, { n: 8 }, 0); g.position.set(0, mm(96), mm(12)); return g; };
+  const fermeDevant = () => souder(surZ(peindre(rond([[146.5, 0], [146.5, 126, 0], [152.6, 126, 0], [152.6, 170], [170, 170, 2.5], [170, 0]], M.gris, ox)), vis12(Array.from({ length: clos ? 12 : 6 }, (_, i) => RAD * (15 + 30 * i)).map((a) => [mm(170), ...polaire(mm(152), a), a])),
+    rond([[170.1, 0], [170.1, 3.2], [171.3, 3.2], [171.3, 6.6], [170, 7]], M.zingue, { n: 12 }, 0), ...(F.valves ? [graisseur()] : []))); // bouchon au centre, et un des graisseurs de P174 (repère 3)
   const bouche = (s) => { const b = bague(mm(-177), mm(-175), 0, mm(63.4), M.usine, { n: 40 }); b.position.y = s * yA; return b; }; // le fond du tunnel, derrière la coupe B-B
   const pastille = (x, y, z) => { const d = maille(new THREE.CylinderGeometry(mm(8.5), mm(8.5), mm(0.8), 16), M.joint); d.position.set(mm(x), mm(y), mm(z)); return d; }; // trou taraudé
   const trous = () => souder(G(...[[134, 44], [57, 133]].flatMap(([x, z]) => [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-171, 171].map((y) => pastille(a * x, y, b * z))))))); // ils fixent le boîtier au chariot de la DU311
   P('Corps : boîtier', ...(clos ? [peindre(boitier('', F.valves)), fermeDevant(), ...(F.valves ? [trous()] : [])] : [dans(0, peindre(boitier('z', F.valves))), dans(1, souder(G(peindre(boitier('x', F.valves)), bouche(1), bouche(-1))))]));
   if (!clos) P('Fond fermé', dans(1, retrancher(fermeDevant())));
-  const tetes = (x, s) => semis([[-72, 57.5], [-27.7, 89], [27.7, 89], [72, 57.5]].flatMap(([y, z]) => (clos ? [z, -z] : [-z]).map((z) => [mm(x), yA + mm(y), mm(z)])), [s, 0, 0], { d: mm(15.9), genre: 'chc', rondelle: false }); // huit vis de 5/8 po par bride
+  const tetes = (x, s) => vis12([[-72, 57.5], [-27.7, 89], [27.7, 89], [72, 57.5]].flatMap(([y, z]) => (clos ? [z, -z] : [-z]).map((z) => [mm(x), yA + mm(y), mm(z)])), s); // huit par bride
   const clef = (a, b) => bague(mm(a), mm(b), mm(69), mm(78), M.zingue, { ...(clos ? {} : { a0: Math.PI - 0.008, da: Math.PI + 0.016 }), n: 48, coupe: M.zingue }); // clavette fendue qui retient la bride sur le tube
   const tube = () => { const g = G(rond([[143.1, 63.6], [143.1, 72.8], [butee - 0.1, 72.8], [butee - 0.1, 63.6]], M.gris, oz, 0), alesage(142.9, butee, 63.45, oz), clef(179, 188.6), clef(mur - 10.1, mur - 0.5)); g.position.y = yA; return G(g); };
   const duFond = () => { const g = bride(!clos, !F.valves); g.scale.x = -1; g.position.x = mm(mur + 177.9); return G(g); }, bout = () => [duFond(), recule(fond(!clos, F.valves))];
