@@ -87,7 +87,7 @@ function filtre() {
   return souder(fondre(teteFiltre(), [M.usine], M.alu), debout(XF, revol([[-0.126, 0], [-0.126, 0.0285], [-0.1205, 0.034], [0.0036, 0.034], [0.0036, 0.0322], [0.0156, 0.0322], [0.0156, 0.0302], [-0.1195, 0.0302], [-0.1195, 0]], M.alu, o),
     revol([[-0.1195, 0], [-0.1195, 0.0218], [-0.113, 0.0228], [-0.106, 0.0228], [-0.106, 0]], M.alu, o), revol([[0, 0.0078], [0, 0.0228], [0.004, 0.0228], [0.004, 0.0096], [0.018, 0.0096], [0.018, 0.0078]], M.alu, o), papier)); // bol, culot et coiffe de la cartouche
 }
-const corpsValve = () => cuit('valve de balayage', () => ouvrir(soustraire(bloc(VB.x0, VB.x1, -VB.h, VB.h, -VB.z, VB.z, 0.006, M.usine, 0.003), foret('y', -0.2, 0.2, 0.0126, VB.x, 0, M.usine, 22),
+const corpsValve = () => cuit('valve de balayage', () => ouvrir(soustraire(bloc(VB.x0, VB.x1, -VB.h, VB.h, -VB.z, VB.z, 0.006, M.sombre, 0.003), foret('y', -0.2, 0.2, 0.0126, VB.x, 0, M.usine, 22),
   souder(...[0.06, 0, -0.06].map((y) => foret('y', y - (y ? 0.01 : 0.012), y + (y ? 0.01 : 0.012), 0.0172, VB.x, 0, M.usine, 22))), souder(...[1, -1].map((s) => trou('y', s > 0 ? 0.055 : -0.2, s > 0 ? 0.2 : -0.055, 0.0055, VB.xl))),
   souder(...[0.06, -0.06, 0.104, -0.104].map((y) => foret('x', VB.xl, VB.x, Math.abs(y) > 0.1 ? 0.0032 : 0.0052, y, 0, M.usine, 10))), trou('x', VB.x, 0.263, 0.0048, 0), trou('x', 0.2622, 0.4, 0.0098, 0), trou('y', -0.2, 0, 0.0055, VB.xr))));
 const bouchonsValve = () => cuit('bouchons de la valve', () => ouvrir(unir(...[1, -1].flatMap((s) => [trou('y', s > 0 ? 0.118 : -0.126, s > 0 ? 0.126 : -0.118, 0.0124, VB.x), maille(new THREE.CylinderGeometry(0.0165, 0.0165, 0.012, 6).translate(VB.x, s * 0.131, 0), M.usine)]),
@@ -149,6 +149,7 @@ const ETAPES = [
  *  place : sur la foreuse, sans conduites, sans filtre ni valve de balayage ; la pompe et le moteur vont chacun sur leur vraie pièce. */
 export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur = 'Moteur', place = false } = {}) {
   const clos = estFerme(), suivie = huileSuivie() && !clos, O = M.huile, R = M.retour, p = pompeAxiale(XP, { ferme: true, tilt: PENTE }), m = moteurBrise(place ? XM : 0, {}), k = (...o) => en(groupe(...o), XP);
+  const dedans = (nom, ...o) => { if (!clos) P(nom, ...o); }; // tout fermé, on ne pose que ce qui se voit de dehors
   const porte = (...o) => { const g = groupe(...o); if (!place) { g.position.x = XM; g.rotation.set(VERS, Math.PI, 0); } return g; }; // hors de la foreuse, le moteur est retourné : son arbre sort à droite, et sa coupe regarde l'œil
 
   /* Pompe : le corps, le bloc arrière et tout ce qui ne bouge pas, en une pièce */
@@ -156,29 +157,30 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
   { const q = hP.geometry.attributes.position; for (let j = 0; j < q.count; j++) if (q.getY(j) < 0.06) q.setY(j, YP - 0.0034); } // en boucle fermée, c'est le gavage qui nourrit le régulateur, pas la haute pression : son conduit s'arrête à celui de la galerie
   const conduit = clos ? [] : [pave(-0.15, BL.x0 + 0.0004, YP - 0.0042, YP + 0.0042, -0.001, 0.0003, M.usine), pave(-0.1546, -0.1454, 0.0495, YP - 0.0038, -0.0046, 0.0003, M.coupe)];
   alleger(p.fixes.children[0], (x, r, mat) => (mat === M.joint && x > 0.3) || (mat === M.sombre && x < 0.0075) || (x > 0.33 && x < 0.37 && r < 0.046)); p.fixes.children[0].children.filter((q) => !q.isMesh)[1].removeFromParent(); // le palier arrière devient une simple douille à aiguilles
-  const fixe = (...o) => souder(fondre(fondre(groupe(...o), [M.rectifie, M.zingue], M.usine), [M.joint], M.sombre)), capB = [...grosse('B').children], faceB = capB.find((q) => q.material === M.coupe) || capB[0], arriere = groupe(blocTaille(), ...capB.filter((q) => q !== faceB), grosse('A'), bouchon('S', 0.0106, 0.0145, 0.164, 0.0084, 0.1345), ...(place ? [YR, YG].map((y) => embout([BL.x1 + 0.0055, y, 0], [1, y, 0], 0.0076)) : [jointFiltre()]), embout([-0.0378, BL.y0 - 0.006, 0], [-0.0378, -0.2, 0], 0.0088),
+  const fixe = (...o) => souder(fondre(fondre(groupe(...o), [M.rectifie, M.zingue], M.usine), [M.joint, M.fonte], M.sombre)), capB = [...grosse('B').children], faceB = capB.find((q) => q.material === M.coupe) || capB[0], arriere = groupe(blocTaille(), ...capB.filter((q) => q !== faceB), grosse('A'), bouchon('S', 0.0106, 0.0145, 0.164, 0.0084, 0.1345), ...(place ? [YR, YG].map((y) => embout([BL.x1 + 0.0055, y, 0], [1, y, 0], 0.0076)) : [jointFiltre()]), embout([-0.0378, BL.y0 - 0.006, 0], [-0.0378, -0.2, 0], 0.0088),
+    ...['S', 'A', 'B'].map((c) => foret('z', -BL.z - 0.006, -BL.z + 0.003, c === 'S' ? 0.0085 : 0.0115, XC[c], YC, M.usine, 6)), // bouchons des perçages, derrière
     semis([-1, ...(clos ? [1] : [])].flatMap((c) => [[BL.x1, -0.058, c * 0.06], [BL.x1, 0.13, c * 0.06]]), [1, 0, 0], { d: 0.014, genre: 'chc', rondelle: false }));
   P(`${pompe} : carter`, fixe(p.carter, p.tete, k(corpsReg), ...conduit, fondre(p.fixes, [M.bronze], M.usine), k(revol([[0.335, 0.0168], [0.335, 0.0418], [0.361, 0.0418], [0.361, 0.0168]], M.usine, { ...ouvert(0, 90), n: 34 })), fondre(p.glace, [M.bronze], M.usine), ...(place ? [] : [arriere]))); if (place) P('Bloc arrière', fixe(arriere));
-  souder(fondre(p.plateau.children[0].children[0], [M.rectifie], M.acier)); P(`${pompe} : plateau incliné`, p.plateau);
+  souder(fondre(p.plateau.children[0].children[0], [M.rectifie], M.acier)); dedans(`${pompe} : plateau incliné`, p.plateau);
   // l'arbre porte le rotor de la pompe de gavage : ils tournent d'une pièce
   const ligne = p.arbre.children[0], ressortC = ligne.children.find((q) => q.regler), fil = maille(ressortC.geometry, M.acier); fil.position.copy(ressortC.position); ressortC.removeFromParent();
   ligne.add(fil, en(plaque(contourRotor, GE.x0, GE.x1, M.acier), -XP)); souder(fondre(ligne, [M.rectifie], M.acier)); const inutiles = []; p.rot.traverse((q) => { if (q.material === M.jaune || (q.isInstancedMesh && q.material === M.usine)) inutiles.push(q); }); for (const q of inutiles) q.removeFromParent(); // le trait de peinture et les fonds d'alésage
-  P(`${pompe} : barillet et pistons`, p.rot);
+  if (clos) P(`${pompe} : arbre`, p.arbre); else P(`${pompe} : barillet et pistons`, p.rot);
   const poussoirs = exemplaires(pousse.geometry, M.usine, 2); poussoirs.castShadow = false;
-  P(`${pompe} : commande du plateau`, k(tiroir, ressortR, hA, poussoirs, ch1, ch2));
-  const anneau = en(plaque(cercle(GE.re, 64), GE.x0, GE.x1, M.usine, [contourAnneau]), 0, 0, GE.e); P('Pompe de gavage', anneau);
+  dedans(`${pompe} : commande du plateau`, k(tiroir, ressortR, hA, poussoirs, ch1, ch2));
+  const anneau = en(plaque(cercle(GE.re, 64), GE.x0, GE.x1, M.usine, [contourAnneau]), 0, 0, GE.e); dedans('Pompe de gavage', anneau);
 
   /* Clapets de gavage et soupapes : mêmes pièces deux fois, et une petite soupape pour le gavage */
   const creux = exemplaires(clapetCreux().children[0].geometry, M.usine, 2), cones = exemplaires(revol([[0.0872, 0], [0.0872, 0.0018], [0.0925, 0.0056], [0.0985, 0.0056], [0.0995, 0.0071], [0.108, 0.0071], [0.108, 0.0036], [0.1135, 0.003], [0.1135, 0]], M.sombre, { n: 18 }).geometry, M.sombre, 3);
   const forts = spires(0.0053, 0.00125, 5.5, 0.0229, 3), faibles = spires(0.0088, 0.0008, 4, 0.0243, 2);
-  P('Clapets et soupapes', debout(0, creux, cones, forts, faibles)); P('Soupape de la conduite B', faceB); // sa tranche seulement : le reste est soudé au bloc
+  dedans('Clapets et soupapes', debout(0, creux, cones, forts, faibles)); P('Soupape de la conduite B', faceB); // sa tranche seulement : le reste est soudé au bloc
 
   /* Moteur */
   const fut = m.fut; const fonds = []; fut.traverse((q) => { if (q.isMesh && !q.isInstancedMesh && q.material === M.usine) fonds.push(q); }); for (const q of fonds) q.removeFromParent();
   P(`${moteur} : carter`, porte(souder(groupe(m.carter, m.arriere))));
   const moyeu = !place && souder(groupe(plaque(Array.from({ length: 60 }, (_, i) => polaire(0.039 + 0.011 * Math.cos((3 * i * TAU) / 60), (i / 60) * TAU)), -0.137, -0.122, M.acier), ...[0, 1, 2].map((i) => foret('x', -0.145, -0.13, 0.0065, ...polaire(0.039, (i * TAU) / 3), M.acier, 6)), foret('x', -0.15, -0.11, 0.0225, 0, 0, M.acier, 22)));
   if (moyeu) P('Moyeu entraîné', porte(moyeu)); // ce que le moteur fait tourner
-  P(`${moteur} : arbre et flasque`, porte(m.flasque)); P(`${moteur} : barillet`, porte(fut)); P(`${moteur} : pistons`, porte(m.pistons));
+  P(`${moteur} : arbre et flasque`, porte(m.flasque)); dedans(`${moteur} : barillet`, porte(fut)); dedans(`${moteur} : pistons`, porte(m.pistons));
 
   /* Conduites A et B, filtre, valve de balayage */
   const dehors = (o) => (place ? horsTaille(o) : o), ligneA = huileDeLigne('A', p.bp, place), ligneB = huileDeLigne('B', p.hp, place), nomC = (c) => `${place ? 'Départ de ' : ''}Conduite ${c}`;
@@ -195,7 +197,7 @@ export function hydrostatique({ P, T }, { pompe = 'Pompe hydrostatique', moteur 
     tiroirV = maille(revol([[-0.088, 0], [-0.088, 0.0056], [-0.08, 0.0056], [-0.08, 0.0124], [-0.045, 0.0124], [-0.045, 0.006], [0.045, 0.006], [0.045, 0.0124], [0.08, 0.0124], [0.08, 0.0056], [0.088, 0.0056], [0.088, 0]], M.chrome, { n: 22 }).geometry, M.chrome);
     conesV = maille(revol([[0.2585, 0], [0.2585, 0.0016], [0.2645, 0.0066], [0.2685, 0.0084], [0.272, 0.0084], [0.272, 0.0034], [0.277, 0.003], [0.277, 0]], M.chrome, { n: 20 }).geometry, M.chrome); ressortsV = spires(0.0084, 0.0013, 5, 0.0372, 3, 8);
     const raccords = groupe(embout([VB.xl, VB.h + 0.005, 0], PRISE.B[1], 0.0078), embout([VB.xl, -VB.h - 0.005, 0], PRISE.A[1], 0.0078), embout([VB.xr, -VB.h - 0.005, 0], [VB.xr, -0.2, 0], 0.0066));
-    P('Valve de balayage', groupe(souder(fondre(groupe(corpsValve(), bouchonsValve(), raccords), [M.zingue], M.usine)), debout(VB.x, tiroirV), conesV, ressortsV));
+    P('Valve de balayage', groupe(souder(fondre(groupe(corpsValve(), bouchonsValve(), raccords), [M.zingue], M.usine)), ...(clos ? [] : [debout(VB.x, tiroirV), conesV, ressortsV])));
   }
 
   /* Huile du gavage (orange) et du réservoir (bleue) */
