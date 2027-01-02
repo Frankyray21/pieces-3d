@@ -36,7 +36,7 @@ const HA028 = "Débit de 170 L/min et pression de 110 bar au plus, d'après la f
 
 /** Surcompresseur : vue de près sur les deux clapets du cylindre du milieu. */
 const CLAPETS = { sur: ['Sièges', 'Piston du milieu'], dir: [-0.25, 0.3, 1], marge: -0.13 };
-const CINQ_V = { sens: -1, gorges: [4, 0.0343, 0.029] }; // DU311 : quatre gorges 5V (feuilles P390 et P418), flèche de rotation de la feuille P280
+const CINQ_V = { sens: -1, gorges: [4, 0.0343, 0.029], blocs: true }; // DU311 : quatre gorges 5V (feuilles P390 et P418), flèche de rotation et blocs d'aspiration de la feuille P280
 
 export default [
   { id: 'triplex', nom: 'Pompe à eau à trois plongeurs', f: triplex, dehors: true,

@@ -29,6 +29,8 @@ function enSerie(n, ...o) {
   const L = souder(groupe(...o)).children.map((c) => { const q = exemplaires(c.geometry, c.material, n); q.userData.vif = true; return q; }), g = groupe(...L);
   g.placer = (i, x, y, z, a = 0) => { for (const q of L) q.placer(i, x, y, z, a); }; g.fini = () => { for (const q of L) q.fini(); }; return g;
 }
+/** Pièce mobile ou corps fermé qui reste plein en vue translucide, pendant que les carters passent en verre. */
+const net = (o) => { o.traverse((q) => { q.userData.net = true; }); return o; };
 /** Tranches hachurées dans l'autre sens, pour une coupe dans un plan x = constante (contreHachure ne retourne que X). À faire une fois la pièce soudée. */
 function contreZ(o) {
   o.traverse((q) => {
@@ -222,16 +224,16 @@ function pompeKF(P, T, { place }) {
   const culasse = souder(groupe(culasseKF(), dessus, bouchons, ...prises)); if (!clos) culasse.add(contreZ(groupe(pave(x0 - 0.0004, x0 + 0.002, 0.1695, 0.203, 0.5675, 0.7335, M.coupe)))); // le couvercle des clapets : une autre pièce, hachurée dans l'autre sens
   P('Culasse', culasse);
   // ---- Moteur, accouplement à chaîne, support de tôle
-  const vil = vilebrequinForge(R), lien = accouplementChaine(0.435, 0.04, 0.032); P('Vilebrequin', vil); P('Accouplement à chaîne', lien); P('Moteur hydraulique', moteurFerme(0.606));
+  const vil = vilebrequinForge(R), lien = accouplementChaine(0.435, 0.04, 0.032); P('Vilebrequin', net(vil)); P('Accouplement à chaîne', net(lien)); P('Moteur hydraulique, corps fermé', net(moteurFerme(0.606)));
   if (!place) {
     const joue = [[-0.262, 0.286], [-0.262, -0.66], [-0.41, -0.66], [-0.41, -0.52], [-0.345, -0.43], [-0.345, 0.06], [-0.41, 0.15], [-0.41, 0.286]], r = M.rouge;
     P('Support de la pompe et du moteur', souder(groupe(pave(-0.286, 0.66, -0.262, -0.247, -0.27, 0.428, r), surZ(plaque(joue, 0.413, 0.428, r)), surZ(plaque(joue, -0.27, -0.255, r)), plaque([[-0.25, -0.145], [-0.25, 0.145], [0.13, 0.145], [0.145, 0.13], [0.145, -0.13], [0.13, -0.145]], 0.58, 0.606, r, [cercle(0.082, 32)]), surZ(plaque([[-0.25, -0.38], [-0.25, -0.58], [-0.02, -0.58], [-0.02, -0.55]], -0.152, -0.135, r)))));
   }
   if (clos) { T((t) => { vil.rotation.x = lien.rotation.x = horloge(t); }); return; }
   // ---- Embiellage : la crosse glisse dans son guide, la tige sort du carter, le plongeur de céramique entre dans le bloc d'eau
-  const bielles = enSerie(3, bielleKF()); P('Bielles', bielles);
-  const crosses = enSerie(3, surZ(revol(arrondir([[-0.045, 0.043], [-0.045, 0.052, 0.003], [0.05, 0.052, 0.003], [0.05, 0.034], [0.195, 0.034], [0.195, 0], [0.018, 0], [0.018, 0.043]], 0, 1), M.sombre, { n: 36 })), bague(-0.0515, 0.0515, 0, 0.0165, M.sombre, { n: 24 })); P('Crosses et leurs tiges', crosses);
-  const plongeurs = enSerie(3, surZ(revol(arrondir([[0.193, 0.02], [0.193, 0.04, 0.002], [0.385, 0.04, 0.003], [0.385, 0.014]], 0, 1), CERAMIQUE, { n: 40 })), en(surZ(vis({ d: 0.017, genre: 'chc', m: M.usine })), 0, 0, 0.385)); P('Plongeurs de céramique', plongeurs);
+  const bielles = enSerie(3, bielleKF()); P('Bielles', net(bielles));
+  const crosses = enSerie(3, surZ(revol(arrondir([[-0.045, 0.043], [-0.045, 0.052, 0.003], [0.05, 0.052, 0.003], [0.05, 0.034], [0.195, 0.034], [0.195, 0], [0.018, 0], [0.018, 0.043]], 0, 1), M.sombre, { n: 36 })), bague(-0.0515, 0.0515, 0, 0.0165, M.sombre, { n: 24 })); P('Crosses et leurs tiges', net(crosses));
+  const plongeurs = enSerie(3, surZ(revol(arrondir([[0.193, 0.02], [0.193, 0.04, 0.002], [0.385, 0.04, 0.003], [0.385, 0.014]], 0, 1), CERAMIQUE, { n: 40 })), en(surZ(vis({ d: 0.017, genre: 'chc', m: M.usine })), 0, 0, 0.385)); P('Plongeurs de céramique', net(plongeurs));
   const ra = conique(-0.246, -0.206, 0.044, 0.0875, { ...HAUT, coupe: M.rectifie }, -1); ra.roulants.children.slice(1).forEach((c) => c.removeFromParent()); P('Roulements du vilebrequin', souder(groupe(ra, bague(0.2, 0.246, 0.0445, 0.0875, M.rectifie, { n: 36 }))));
   P("Joints d'huile du carter", souder(groupe(...XK.map((x, i) => en(surZ(i ? revol([[0.3115, 0.039], [0.3115, 0.0518], [0.33, 0.0518], [0.33, 0.037], [0.321, 0.0342]], M.joint, { n: 28 }) : fondre(jointLevre(0.3115, 0.33, 0.034, 0.0518, { ...DZ, coupe: M.sombre }, -1), [M.acier], M.sombre)), x)))));
   // ---- Premier cylindre, scié dans son axe : garnitures, sièges, cages, bouchon du puits
@@ -239,7 +241,7 @@ function pompeKF(P, T, { place }) {
   const moitie = { ...DY }, fixes = DESSUS.map((y, k) => en(surY(siege(moitie, k ? 0.0438 : 0.0418), cage(moitie, k ? 0.0432 : 0.0412, 180)), x0, y, zv));
   const puits = en(surY(revol(arrondir([[0.129, 0], [0.129, 0.0435, 0.002], [0.1425, 0.0435], [0.1425, 0.0395], [0.1495, 0.0395], [0.1495, 0.0435], [0.1685, 0.0435], [0.1685, 0.011], [0.145, 0.011], [0.145, 0]], 0, 2), M.usine, { n: 40, ...moitie }), torique(0.146, 0.0418, 0.0052, { n: 36, ...moitie })), x0, 0, zv);
   P('Sièges et cages des clapets', contreZ(souder(groupe(...fixes, puits))));
-  const ca = en(clapet(surY, M.teflon), x0, DESSUS[0], zv), cr = en(clapet(surY, M.noir), x0, DESSUS[1], zv); P("Clapet d'aspiration", ca); P('Clapet de refoulement', cr);
+  const ca = en(clapet(surY, M.teflon), x0, DESSUS[0], zv), cr = en(clapet(surY, M.noir), x0, DESSUS[1], zv); P("Clapet d'aspiration", net(ca)); P('Clapet de refoulement', net(cr));
   // ---- L'eau : galeries et puits, moulés dans les mêmes passages que la fonte ; la chambre suit la face du plongeur
   const c = essai ? conduites(P, [0.229, yR, zv], yA - yR, [rR, rA]) : null, j = 0.0008, scie = pave(-5, x0 + j, -5, 5, -5, 5, M.eau), dense = (g) => { g.traverse((o) => { o.castShadow = false; if (o.isMesh) o.userData.dense = true; }); return g; }, moule = (nom, f) => dense(cuire(`pompe KF : eau, ${nom}`, () => soustraire(f(), scie)));
   const basse = moule('aspiration', () => unir(foret('x', -0.3, 0.229, rA - j, yA, zv, M.eau, 30), en(groupe(tourY([[-0.23, 0], [-0.23, 0.034 - j], [-0.128, 0.034 - j], [-0.128, 0.0245], [DESSUS[0], 0.0245], [DESSUS[0], 0]], M.eau, 40)), x0, 0, zv)));
@@ -333,15 +335,15 @@ function pompeBean(P, T, { place }) {
   P('Bloc de clapets', blocs);
   // ---- Arbre d'entrée, pignon, roue, vilebrequin ; moteur orbital White au bout de son support
   const vil = vilebrequinBean(), arbreE = souder(groupe(arbre([[-0.276, -0.25, 0.0225], [-0.25, 0.25, 0.0286], [0.25, 0.276, 0.0225], [0.276, 0.43, 0.0286]], M.acier), plaque(denture(z2, MODULE, { flancs: 3 }), G[0] - 0.004, G[1] + 0.004, M.acier))), sens = groupe(arbreE), b = Math.atan2(pig[1], pig[0]); en(sens, 0, ...pig);
-  P('Vilebrequin et sa roue dentée', vil); P("Arbre d'entrée et son pignon", sens);
+  P('Vilebrequin et sa roue dentée', net(vil)); P("Arbre d'entrée et son pignon", net(sens));
   const tourner = (a) => { vil.rotation.x = a; arbreE.rotation.x = engrene(a, z1, z2, b); };
   P('Support du moteur', en(souder(groupe(revol(arrondir([[0.292, 0.034], [0.292, 0.1], [0.31, 0.1], [0.315, 0.05], [0.455, 0.05], [0.46, 0.112], [0.485, 0.112], [0.485, 0.05]], 0, 2), M.alu, { n: 36 }), semis([[0.31, 0.078, 0.02], [0.31, -0.055, 0.058], [0.31, -0.03, -0.075]], [1, 0, 0], { ...v, d: 0.02 }))), 0, ...pig));
-  P('Moteur hydraulique', en(groupe(moteurFerme(0.486, 0.82)), 0, ...pig));
+  P('Moteur hydraulique, corps fermé', en(groupe(net(moteurFerme(0.486, 0.82))), 0, ...pig));
   if (clos) { T((t) => tourner(horloge(t))); return; }
   // ---- Embiellage
-  const bielles = enSerie(3, bielleBean()); P('Bielles', bielles);
-  const crosses = enSerie(3, surZ(revol(arrondir([[-0.0435, 0.056], [-0.0435, 0.0696, 0.003], [0.0787, 0.0696, 0.003], [0.0787, 0], [0.045, 0], [0.045, 0.056]], 0, 1), M.sombre, { n: 40 })), surZ(bague(0.0787, 0.345, 0, 0.019, M.rectifie, { n: 24 })), bague(-0.0665, 0.0665, 0, 0.0254, M.rectifie, { n: 20 })); P('Crosses et leurs tiges', crosses);
-  const pistons = enSerie(3, surZ(revol(arrondir([[0.32, 0.02], [0.32, 0.047], [0.328, 0.0555], [0.34, 0.0555], [0.3425, 0.03], [0.362, 0.03], [0.362, 0.034], [0.386, 0.034], [0.386, 0.027], [0.37, 0.027], [0.37, 0]], 0, 1), M.usine, { n: 36 })), en(surZ(tete6(0, 0.02, 0.022, M.usine)), 0, 0, 0.37), surZ(revol([[0.3405, 0.03], [0.3405, 0.0562], [0.36, 0.0568], [0.381, 0.0571], [0.381, 0.053], [0.362, 0.045], [0.3585, 0.03]], M.joint, { n: 40 }))); P('Pistons à coupelle', pistons);
+  const bielles = enSerie(3, bielleBean()); P('Bielles', net(bielles));
+  const crosses = enSerie(3, surZ(revol(arrondir([[-0.0435, 0.056], [-0.0435, 0.0696, 0.003], [0.0787, 0.0696, 0.003], [0.0787, 0], [0.045, 0], [0.045, 0.056]], 0, 1), M.sombre, { n: 40 })), surZ(bague(0.0787, 0.345, 0, 0.019, M.rectifie, { n: 24 })), bague(-0.0665, 0.0665, 0, 0.0254, M.rectifie, { n: 20 })); P('Crosses et leurs tiges', net(crosses));
+  const pistons = enSerie(3, surZ(revol(arrondir([[0.32, 0.02], [0.32, 0.047], [0.328, 0.0555], [0.34, 0.0555], [0.3425, 0.03], [0.362, 0.03], [0.362, 0.034], [0.386, 0.034], [0.386, 0.027], [0.37, 0.027], [0.37, 0]], 0, 1), M.usine, { n: 36 })), en(surZ(tete6(0, 0.02, 0.022, M.usine)), 0, 0, 0.37), surZ(revol([[0.3405, 0.03], [0.3405, 0.0562], [0.36, 0.0568], [0.381, 0.0571], [0.381, 0.053], [0.362, 0.045], [0.3585, 0.03]], M.joint, { n: 40 }))); P('Pistons à coupelle', net(pistons));
   const ra = conique(-0.2765, -0.2465, 0.036, 0.083, { coupe: M.rectifie }, -1), rb = billes(-0.274, -0.25, 0.0225, 0.047); ra.roulants.children.slice(1).forEach((c) => c.removeFromParent()); rb.roulants.children.slice(1).forEach((c) => c.removeFromParent()); en(rb, 0, ...pig);
   P('Roulements', souder(groupe(ra, rb, bague(0.25, 0.276, 0.0365, 0.083, M.rectifie, { n: 32 }), en(bague(0.25, 0.276, 0.0295, 0.047, M.rectifie, { n: 24 }), 0, ...pig))));
   P('Chemises de céramique', souder(groupe(...XB.map((x, i) => en(surZ(bague(0.5655, 0.7315, r, 0.0685, CERAMIQUE, i ? { n: 28 } : { n: 48, ...moitieZ, coupe: CERAMIQUE })), x)))));
@@ -433,7 +435,7 @@ function pompeTirants(P, T, { place }) {
   const coins = clos ? COINS : COINS.slice(0, 2); // la coupe enlève les deux tirants de ce côté
   P('Tirants', souder(groupe(...coins.map(([x, y]) => en(surZ(bague(0.6, 0.99, 0, 0.0135, M.zingue, { n: 18 }), bague(0.9625, 0.967, 0.0136, 0.03, M.zingue, { n: 20 })), x, y)), ecrous6(coins.map(([x, y]) => [x, y, 0.967]), [0, 0, 1], 0.026, M.zingue))));
   // ---- Vilebrequin, accouplement à griffes, moteur et son support
-  const vil = vilebrequinForge(R, -0.395), lien = accouplementGriffes(0.4725, 0.04, 0.032); P('Vilebrequin', vil); P('Accouplement à griffes', lien); P('Moteur hydraulique', moteurLateral(0.606));
+  const vil = vilebrequinForge(R, -0.395), lien = accouplementGriffes(0.4725, 0.04, 0.032); P('Vilebrequin', net(vil)); P('Accouplement à griffes', net(lien)); P('Moteur hydraulique, corps fermé', net(moteurLateral(0.606)));
   if (!place) {
     const haut = Array.from({ length: 19 }, (_, i) => polaire(0.17, (90 - 10 * i) * RAD)), rouge = M.rouge, tole = [[-0.245, 0.17], ...haut, [-0.245, -0.17]];
     P('Support du moteur', souder(groupe(plaque(tole, 0.586, 0.606, rouge, [cercle(0.088, 36)]), pave(0.586, 0.9, -0.263, -0.245, -0.17, 0.17, rouge))));
@@ -441,17 +443,17 @@ function pompeTirants(P, T, { place }) {
   }
   if (clos) { T((t) => { vil.rotation.x = lien.rotation.x = horloge(t); }); return; }
   // ---- Embiellage : la tige porte le manchon, le lance-gouttes, le clapet et l'écrou ; le piston a un peu de jeu entre les deux derniers
-  const bielles = enSerie(3, bielleKF()); P('Bielles', bielles);
+  const bielles = enSerie(3, bielleKF()); P('Bielles', net(bielles));
   const fin = d + e; // où commence le piston, clapet fermé
   const tiges = enSerie(3, surZ(revol(arrondir([[-0.04, 0.043], [-0.04, 0.052, 0.003], [0.05, 0.052, 0.003], [0.05, 0.019], [0.306, 0.019], [0.306, 0.037, 0.002], [0.314, 0.037, 0.002], [0.314, 0], [0.018, 0], [0.018, 0.043]], 0, 1), M.sombre, { n: 32 }), bague(0.314, d, 0, 0.0245, M.rectifie, { n: 32 })), bague(-0.0515, 0.0515, 0, 0.0165, M.sombre, { n: 24 }),
-    surZ(bague(d, fin + 0.036, 0, 0.0143, M.rectifie, { n: 20 }), bague(fin + 0.036, fin + 0.042, 0, 0.0205, M.rectifie, { n: 24 }), tete6(fin + 0.042, fin + 0.056, 0.0185, M.rectifie), bague(fin + 0.056, fin + 0.061, 0, 0.0095, M.rectifie, { n: 14 }))); P('Crosses et leurs tiges', tiges);
-  const disque = en(souder(surZ(bague(0, e, 0.0143, 0.0385, M.acier, { n: 40, ...moitie, coupe: M.acier }))), x0); P("Clapet d'aspiration, porté par la tige", disque);
-  const piston = en(souder(groupe(pistonPerce(), surZ(revol([[0.0114, 0.038], [0.0114, 0.0472], [0.03, 0.0478], [0.03, 0.0445], [0.0175, 0.043], [0.0175, 0.0415], [0.0255, 0.041], [0.0255, 0.038]], M.joint, { n: 44, ...moitie, coupe: M.joint })))), x0); P('Piston à passages et sa coupelle', piston);
+    surZ(bague(d, fin + 0.036, 0, 0.0143, M.rectifie, { n: 20 }), bague(fin + 0.036, fin + 0.042, 0, 0.0205, M.rectifie, { n: 24 }), tete6(fin + 0.042, fin + 0.056, 0.0185, M.rectifie), bague(fin + 0.056, fin + 0.061, 0, 0.0095, M.rectifie, { n: 14 }))); P('Crosses et leurs tiges', net(tiges));
+  const disque = en(souder(surZ(bague(0, e, 0.0143, 0.0385, M.acier, { n: 40, ...moitie, coupe: M.acier }))), x0); P("Clapet d'aspiration, porté par la tige", net(disque));
+  const piston = en(souder(groupe(pistonPerce(), surZ(revol([[0.0114, 0.038], [0.0114, 0.0472], [0.03, 0.0478], [0.03, 0.0445], [0.0175, 0.043], [0.0175, 0.0415], [0.0255, 0.041], [0.0255, 0.038]], M.joint, { n: 44, ...moitie, coupe: M.joint })))), x0); P('Piston à passages et sa coupelle', net(piston));
   const ra = billes(-0.25, -0.206, 0.044, 0.083, { ...HAUT, coupe: M.rectifie }); ra.roulants.children.slice(1).forEach((c) => c.removeFromParent()); P('Roulements du vilebrequin', souder(groupe(ra, bague(0.206, 0.24, 0.0445, 0.083, M.rectifie, { n: 36 }))));
   P("Joints d'huile du carter", souder(groupe(...XK.map((x, i) => en(surZ(i ? revol([[0.3735, 0.024], [0.3735, 0.0402], [0.396, 0.0402], [0.396, 0.023], [0.387, 0.0192]], M.joint, { n: 28 }) : fondre(jointLevre(0.3735, 0.397, 0.019, 0.0402, { ...moitie, coupe: M.joint }, -1), [M.acier, M.sombre], M.joint)), x)))));
   P('Garniture de la tige', contreZ(souder(groupe(...XK.map((x, i) => en(surZ(bague(0.47, 0.566, 0.041, 0.0495, M.bronze, { n: 36, ...(i ? HAUT : moitie), coupe: M.bronze })), x)), en(surZ(jointU(0.5675, 0.592, 0.0247, 0.0494, { ...moitie }, 1, M.joint)), x0)))));
   // ---- Clapet de refoulement du premier cylindre, à ressort, dans le bloc du bout
-  const ys = z1 + 0.0252; P('Siège et cage du clapet de refoulement', contreZ(souder(groupe(en(surZ(siege(moitie, 0.0502), fondre(cage(moitie, 0.0502, 270), [M.laiton], M.usine)), x0, 0, ys))))); const cr = en(clapet(surZ, M.noir), x0, 0, ys); P('Clapet de refoulement', cr);
+  const ys = z1 + 0.0252; P('Siège et cage du clapet de refoulement', contreZ(souder(groupe(en(surZ(siege(moitie, 0.0502), fondre(cage(moitie, 0.0502, 270), [M.laiton], M.usine)), x0, 0, ys))))); const cr = en(clapet(surZ, M.noir), x0, 0, ys); P('Clapet de refoulement', net(cr));
   // ---- L'eau
   const coude = [en(surY(bague(-0.082, 0, 0, 0.038, M.laiton, { n: 28 }), bague(-0.078, -0.05, 0, 0.046, M.laiton, { n: 6 })), -0.085), en(maille(new THREE.SphereGeometry(0.038, 24, 14), M.laiton), -0.085), bague(-0.085, 0, 0, 0.038, M.laiton, { n: 28 }), bague(-0.035, -0.002, 0, 0.045, M.laiton, { n: 28 })]; // le coude 16 de la feuille P326
   const c = essai ? conduites(P, [0.085, 0.19, zs], -0.56, [rR, rA], -0.085, -0.318, zi - zs, coude) : null, j = 0.0008, scie = pave(-5, x0 + j, -5, 5, -5, 5, M.eau), dense = (g) => { g.traverse((o) => { o.castShadow = false; if (o.isMesh) o.userData.dense = true; }); return g; }, moule = (nom, f) => dense(cuire(`pompe à tirants : eau, ${nom}`, () => soustraire(f(), scie)));
@@ -509,7 +511,7 @@ function futSU(coupe) {
   const bord = [[0.13, 0.372], [0.152, 0.372], [0.154, 0.42], [0.168, 0.55], [0.18, 0.66], [0.184, 0.705], [0.13, 0.705]], nervure = (s) => surZ(plaque(bord.map(([x, y]) => [y, -s * x]), -0.012, coupe === 'z' ? -0.0005 : 0.012, m));
   const gousset = (s, x) => plaque([[0.37, s * 0.13], [0.37, s * 0.172], [0.376, s * 0.172], [0.404, s * 0.14], [0.404, s * 0.13]], x - 0.006, x + 0.006, m);
   const boulons = [-1, 1].flatMap((i) => [-1, 1].map((j) => [i * 0.146, 0.375, j * 0.146])).filter(([x, , z]) => (coupe !== 'z' || z < 0) && (coupe !== 'x' || x > 0));
-  const g = groupe(surY(revol(c, m, { n: 36, ...o }), bague(0.33, 0.7205, r, r + 0.0025, M.usine, { n: 36, ...o })), table(pied, 0.325, 0.375, m, coupe ? 0 : 0.004, coupe || estFerme() ? [] : [cercle(q, 36)]), nervure(1), ...(coupe === 'x' ? [] : [nervure(-1)]), ...[-0.07, 0.07].flatMap((x) => [-1, 1].map((s) => [s, x])).filter(([s, x]) => (coupe !== 'z' || s < 0) && (coupe !== 'x' || x > 0)).map((p) => gousset(...p)), semis(boulons, [0, 1, 0], { d: 0.034, m: M.usine, rondelle: false }));
+  const f = coupe || estFerme() ? 36 : 28, g = groupe(surY(revol(c, m, { n: f, ...o }), bague(0.33, 0.7205, r, r + 0.0025, M.usine, { n: f, ...o })), table(pied, 0.325, 0.375, m, coupe ? 0 : 0.004, coupe || estFerme() ? [] : [cercle(q, 36)]), nervure(1), ...(coupe === 'x' ? [] : [nervure(-1)]), ...[-0.07, 0.07].flatMap((x) => [-1, 1].map((s) => [s, x])).filter(([s, x]) => (coupe !== 'z' || s < 0) && (coupe !== 'x' || x > 0)).map((p) => gousset(...p)), semis(boulons, [0, 1, 0], { d: 0.034, m: M.usine, rondelle: false }));
   if (coupe === 'z') g.add(trancheZ(...[1, -1].map((s) => [[r, 0.3255], [b, 0.3255], [b, 0.3745], ...bord.slice(1, 6), [0.184, 0.72], [r, 0.72]].map(([x, y]) => [s * x, y]))));
   if (coupe === 'x') g.add(trancheX(...[1, -1].map((s) => [[0.3255, s * r], [0.3745, s * r], [0.3745, s * b], [0.3255, s * b]])));
   return g;
@@ -550,7 +552,7 @@ function pistonSU(coupe) {
 }
 
 /* ---------- Clapets à lamelles et déchargeur (feuille P290), debout, sciés dans l'axe : tout part de la face qui ferme, à l'origine ; le siège est vers +Y. ---------- */
-const DEMI = { ...DZ }, anneau = (y0, y1, r0, r1, m = M.usine) => bague(y0, y1, r0, r1, m, { n: 36, ...DZ, coupe: m === M.usine ? M.coupe : m }), secteur = (y0, y1, r0, r1, a, b, m = M.usine) => bague(y0, y1, r0, r1, m, { a0: a * RAD, da: (b - a) * RAD, n: 36, coupe: m });
+const DEMI = { ...DZ }, anneau = (y0, y1, r0, r1, m = M.usine) => bague(y0, y1, r0, r1, m, { n: 28, ...DZ, coupe: m === M.usine ? M.coupe : m }), secteur = (y0, y1, r0, r1, a, b, m = M.usine) => bague(y0, y1, r0, r1, m, { a0: a * RAD, da: (b - a) * RAD, n: 36, coupe: m });
 const rayons = (L, y0, y1, r0, r1, l, m) => L.map((a) => { const g = groupe(en(boite(y1 - y0, r1 - r0, l, m), (y0 + y1) / 2, (r0 + r1) / 2)); g.rotation.x = a * RAD; return g; });
 /** Siège à lumières en arcs, garde de la lamelle et vis qui tient le tout. */
 const siegeLames = () => surY(anneau(0, SU.e, 0, 0.0165), anneau(0, SU.e, 0.0225, 0.0335), anneau(0, SU.e, 0.0395, 0.0675), ...rayons([225, 270, 315], 0.0002, SU.e - 0.0002, 0.016, 0.04, 0.008, M.usine),
@@ -594,6 +596,16 @@ function croixSU() {
   });
 }
 
+/** Thermomètre de l'air refoulé (feuille P280), vissé au bout du té, cadran vers -Z : seul le dos se voit du côté ouvert. */
+function thermoSU() {
+  const clos = estFerme(), z = M.zingue, r = 0.064, g = groupe(bague(0, 0.05, 0, 0.018, z, { n: 12 }), tete6(0.004, 0.024, 0.034, z), revol(arrondir([[0.05, 0], [0.05, r - 0.006, 0.004], [0.062, r], [0.08, r], [0.08, r - 0.007], [0.074, r - 0.007], [0.074, 0]], 0, 1), z, { n: 28 }));
+  if (clos) g.add(bague(0.0741, 0.0745, 0, r - 0.0075, M.teflon, { n: 28 }), ...Array.from({ length: 9 }, (_, i) => { const o = groupe(en(boite(0.0008, 0.012, 0.003, M.noir), 0.0748, r - 0.018)); o.rotation.x = ((i - 4) * 33 * PI) / 180; return o; }), (() => { const o = groupe(en(boite(0.0008, 0.046, 0.005, M.noir), 0.0756, 0.017)); o.rotation.x = 0.75; return o; })(), bague(0.0745, 0.077, 0, 0.006, M.noir, { n: 10 }));
+  g.rotation.y = PI / 2; return en(groupe(g), CX, CY, -0.415);
+}
+/** Tube de remplissage d'huile et son bouchon à levier (relevé 3D de la Cubex, feuilles P432 et P440), debout à l'angle du carter, côté volant. */
+function tubeHuileSU() {
+  const m = M.noir, z = M.zingue; return en(surY(bague(0.085, 0.845, 0.031, 0.0375, m, { n: 22 }), revol(arrondir([[0.835, 0.03], [0.835, 0.049, 0.004], [0.872, 0.049], [0.872, 0.043], [0.895, 0.036, 0.006], [0.895, 0]], 0, 2), z, { n: 24 }), en(boite(0.012, 0.085, 0.016, z), 0.9, 0.022)), 0.2175, 0, 0.3125);
+}
 /** Volant de fonte : jante à gorges, moyeu conique et trois pales vrillées qui le changent en ventilateur. Les pales soufflent vers les cylindres pour une rotation de sens s. */
 function volantSU(s, gorges) {
   const m = M.noir, [n, pas, creux] = gorges, xm = 0.586, c = [[0.506, 0.4125], [0.506, 0.526], [0.51, 0.53]], g = groupe(), P = [], I = [];
@@ -602,7 +614,7 @@ function volantSU(s, gorges) {
   const T = [[0.08, 0.522, 0.062, 0.6, 0.045, 0.03], [0.1125, 0.5245, 0.0875, 0.6275, 0.055, 0.026], [0.15, 0.518, 0.105, 0.64, 0.0575, 0.021], [0.2, 0.509, 0.135, 0.6575, 0.075, 0.017], [0.25, 0.508, 0.1575, 0.66, 0.0825, 0.014], [0.3, 0.509, 0.1675, 0.66, 0.085, 0.013], [0.355, 0.509, 0.1925, 0.66, 0.085, 0.013], [0.425, 0.509, 0.2125, 0.66, 0.08, 0.013]], K = 14;
   T.forEach(([r, x1, z1, x2, z2, e], j) => { const dx = x2 - x1, dz = -s * (z1 + z2), l = Math.hypot(dx, dz), nx = dz / l, nz = -dx / l; for (let k = 0; k < K; k++) { const f = (k / K) * TAU, u = 0.5 - 0.5 * Math.cos(f), v = Math.sin(f) * e * 0.55 * (1 - 0.35 * Math.cos(f)); P.push(x1 + dx * u + nx * v, r, s * z1 + dz * u + nz * v); if (j < T.length - 1) { const a = j * K + k, b = j * K + ((k + 1) % K); if (s > 0) I.push(a, a + K, b, b, a + K, b + K); else I.push(a, b, a + K, b, b + K, a + K); } } });
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); q.setIndex(I); q.computeVertexNormals();
-  g.add(revol(c, m, { n: 60 }), revol(arrondir([[0.468, 0.0598], [0.468, 0.085, 0.006], [0.52, 0.095, 0.01], [0.62, 0.095, 0.008], [0.65, 0.082, 0.004], [0.65, 0.046]], 0, 2), m, { n: 32 }), ...N3.map((i) => { const o = groupe(maille(q, m)); o.rotation.x = PI + (i * TAU) / 3; return o; }));
+  g.add(revol(c, m, { n: 54 }), revol(arrondir([[0.468, 0.0598], [0.468, 0.085, 0.006], [0.52, 0.095, 0.01], [0.62, 0.095, 0.008], [0.65, 0.082, 0.004], [0.65, 0.046]], 0, 2), m, { n: 32 }), ...N3.map((i) => { const o = groupe(maille(q, m)); o.rotation.x = PI + (i * TAU) / 3; return o; }));
   return souder(groupe(g, bague(0.6505, 0.664, 0.02, 0.07, M.zingue, { n: 28 }), tete6(0.664, 0.7, 0.048)));
 }
 
@@ -616,6 +628,22 @@ function collecteurSU() {
   const g = groupe(en(tube, X, Y), coude(1), coude(-1), bride, droit, semis([-1, 1].flatMap((a) => (clos ? [-1, 1] : [-1]).map((b) => [0.315, 0.787 + a * 0.072, b * 0.072])), [1, 0, 0], { d: 0.022, rondelle: false, m }));
   if (!clos) g.add(trancheZ(...[1, -1].map((s) => [[0.2785, 0.787 + s * 0.046], [0.3145, 0.787 + s * 0.046], [0.3145, 0.787 + s * 0.098], [0.2785, 0.787 + s * 0.098]]))); return souder(g);
 }
+/** Aspiration des DU311 (feuilles P280 et P432) : pas de collecteur. Chaque culasse porte un bloc carré tenu par deux longues vis, un coude sur le bloc, et son propre boyau. Celui du milieu est scié avec son cylindre. */
+const XQ = 0.361, YQ = 0.8695, YH = 0.962; // axe du coude, dessus du bloc, axe de la sortie du coude
+/** Boyau d'aspiration du cylindre i, de sa venue jusqu'au coude. Les vrais sont plus longs, et leur chemin n'est pas dessiné au manuel. */
+const venue = (i) => { const s = i - 1, x = XS[i] + XQ, [a, b] = polaire(1, AS[i]), q = (w) => [YH * a - s * w * b, YH * b + s * w * a]; if (!s) return [[0.93, YH + 0.04, -0.24], [0.82, YH + 0.03, -0.1], [0.68, YH + 0.01, -0.02], [0.56, YH, 0], [XQ + 0.1, YH, 0]]; const [y1, z1] = q(0.1), [y2, z2] = q(0.19), g = -Math.sign(z1); return [[x + 0.42, y2 + 0.13, z2 + g * 0.08], [x + 0.24, y2 + 0.12, z2 + g * 0.07], [x + 0.07, y2 + 0.07, z2 + g * 0.035], [x, y2, z2], [x, y1, z1]]; };
+const boule = (r, x, y, q) => { const g = new THREE.SphereGeometry(r, 15, 9); g.translate(x, y, 0); return maille(g, q); };
+function blocsSU() {
+  const clos = estFerme(), z = M.zingue, c = (h, k) => [[-h, -h + k], [-h + k, -h], [h - k, -h], [h, -h + k], [h, h - k], [h - k, h], [-h + k, h], [-h, h - k]].map(([a, b]) => [a + 0.787, b]), bloc = (m) => galbe(c(0.0825, 0.006), 0.2785, 0.4435, m, [], 0.003), sortie = [[0.05, 0.0445], [0.05, 0.055], [0.062, 0.055], [0.062, 0.047], [0.1, 0.047]];
+  const coude = (i) => { const g = en(groupe(tourX([[0, 0], [0, 0.0445], ...sortie, [0.1, 0]], z, 16), boule(0.0445, 0, 0, z)), XQ, YH), o = groupe(g); g.rotation.y = -((i - 1) * PI) / 2; return groupe(o, en(surY(tete6(YQ, YQ + 0.03, 0.06, z), bague(YQ + 0.02, YH, 0, 0.0445, z, { n: 16 })), XQ)); };
+  const entier = (i) => dresser(i, bloc(z), coude(i), semis([[0.4435, 0.847, -0.06], [0.4435, 0.727, 0.06]], [1, 0, 0], { d: 0.024, genre: 'chc', rondelle: false }));
+  const scie = () => groupe(cuire("surcompresseur : bloc d'aspiration scié", () => {
+    const k = 0.03, u = M.usine, hexa = Array.from({ length: 6 }, (_, i) => { const [a, b] = polaire(0.06, (i * PI) / 3 + 0.0001); return [XQ + a, b]; });
+    return soustraire(unir(bloc(z), table(hexa, YQ - 0.003, YQ + 0.03, z), en(groupe(tourY(cyl(YQ, YH, 0.0445), z, 18)), XQ), boule(0.0445, XQ, YH, z), en(groupe(tourX([[0, 0], [0, 0.0445], ...sortie, [0.1, 0]], z, 18)), XQ, YH)), pave(-5, 5, -5, 5, 0, 5, M.coupe),
+      en(groupe(tourX(cyl(0.2, XQ, k), u, 18)), 0, 0.787), boule(k, XQ, 0.787, u), en(groupe(tourY(cyl(0.787, YH, k), u, 18)), XQ), boule(k, XQ, YH, u), en(groupe(tourX(cyl(XQ, 0.6, k), u, 18)), 0, YH));
+  }), semis([[0.4435, 0.847, -0.06]], [1, 0, 0], { d: 0.024, genre: 'chc', rondelle: false }));
+  return contreHachure(souder(fondre(groupe(...N3.map((i) => (i === 1 && !clos ? scie() : entier(i)))), [M.usine], z)));
+}
 /** Courroies trapézoïdales : une bande par gorge, de la poulie du moteur au volant, et des repères jaunes qui montrent leur marche. */
 function courroiesSU([n, pas], poulie, rp) {
   const xm = 0.586, r = 0.534, ep = 0.03, C = Math.hypot(...poulie), d = Math.atan2(poulie[1], poulie[0]), g0 = Math.acos((r - rp - 0.004) / C), P = [], I = [], tour = [];
@@ -627,7 +655,7 @@ function courroiesSU([n, pas], poulie, rp) {
   const bo = boucle(r + 0.001, rp + 0.005, poulie), N = 7, rep = exemplaires(new THREE.BoxGeometry((n - 1) * pas + 0.8 * pas, 0.004, 0.03), M.jaune, N), g = groupe(maille(plate, M.caoutchouc), rep); rep.userData.vif = true;
   g.avancer = (a) => { for (let i = 0; i < N; i++) { const s = a * r + (bo.L * i) / N, p = bo.point(s), v = bo.point(s + 0.01); rep.placer(i, xm, p[0], p[1], Math.atan2(v[1] - p[1], v[0] - p[0]) - PI / 2); } rep.fini(); }; return g;
 }
-const poulieSU = ([n, pas, creux], rp) => { const xm = 0.586, h = ((n - 1) / 2) * pas + pas * 0.62, c = [[xm - h, 0.05], [xm - h, rp]]; for (let i = 0; i < n; i++) { const x = xm + (i - (n - 1) / 2) * pas; c.push([x - pas * 0.41, rp], [x - pas * 0.2, rp - creux], [x + pas * 0.2, rp - creux], [x + pas * 0.41, rp]); } c.push([xm + h, rp], [xm + h, rp - 0.03], [xm + h - 0.03, rp - 0.045], [xm + h - 0.03, 0.05]); return souder(groupe(revol(c, M.noir, { n: 36 }), bague(xm - h - 0.02, xm + h + 0.01, 0.046, 0.085, M.noir, { n: 28 }), bague(xm - h - 0.14, xm + h + 0.025, 0, 0.045, M.zingue, { n: 24 }), semis(N3.map((i) => [xm + h + 0.01, ...polaire(0.066, (i * TAU) / 3)]), [1, 0, 0], { d: 0.016, genre: 'chc', rondelle: false }))); };
+const poulieSU = ([n, pas, creux], rp) => { const xm = 0.586, h = ((n - 1) / 2) * pas + pas * 0.62, c = [[xm - h, 0.05], [xm - h, rp]]; for (let i = 0; i < n; i++) { const x = xm + (i - (n - 1) / 2) * pas; c.push([x - pas * 0.41, rp], [x - pas * 0.2, rp - creux], [x + pas * 0.2, rp - creux], [x + pas * 0.41, rp]); } c.push([xm + h, rp], [xm + h, rp - 0.03], [xm + h - 0.03, rp - 0.045], [xm + h - 0.03, 0.05]); return souder(groupe(revol(c, M.noir, { n: 30 }), bague(xm - h - 0.02, xm + h + 0.01, 0.046, 0.085, M.noir, { n: 28 }), bague(xm - h - 0.14, xm + h + 0.025, 0, 0.045, M.zingue, { n: 24 }), semis(N3.map((i) => [xm + h + 0.01, ...polaire(0.066, (i * TAU) / 3)]), [1, 0, 0], { d: 0.016, genre: 'chc', rondelle: false }))); };
 
 /* ---------- Marche ---------- */
 /** Nombre de tours faits à l'instant t. Un tour dure 3,5 s, sauf dans trois fenêtres de 7 s, un tour chacune, où une course du cylindre du milieu est montrée au ralenti : aspiration, compression, refoulement. */
@@ -653,50 +681,52 @@ const CHAUFFE = Array.from({ length: 12 }, (_, i) => { const q = M.air.clone(); 
 
 /** Petit boyau de commande du déchargeur : il passe par-dessus et relie les trois bouchons d'aspiration (relevé 3D de la Cubex). */
 function commandeSU() {
-  const bout = (i) => { const [y, z] = polaire(0.99, AS[i]); return [XS[i] + SU.xs, y, z]; }, [a, b, c] = N3.map(bout), pts = [a, [a[0], a[1] + 0.07, a[2] + 0.055], [0.02, 0.72, 0.8], [0.06, 0.9, 0.5], [b[0], 1.0, 0.16], [b[0], 1.008, 0], [b[0], 1.0, -0.16], [0.1, 0.9, -0.5], [0.14, 0.72, -0.8], [c[0], c[1] + 0.07, c[2] - 0.055], c];
+  const bout = (i) => { const [y, z] = polaire(0.99, AS[i]); return [XS[i] + SU.xs, y, z]; }, [a, b, c] = N3.map(bout), pts = [a, [a[0] + 0.02, a[1] + 0.06, a[2] + 0.06], [0.16, 0.68, 0.87], [0.3, 0.85, 0.66], [0.3, 0.98, 0.36], [0.17, 1.02, 0.1], [b[0], 1.008, 0], [b[0], 1.0, -0.16], [0.1, 0.9, -0.5], [0.14, 0.72, -0.8], [c[0], c[1] + 0.07, c[2] - 0.055], c];
   const n = M.caoutchouc; return souder(groupe(maille(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 54, 0.0115, 7), n), ...N3.map((i) => dresser(i, en(surY(bague(0.957, 0.997, 0, 0.015, n, { n: 10 }), tete6(0.9576, 0.972, 0.022, n)), SU.xs)))));
 }
 
-/** Surcompresseur à trois cylindres en éventail sur un même maneton. sens : rotation du vilebrequin ; gorges : [nombre, pas, creux] ; poulie : axe de la poulie du moteur [y, z] ; rp : son rayon. */
-export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3, 0.0513, 0.04], poulie = [0, 1.025], rp = 0.175 } = {}) {
+/** Surcompresseur à trois cylindres en éventail sur un même maneton. sens : rotation du vilebrequin ; gorges : [nombre, pas, creux] ; poulie : axe de la poulie du moteur [y, z] ; rp : son rayon ; blocs : aspiration des DU311, un bloc et un coude par culasse, à la place du collecteur de la Cubex ; place : posé sur la foreuse, sans ses boyaux, que la machine porte déjà. */
+export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3, 0.0513, 0.04], poulie = [0, 1.025], rp = 0.175, blocs = false } = {}) {
   const { R, L, E, r, xs, ys, e, y1 } = SU, clos = estFerme(), suivie = huileSuivie(), m = M.rouge, z = M.zingue, Q = ouvert(0, 90), codes = clos ? ['', '', ''] : ['x', 'z', ''];
   // ---- Carter : flasque arrière qui porte le palier et la pompe à huile, boîtier du joint à l'avant, quatre pieds
   const pied = (s, x0, x1) => groupe(bloc(x0, x1, -0.3975, -0.345, s > 0 ? 0.29 : -0.43, s > 0 ? 0.43 : -0.29, 0.012, m, 0.004), plaque([[-0.35, s * 0.325], [-0.25, s * 0.325], [-0.346, s * 0.405]], (x0 + x1) / 2 - 0.008, (x0 + x1) / 2 + 0.008, m));
   const flasque = revol(arrondir([[-0.268, 0.1245], [-0.268, 0.15], [-0.336, 0.15], [-0.336, 0.285], [-0.359, 0.285, 0.004], [-0.359, 0.045], [-0.331, 0.045], [-0.331, 0.1245]], 0, 2), m, { n: 56, ...Q });
   const avant = groupe(galbe([[-0.135, -0.11], [-0.11, -0.135], [0.11, -0.135], [0.135, -0.11], [0.135, 0.11], [0.11, 0.135], [-0.11, 0.135], [-0.135, 0.11]], 0.3, 0.3325, m, [cercle(0.0605, 32)], 0.004), bague(0.252, 0.3, 0.1245, 0.15, m, { n: 40 }), semis([-1, 1].flatMap((a) => [-1, 1].map((b) => [0.3325, a * 0.1, b * 0.1])), [1, 0, 0], { d: 0.024 }));
   const plaqueNom = fondre(plaquette([-0.06, -0.1, 0.3275], [0, 0, 1], 0.1, 0.066), [M.laiton], z);
-  P('Carter', contreZ(souder(groupe(fondre(carterSU(), [M.usine], z), flasque, avant, couronneVis({ n: 11, r: 0.262, x: -0.359, sens: -1, a0: 0.14, d: 0.02, rondelle: false, o: clos ? null : Q }), ...[-1, 1].flatMap((s) => [pied(s, -0.335, -0.2375), pied(s, 0.1375, 0.2625)]), fondre(plaqueNom, [M.peinture], M.fonte)))));
+  P('Carter', contreZ(souder(groupe(fondre(carterSU(), [M.usine], z), flasque, avant, couronneVis({ n: 11, r: 0.262, x: -0.359, sens: -1, a0: 0.14, d: 0.02, rondelle: false, o: clos ? null : Q }), ...[-1, 1].flatMap((s) => [pied(s, -0.335, -0.2375), pied(s, 0.1375, 0.2625)]), en(surY(bague(0.06, 0.15, 0.031, 0.047, m, { n: 22 })), 0.2175, 0, 0.3125), fondre(plaqueNom, [M.peinture], M.fonte)))));
   P('Cylindres à ailettes', contreHachure(souder(groupe(...codes.map((c, i) => dresser(i, futSU(c)))))));
   const tetes = codes.map((c, i) => dresser(i, culasseSU(c), ...[-1, 1].filter((s) => c !== 'x' || s > 0).map((s) => en(bouchonSU(c === 'z', s > 0), s * xs)), semis([-1, 1].flatMap((a) => [-1, 1].map((b) => [a * 0.1075, a > 0 ? 0.836 : 0.8525, b * 0.1075])).filter(([x, , w]) => (c !== 'z' || w < 0) && (c !== 'x' || x > 0)), [0, 1, 0], { d: 0.032, m: M.usine, rondelle: false })));
   P('Culasses', souder(groupe(...tetes)));
   // ---- Vilebrequin, volant, courroies, poulie du moteur
-  const vil = vilebrequinSU(), volant = volantSU(sens, gorges), cour = courroiesSU(gorges, poulie, rp), pm = en(groupe(poulieSU(gorges, rp)), 0, ...poulie); P('Vilebrequin', vil); P('Volant et ses pales', horsTaille(volant)); P('Courroies', horsTaille(cour)); P('Poulie du moteur', horsTaille(pm));
+  const vil = vilebrequinSU(), volant = volantSU(sens, gorges), cour = courroiesSU(gorges, poulie, rp), pm = en(groupe(poulieSU(gorges, rp)), 0, ...poulie); P('Vilebrequin', net(vil)); P('Volant et ses pales', horsTaille(volant)); P('Courroies', horsTaille(cour)); P('Poulie du moteur', horsTaille(pm));
   const tourner = (a) => { vil.rotation.x = volant.rotation.x = a; cour.avancer(a); pm.children[0].rotation.x = (a * 0.534) / (rp + 0.004); };
   const pompe = (q) => groupe(revol(arrondir([[-0.3595, 0.05], [-0.3595, 0.15], [-0.3865, 0.15, 0.004], [-0.3865, 0.05]], 0, 2), m, { n: 36, ...q }), en(revol(arrondir([[-0.387, 0], [-0.387, 0.085], [-0.42, 0.085, 0.005], [-0.432, 0.05], [-0.432, 0]], 0, 2), m, { n: 28, ...q }), 0, 0.03), couronneVis({ n: 6, r: 0.128, x: -0.3865, sens: -1, a0: 0.5, d: 0.016, rondelle: false, m, o: clos ? null : Q }), ...(clos ? [-0.032, 0.032] : [-0.032]).map((w) => { const g = groupe(tete6(0, 0.024, 0.021, m), bague(0.024, 0.05, 0, 0.012, m, { n: 12 })); g.rotation.y = PI; return en(g, -0.43, 0.05, w); }));
-  P('Pompe à huile', souder(pompe(Q)));
+  P('Pompe à huile', net(souder(pompe(Q))));
   // ---- Aspiration, du côté volant ; refoulement, du côté pompe
-  P("Collecteur d'aspiration", horsTaille(collecteurSU()));
+  const venues = N3.map(venue); if (blocs) P("Blocs d'aspiration et leurs coudes", horsTaille(blocsSU())); else P("Collecteur d'aspiration", horsTaille(collecteurSU()));
+  if (blocs && !place) P("Boyaux d'aspiration", horsTaille(souder(groupe(...venues.map((v) => groupe(maille(new THREE.TubeGeometry(courbe(v), 12, 0.046, 10), clos ? M.caoutchouc : M.verre), embout(v[4], v[3], 0.045), ...(clos ? [embout(v[0], v[1], 0.045)] : [])))))));
   const raccord = (i) => { const g = groupe(bague(0.0005, 0.016, 0, 0.07, z, { n: 24 }), tete6(0.016, 0.046, 0.056), bague(0.046, 0.066, 0, 0.036, z, { n: 16 })); g.rotation.y = PI; return dresser(i, en(g, -0.2475, 0.806)); };
-  P('Croix de refoulement', horsTaille(souder(groupe(fondre(croixSU(), [M.usine], z), raccord(2), ...(clos ? [raccord(0)] : [])))));
+  P('Croix de refoulement', horsTaille(souder(groupe(fondre(croixSU(), [M.usine], z), raccord(2), ...(clos ? [raccord(0)] : [thermoSU()])))));
   const [by, bz] = polaire(0.806, AS[2]), xb = XS[2] - 0.315, tuyau2 = [[xb, by, bz], [xb - 0.16, by, bz - 0.005], [-0.72, by - 0.012, bz + 0.1], [-0.8, 0.378, -0.34], [-0.75, 0.366, -0.09], [-0.63, 0.365, -0.005], [-0.522, 0.365, 0]], tuyau0 = [[XS[0] - 0.315, by, -bz], [-0.56, by, -bz + 0.01], [-0.76, by + 0.02, -bz - 0.1], [-0.82, 0.46, 0.4], [-0.77, 0.5, 0.22], [-0.66, 0.525, 0.166], [-0.53, 0.53, 0.166]], sortie = [[-0.567, CY, ZT], [-0.7, CY, ZT], [-0.84, CY + 0.03, ZT - 0.02], [-0.97, CY + 0.13, ZT - 0.05]];
-  P('Boyaux de refoulement', horsTaille(souder(groupe(boyau(tuyau2, 0.036, 34), maille(new THREE.TubeGeometry(courbe(sortie), 14, 0.052, 12), clos ? M.caoutchouc : M.verre), embout(sortie[0], sortie[1], 0.05), ...(clos ? [boyau(tuyau0, 0.036, 34)] : [])))));
-  if (clos) { T((t) => tourner(sens * TAU * tours(t))); return; }
+  if (!place) P('Boyaux de refoulement', horsTaille(souder(groupe(boyau(tuyau2, 0.036, 34), maille(new THREE.TubeGeometry(courbe(sortie), 14, 0.052, 12), clos ? M.caoutchouc : M.verre), embout(sortie[0], sortie[1], 0.05), ...(clos ? [embout(sortie[3], sortie[2], 0.05), boyau(tuyau0, 0.036, 34)] : [])))));
+  if (clos) { P('Thermomètre de refoulement', horsTaille(souder(thermoSU()))); P("Tube de remplissage d'huile", horsTaille(souder(groupe(tubeHuileSU())))); P('Petit boyau de commande', horsTaille(commandeSU())); T((t) => tourner(sens * TAU * tours(t))); return; }
 
   const ra = conique(-0.3305, -0.268, 0.0612, 0.1242, { ...Q, coupe: M.rectifie }, -1); ra.roulants.children.slice(1).forEach((c) => c.removeFromParent());
   P('Roulements du vilebrequin', souder(groupe(ra, bague(0.252, 0.31, 0.0615, 0.124, M.rectifie, { n: 30 }))));
-  const bielles = enSerie(3, bielleSU()); P('Bielles', bielles);
-  const milieu = souder(groupe(pistonSU(false))), cache = souder(groupe(tourY([[-0.115, 0.099], [-0.115, 0.1095], [SU.c, 0.1095], [SU.c, 0], [0.117, 0], [0.1, 0.084], [-0.02, 0.095]], M.alu, 24))), scie = souder(groupe(pistonSU(true))), pistons = [scie, milieu, cache]; P('Piston du milieu et ses segments', milieu); P('Autres pistons', scie, cache);
+  const bielles = enSerie(3, bielleSU()); P('Bielles', net(bielles));
+  const milieu = souder(groupe(pistonSU(false))), cache = souder(groupe(tourY([[-0.115, 0.099], [-0.115, 0.1095], [SU.c, 0.1095], [SU.c, 0], [0.117, 0], [0.1, 0.084], [-0.02, 0.095]], M.alu, 24))), scie = souder(groupe(pistonSU(true))), pistons = [scie, milieu, cache]; P('Piston du milieu et ses segments', net(milieu)); P('Autres pistons', net(scie), net(cache));
   // ---- Clapets du cylindre du milieu, sciés dans leur axe
   const sa = en(groupe(siegeLames()), xs, ys), sr = en(groupe(siegeLames()), -xs, ys + e); sr.scale.y = -1;
   P('Sièges, gardes et manchons des clapets', contreHachure(souder(groupe(sa, sr, en(manchon(0.764, 0.81, 1), xs), en(manchon(0.778, 0.832, -1), -xs), en(surY(anneau(0.758, 0.797, 0, 0.0125), anneau(0.797, 0.821, 0, 0.007), anneau(0.8045, 0.8165, 0.007, 0.0155)), xs), en(surY(anneau(0.779, 0.787, 0, 0.0155), anneau(0.788, 0.796, 0, 0.0155), anneau(0.7962, 0.801, 0, 0.007)), -xs)))));
-  const ca = en(lamelle(), xs, ys), lr = lamelle(), cr = en(groupe(lr), -xs, ys + e), de = en(dechargeur(), xs); cr.scale.y = -1; P("Clapet d'aspiration", ca); P('Clapet de refoulement', cr); P('Déchargeur', de);
+  const ca = en(lamelle(), xs, ys), lr = lamelle(), cr = en(groupe(lr), -xs, ys + e), de = en(dechargeur(), xs); cr.scale.y = -1; P("Clapet d'aspiration", net(ca)); P('Clapet de refoulement', net(cr)); P('Déchargeur', net(de));
   P('Petit boyau de commande', horsTaille(commandeSU()));
   const pilote = volume(0, 0.058, M.airChaud, { brut: true, n: 28, ...DZ }); P('Air de commande', en(surY(pilote), xs));
-  P('Joints', souder(groupe(...codes.map((c, i) => dresser(i, surY(bague(0.7205, y1, r + 0.001, 0.183, M.joint, { n: 30, ...(c === 'z' ? DZ : c === 'x' ? DY : {}), coupe: M.joint })), ...[-1, 1].filter((s) => c !== 'x' || s > 0).map((s) => en(surY(bague(0.8527, 0.8565, 0.0685, 0.077, M.joint, { n: 22, ...(c === 'z' ? DZ : {}), coupe: M.joint })), s * xs)))), bague(0.311, 0.3335, 0.0597, 0.088, M.joint, { n: 30 }))));
+  P('Joints', souder(groupe(...codes.map((c, i) => dresser(i, surY(bague(0.7205, y1, r + 0.001, 0.183, M.joint, { n: 24, ...(c === 'z' ? DZ : c === 'x' ? DY : {}), coupe: M.joint })), ...[-1, 1].filter((s) => c !== 'x' || s > 0).map((s) => en(surY(bague(0.8527, 0.8565, 0.0685, 0.077, M.joint, { n: 18, ...(c === 'z' ? DZ : {}), coupe: M.joint })), s * xs)))), bague(0.311, 0.3335, 0.0597, 0.088, M.joint, { n: 30 }))));
   // ---- L'air : turquoise à l'aspiration, orange une fois comprimé ; dans les cylindres, il change de couleur avec la pression
   const clair = (...o) => { const g = souder(groupe(...o)); g.traverse((q) => { q.castShadow = false; }); return g; }, demiX = (a, b, k, y, q) => en(bague(a, b, 0, k, q, { n: 24, ...ouvert(0, 180), coupe: q }), 0, y), puits = (a, b, q) => surY(bague(a, b, 0, 0.058, q, { n: 28, ...DZ, coupe: q }));
-  const froid = clair(en(surZ(revol([[-0.978, 0], [-0.965, 0.076], [-0.922, 0.113], [-0.865, 0.139], [-0.808, 0.146], [0.828, 0.146], [0.885, 0.139], [0.942, 0.115], [0.98, 0.073], [0.996, 0]], M.air, { n: 28, ...ouvert(8, 70), coupe: M.air })), ...TUBE), demiX(0.144, 0.43, 0.0285, 0.787, M.air), en(puits(0.7585, 0.796, M.air), xs));
-  const k = 0.0502, chaud = clair(demiX(-0.2475, -0.144, 0.0285, 0.806, M.airChaud), en(puits(0.7585, 0.917, M.airChaud), -xs), cuire('surcompresseur : air de la croix', () => { const q = M.airChaud, b = (w) => { const g = new THREE.SphereGeometry(k, 22, 13); g.translate(CX, w, 0); return maille(g, q); }; return soustraire(unir(en(groupe(tourX(cyl(CX, -0.248, k), q, 26)), 0, 0.806), b(0.806), en(groupe(tourY([[0.365, 0], [0.365, 0.02], [0.42, 0.02], [0.43, k], [0.806, k], [0.806, 0]], q, 26)), CX), en(groupe(tourZ(cyl(-0.38, 0.05, k), q, 26)), CX, CY)), pave(-5, 5, -5, 5, -0.0008, 5, q)); }));
+  const airBloc = () => cuire("surcompresseur : air du bloc d'aspiration", () => { const q = M.air, k = 0.0285; return soustraire(unir(en(groupe(tourX(cyl(0.144, XQ, k), q, 16)), 0, 0.787), boule(k, XQ, 0.787, q), en(groupe(tourY(cyl(0.787, YH, k), q, 16)), XQ), boule(k, XQ, YH, q), en(groupe(tourX(cyl(XQ, XQ + 0.1, k), q, 16)), 0, YH)), pave(-5, 5, -5, 5, -0.0008, 5, q)); });
+  const froid = blocs ? clair(airBloc(), en(puits(0.7585, 0.796, M.air), xs)) : clair(en(surZ(revol([[-0.978, 0], [-0.965, 0.076], [-0.922, 0.113], [-0.865, 0.139], [-0.808, 0.146], [0.828, 0.146], [0.885, 0.139], [0.942, 0.115], [0.98, 0.073], [0.996, 0]], M.air, { n: 28, ...ouvert(8, 70), coupe: M.air })), ...TUBE), demiX(0.144, 0.43, 0.0285, 0.787, M.air), en(puits(0.7585, 0.796, M.air), xs));
+  const k = 0.0502, chaud = clair(demiX(-0.2475, -0.144, 0.0285, 0.806, M.airChaud), en(puits(0.7585, 0.917, M.airChaud), -xs), cuire('surcompresseur : air de la croix', () => { const q = M.airChaud, b = (w) => { const g = new THREE.SphereGeometry(k, 16, 9); g.translate(CX, w, 0); return maille(g, q); }; return soustraire(unir(en(groupe(tourX(cyl(CX, -0.248, k), q, 18)), 0, 0.806), b(0.806), en(groupe(tourY([[0.365, 0], [0.365, 0.02], [0.42, 0.02], [0.43, k], [0.806, k], [0.806, 0]], q, 18)), CX), en(groupe(tourZ(cyl(-0.38, 0.05, k), q, 18)), CX, CY)), pave(-5, 5, -5, 5, -0.0008, 5, q)); }));
   const coeur = (i, o) => { const g = surY(revol([[0, 0], [0, r - 0.0006], [1, r - 0.0006], [1, 0]], M.air, { n: 40, ...o, coupe: M.air })); g.traverse((q) => { q.castShadow = false; if (q.isMesh) q.userData.dense = true; }); const s = dresser(i, g); s.regler = (y) => { g.position.y = y; g.children[0].scale.x = Math.max(1e-4, y1 - y); }; return s; }, C = [coeur(0, DY), coeur(1, DZ)];
   const fentes = groupe(...[[xs, 0.0165], [-xs, 0]].map(([x, d]) => en(surY(bague(y1 + 0.0002, ys - 0.0002 - d, 0, 0.0472, M.air, { n: 24, ...DZ, coupe: M.air })), x))); const ouv = souder(fentes); ouv.traverse((q) => { q.castShadow = false; if (q.isMesh) q.userData.dense = true; });
   // grains d'air des deux chambres ouvertes : ils descendent avec le piston, se serrent quand il monte, sortent par le haut
@@ -704,13 +734,13 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
   for (let i = 0; i < NG * 2; i++) gr.setColorAt(i, _c.set(0xffffff)); const _v = new THREE.Vector3(), _e1 = new THREE.Vector3(1, 1, 1), _e0 = new THREE.Vector3(1e-6, 1e-6, 1e-6);
   const semer = (i, o, y) => { const H = y1 - y, [ca1, sa1] = polaire(1, AS[i]), teinte = CHAUFFE[Math.round(o.c * 11)].color; for (let j = 0; j < NG; j++) { const [u, a, b] = G[j], f = u / o.m, vu = f < 1, haut = doux((f - 0.72) / 0.28), vers = o.a > 0.05 ? xs : o.r > 0.05 ? -xs : a; let x = a + (vers * 0.8 + a * 0.3 - a) * haut, w = i ? -Math.abs(b) * (1 - 0.6 * haut) : b * (1 - 0.6 * haut); if (!i) x = Math.abs(x); const yy = y + 0.008 + (H - 0.014) * Math.min(1, f); gr.placer(i * NG + j, XS[i] + x, yy * ca1 - w * sa1, yy * sa1 + w * ca1, 0, vu ? _e1 : _e0); gr.setColorAt(i * NG + j, teinte); } };
   // tronçons d'air : du collecteur aux lumières du siège, puis du cylindre à la croix ; z1 : juste devant le plan de coupe
-  const z1 = 0.004, [X, Y] = TUBE, entree = [[X, Y, -1.02], [X - 0.04, Y + 0.045, -0.85], [X - 0.05, Y + 0.05, -0.3], [X - 0.05, Y + 0.05, 0.3], [X - 0.04, Y + 0.03, 0.58], [X - 0.01, Y - 0.06, 0.7]], tubulure = [[X - 0.04, Y, -0.05], [X - 0.13, 0.787, -0.002], [0.33, 0.787, z1], [0.17, 0.787, z1]];
+  const z1 = 0.004, [X, Y] = TUBE, entree = [[X, Y, -1.02], [X - 0.04, Y + 0.045, -0.85], [X - 0.05, Y + 0.05, -0.3], [X - 0.05, Y + 0.05, 0.3], [X - 0.04, Y + 0.03, 0.58], [X - 0.01, Y - 0.06, 0.7]], tubulure = [...(blocs ? [...(place ? [] : venues[1].slice(0, 4)), [XQ + 0.06, YH, z1], [XQ, YH - 0.02, z1], [XQ, 0.86, z1], [XQ - 0.004, 0.803, z1]] : [[X - 0.04, Y, -0.05], [X - 0.13, 0.787, -0.002]]), [0.33, 0.787, z1], [0.17, 0.787, z1]];
   const versA = [[[0.19, 0.79, z1], [0.145, 0.786, z1], [0.122, 0.772, z1], [0.1115, 0.757, z1], [0.1115, 0.746, z1], [0.118, 0.7405, z1], [0.1185, 0.733, z1], [0.109, 0.722, z1], [0.1, 0.69, z1]], [[0.19, 0.784, z1], [0.14, 0.79, 0.008], [0.105, 0.79, 0.02], [0.07, 0.788, 0.022], [0.045, 0.775, 0.01], [0.0385, 0.757, z1], [0.0385, 0.746, z1], [0.0315, 0.7405, z1], [0.031, 0.733, z1], [0.035, 0.72, z1], [0.03, 0.69, z1]]];
   const yd = ys + e, versR = [[[-0.03, 0.69, z1], [-0.034, 0.72, z1], [-0.0385, 0.746, z1], [-0.0385, 0.757, z1], [-0.029, 0.7635, z1], [-0.0255, 0.7705, z1], [-0.03, 0.784, z1], [-0.05, 0.797, 0.01], [-0.09, 0.803, 0.014], [-0.14, 0.807, z1], [-0.2, 0.808, z1]], [[-0.1, 0.69, z1], [-0.105, 0.722, z1], [-0.1115, 0.746, z1], [-0.1115, 0.757, z1], [-0.1205, 0.7635, z1], [-0.1245, 0.7705, z1], [-0.128, 0.784, z1], [-0.145, 0.799, z1], [-0.2, 0.803, z1]]];
-  const suite = [[-0.19, 0.806, z1], [-0.32, 0.806, z1], [-0.425, 0.8, z1], [CX, 0.77, z1], [CX, 0.66, z1], [CX, 0.56, 0], [CX, CY, -0.05], [CX, CY, -0.2], [CX - 0.02, CY, ZT + 0.02], [CX - 0.08, CY, ZT], ...sortie], boucleB = [...tuyau2, [CX, 0.366, z1], [CX, 0.4, z1], [CX, 0.47, 0], [CX, CY, -0.06]];
-  const entre = suivie ? courants([...versA.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: tubulure, pas: 0.066 }, { pts: entree, pas: 0.12, e: 1.7 }], M.air, 0.0125) : null, sort = suivie ? courants([...versR.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: suite, pas: 0.1, e: 1.5 }, { pts: boucleB, pas: 0.1, e: 1.2 }], M.airChaud, 0.0125) : null;
+  const suite = [[-0.19, 0.806, z1], [-0.32, 0.806, z1], [-0.425, 0.8, z1], [CX, 0.77, z1], [CX, 0.66, z1], [CX, 0.56, 0], [CX, CY, -0.05], [CX, CY, -0.2], [CX - 0.02, CY, ZT + 0.02], [CX - 0.08, CY, ZT], ...(place ? [] : sortie)], boucleB = [...(place ? [[-0.522, 0.365, 0]] : tuyau2), [CX, 0.366, z1], [CX, 0.4, z1], [CX, 0.47, 0], [CX, CY, -0.06]];
+  const entre = suivie ? courants([...versA.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: tubulure, pas: 0.066 }, ...(blocs ? (place ? [] : [venues[0], venues[2]].map((pts) => ({ pts, pas: 0.1, e: 1.3 }))) : [{ pts: entree, pas: 0.12, e: 1.7 }])], M.air, 0.0125) : null, sort = suivie ? courants([...versR.map((pts) => ({ pts, pas: 0.024, e: 0.26 })), { pts: suite, pas: 0.112, e: 1.5 }, { pts: boucleB, pas: 0.108, e: 1.2 }], M.airChaud, 0.0125) : null;
   P("Air aspiré, à basse pression", froid, ...(entre ? [entre] : [])); P('Air refoulé, comprimé et chaud', chaud, ...(sort ? [sort] : [])); P("Air dans les cylindres", ...C, ouv, ...(suivie ? [gr] : []));
-  const vent = suivie ? courants(N3.flatMap((i) => [-1, 1].map((s) => ({ pts: [[0.95, 0.27, 0.05], [0.6, 0.31, 0.1], [0.36, 0.42, 0.175], [0.1, 0.52, 0.215], [-0.2, 0.56, 0.2], [-0.45, 0.57, 0.12]].map(([x, y, w]) => { const [a, b] = polaire(Math.hypot(y, w), AS[i] + s * Math.atan2(w, y)); return [x, a, b]; }), pas: 0.19 }))), VENT, 0.0125) : null; if (vent) P('Vent du volant', horsTaille(vent));
+  const vent = suivie ? courants(N3.flatMap((i) => [-1, 1].map((s) => ({ pts: [[0.95, 0.27, 0.05], [0.6, 0.31, 0.1], [0.36, 0.42, 0.175], [0.1, 0.52, 0.215], [-0.2, 0.56, 0.2], [-0.45, 0.57, 0.12]].map(([x, y, w]) => { const [a, b] = polaire(Math.hypot(y, w), AS[i] + s * Math.atan2(w, y)); return [x, a, b]; }), pas: 0.27 }))), VENT, 0.0115) : null; if (vent) P('Vent du volant', horsTaille(vent));
   P("Bain d'huile du carter", plaque([[-0.3535, -0.268], [-0.3245, -0.2985], [-0.262, -0.2985], [-0.262, 0.2985], [-0.3245, 0.2985], [-0.3535, 0.268]], -0.307, 0.271, M.huile));
   const O = [{}, {}, {}]; let vu = 0;
   T((t) => {
@@ -721,7 +751,7 @@ export function surcompresseur({ P, T }, { sens = 1, place = false, gorges = [3,
       if (i < 2) { const y = h + SU.c; C[i].regler(y); if (vu) { teinter(C[i], CHAUFFE[Math.round(o.c * 11)]); if (i) teinter(ouv, CHAUFFE[Math.round(o.c * 11)]); } if (suivie) semer(i, o, y); }
     }
     vu++; bielles.fini(); if (suivie) { gr.fini(); gr.instanceColor.needsUpdate = true; }
-    if (suivie) { const [a, b, c] = O, w = part(t, 47.5, 48.4) - part(t, 55.6, 56.5); for (let j = 0; j < 6; j++) if (w > 0) vent.avancer(j, q * 5 + j * 0.37, w); else vent.taire(j); vent.fini(); for (const j of [0, 1]) { entre.avancer(j, b.asp * 8 + j * 0.5, b.a); sort.avancer(j, b.ref * 18 + j * 0.5, b.r); } entre.avancer(2, b.asp * 6); entre.avancer(3, (a.asp + b.asp + c.asp) * 3); sort.avancer(2, (a.ref + b.ref + c.ref) * 9); sort.avancer(3, c.ref * 12); entre.fini(); sort.fini(); }
+    if (suivie) { const [a, b, c] = O, w = part(t, 47.5, 48.4) - part(t, 55.6, 56.5); for (let j = 0; j < 6; j++) if (w > 0) vent.avancer(j, q * 5 + j * 0.37, w); else vent.taire(j); vent.fini(); for (const j of [0, 1]) { entre.avancer(j, b.asp * 8 + j * 0.5, b.a); sort.avancer(j, b.ref * 18 + j * 0.5, b.r); } entre.avancer(2, b.asp * 6); if (!blocs) entre.avancer(3, (a.asp + b.asp + c.asp) * 3); else if (!place) { entre.avancer(3, a.asp * 5); entre.avancer(4, c.asp * 5); } sort.avancer(2, (a.ref + b.ref + c.ref) * 9); sort.avancer(3, c.ref * 12); entre.fini(); sort.fini(); }
     const o = O[1], u = part(q, 8.06, 8.14) - part(q, 10, 10.06); ca.lever(o.libre ? Math.max(u, o.v < 0 ? doux((1 - o.x) / 0.05) * levee(-o.v) : 0) : o.a); lr.lever(o.r); de.baisser(u); pilote.regler(0.9183 - (0.0483 + 0.0097 * u) * borne(u * 6), 0.9183);
   });
 }
