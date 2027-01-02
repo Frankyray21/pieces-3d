@@ -394,7 +394,7 @@ function bielle(B) {
 function piston(coupe) {
   const r = ALES - 0.0008, o = coupe ? { a0: Math.PI, da: Math.PI, n: 36 } : { n: 24 }, h = AXE;
   const corps = revol([[-0.043, 0.0505], [-0.043, r], [h, r], ...[...BOL].reverse().map(([x, q]) => [h + x, q]), [h - 0.034, 0], [h - 0.037, 0.03], [0.026, 0.0475], [0.02, 0.0505]], ALUPISTON, { ...o, coupe: M.coupe });
-  const segments = [h - 0.011, h - 0.02, h - 0.029].map((x) => revol([[x, r - 0.0045], [x, r + 0.0006], [x + 0.0042, r + 0.0006], [x + 0.0042, r - 0.0045]], SEGMENT, { ...o, coupe: SEGMENT }));
+  const segments = [h - 0.011, h - 0.02, h - 0.029].map((x) => (coupe ? revol([[x, r - 0.0045], [x, r + 0.0006], [x + 0.0042, r + 0.0006], [x + 0.0042, r - 0.0045]], SEGMENT, { ...o, coupe: SEGMENT }) : maille(new THREE.CylinderGeometry(r + 0.0006, r + 0.0006, 0.0042, 24, 1, true).rotateZ(Math.PI / 2).translate(x + 0.0021, 0, 0), SEGMENT)));
   return fondre(debout_(groupe(corps, ...segments)), ...(coupe ? [foret('x', -0.0525, 0.0525, 0.017, 0, 0, M.chrome, 24), ...[-1, 1].map((s) => bague(s > 0 ? 0.02 : -0.049, s > 0 ? 0.049 : -0.02, 0.0174, 0.027, ALUPISTON, { a0: Math.PI, da: Math.PI, n: 24 }))] : []));
 }
 /** Embiellage : cylindres en x = xb[i] + un demi-entraxe, manetons décalés de dec[i]. Rend les pièces et tourner(angle), qui place chaque maneton, sa bielle et son piston ; hauteurs : tête de chaque piston. */
@@ -414,7 +414,7 @@ function blocMoteur(P, m, xb, X) {
   const clos = estFerme(), n = X.length, X0 = xb[0] - 0.034, des = (f, L) => souder(...L.map(f));
   const formes = [pave(X0, 0, 0.1, TABLE, -0.105, 0.105), pave(X0 + 0.0004, -0.0004, -0.075, 0.17, -0.15, 0.15)], solide = clos ? groupe(...formes) : cuire(`diesel : bloc ${n} cylindres`, () => {
     let q = unir(soustraire(unir(...formes), des((x) => pave(x - 0.054, x + 0.054, -0.09, 0.135, -0.136, 0.136, M.fonte), X)), des((x) => pave(x - 0.0195, x + 0.0195, -0.1, 0.01, -0.078, 0.078), xb)); // chapeaux des paliers
-    q = unir(soustraire(q, pave(X[0] - 0.078, X[n - 1] + 0.078, 0.205, 0.35, -0.088, 0.088, M.fonte)), des((x) => foret('y', 0.15, 0.36, 0.0675, x, 0, M.fonte, 30), X)); // chambre d'eau, puis les chemises
+    q = unir(soustraire(q, pave(X[0] - 0.078, X[n - 1] + 0.078, 0.205, 0.35, -0.088, 0.088, M.fonte)), des((x) => foret('y', 0.15, 0.36, 0.0675, x, 0, M.fonte, 18), X)); // chambre d'eau, puis les chemises
     return soustraire(q, des((x) => foret('y', 0.05, 0.5, ALES, x, 0, M.usine, 30), X), foret('x', X0 - 1, 1, 0.0452, 0, 0, M.usine, 26), devantPlan(0));
   });
   for (const q of solide.children) if (q.material === M.gris) q.material = m; const reste = [], corps = [solide], t = 0.0006;
@@ -431,8 +431,8 @@ function blocMoteur(P, m, xb, X) {
   // joint de culasse : une feuille mince, percée devant les cylindres
   const bords = [X0 + 0.003, ...(clos ? [] : X.flatMap((x) => [x - ALES, x + ALES])), -0.003]; for (let i = 0; i < bords.length; i += 2) reste.push(pave(bords[i], bords[i + 1], TABLE, DESSOUS, -0.104, clos ? 0.104 : 0.0008, SEGMENT));
   P('Bloc-cylindres', coque(m, ...corps, ...reste));
-  if (!clos) { const eau = cuire(`diesel : eau du bloc ${n} cylindres`, () => soustraire(pave(X[0] - 0.0776, X[n - 1] + 0.0776, 0.2054, 0.3496, -0.0876, -0.0005, M.eau), des((x) => foret('y', 0.1, 0.4, 0.0679, x, 0, M.eau, 30), X))); for (const q of eau.children) { q.material = EAUCLAIRE; q.userData.net = true; q.castShadow = false; } P('Eau autour des cylindres', eau);
-    P('Alésage du premier cylindre', fondre(debout_(revol([[0.15, ALES - 0.0001], [TABLE - 0.0002, ALES - 0.0001], [TABLE - 0.0002, ALES + 0.0002]], M.usine, { a0: Math.PI, da: Math.PI, n: 30 }), X[0]))); }
+  if (!clos) { const eau = cuire(`diesel : eau du bloc ${n} cylindres`, () => soustraire(pave(X[0] - 0.0776, X[n - 1] + 0.0776, 0.2054, 0.3496, -0.0876, -0.0005, M.eau), des((x) => foret('y', 0.1, 0.4, 0.0679, x, 0, M.eau, 18), X))); for (const q of eau.children) { q.material = EAUCLAIRE; q.userData.net = true; q.castShadow = false; } P('Eau autour des cylindres', eau);
+    P('Alésage du premier cylindre', fondre(debout_(revol([[0.15, ALES - 0.0001], [TABLE - 0.0002, ALES - 0.0001], [TABLE - 0.0002, ALES + 0.0002]], M.usine, { a0: Math.PI, da: Math.PI, n: 30 }), X[0]), pave(X[0] + 0.2, X[0] + 0.2, 0.26, 0.26, -0.01, -0.01))); } // le pavé sans taille ne se voit pas : il décale vers la droite l'image des étapes qui cadrent cette pièce, loin du ventilateur
 }
 /** Culasse : sièges, conduits et guides des soupapes, trous des injecteurs, passages d'eau. Coupée dans le même plan ; des nervures portent l'axe des culbuteurs. */
 function culasse(P, m, xb, X) {
@@ -443,6 +443,7 @@ function culasse(P, m, xb, X) {
   for (const q of solide.children) if (q.material === M.gris) q.material = m; const corps = [solide], reste = V.map((x) => debout_(bague(0.412, DESSUS + 0.004, 0.0044, 0.0076, M.bronze, { a0: Math.PI, da: Math.PI, n: 10, coupe: M.laiton }), x));
   xb.forEach((x) => { corps.push(plaque([[DESSOUS, 0], [DESSOUS, 0.078], [DESSOUS + 0.01, 0.084], [DESSUS, 0.084], [DESSUS, 0.066], [0.527, 0.0605], [0.531, 0.055], [0.531, 0.037], [0.527, 0.0315], [DESSUS, 0.024], [DESSUS, 0]], x - 0.009, x + 0.009, m, [cercle(0.0102, 16, YAXE, ZAXE)])); reste.push(gris_(x - 0.0088, x + 0.0088, DESSOUS + 0.011, DESSUS - 0.001, 0.0838, 0.0848)); });
   for (const x of xb.slice(1, -1)) { const q = foret('z', -0.1, -0.0006, 0.0133, x, 0.424, EAU_, 18); reste.push(q); }
+  for (const x of [xb[1], xb[n - 1]]) reste.push(pave(x - 0.008, x + 0.008, DESSUS - 0.0005, 0.52, -0.076, -0.064, M.zingue), pave(x - 0.0125, x + 0.0125, DESSUS - 0.0005, 0.466, -0.086, -0.054, M.zingue)); // deux pattes portent la rampe d'injection
   P('Culasse', coque(m, ...corps, ...reste, foret('x', xb[0] - 0.02, xb[n] + 0.02, 0.01, YAXE, ZAXE, PORTEE, 18)));
 }
 const EAU_ = teinte(0x35a7e8, 0.25), HUILE_ = teinte(0x9a6416, 0.12), BRUTE = teinte(0x555a60, 0.72, 0.45, 1), EAUCLAIRE = new THREE.MeshStandardMaterial({ color: 0x35a7e8, emissive: 0x06344e, roughness: 0.25, transparent: true, opacity: 0.74, depthWrite: false });
@@ -480,7 +481,7 @@ function distribution(P, xb, V) {
     const corps = maille(g, FORGE); return fondre(corps, bague(-0.0125, 0.0125, 0.0103, 0.0168, FORGE, { n: 18 }), en(foret('x', -0.005, 0.005, 0.0055, 0, 0, M.rectifie, 12), -s * 0.0115, -0.0011, -0.046), en(foret('y', -0.0125, 0.016, 0.004, 0, 0, M.zingue, 8), s * 0.0115, 0, 0.046), en(foret('y', 0.0066, 0.0115, 0.0078, 0, 0, M.zingue, 6), s * 0.0115, 0, 0.046)).geometry; };
   const cote = [-1, 1].map((s) => V.filter((v) => Math.sign(v.xp - v.x) === s)), culbuteurs = [-1, 1].map((s, k) => exemplaires(culb(s), TOUT, cote[k].length)); P('Culbuteurs', ...culbuteurs);
   const soupape = fondre(debout_(revol([[0, 0], [0, 0.0216], [0.0025, 0.0218], [0.0078, 0.0178], [0.0135, 0.0088], [0.021, 0.0046], [0.03, 0.004], [0.1315, 0.004], [0.1325, 0.0032], [0.1325, 0]], M.rectifie, { n: 18 })), debout_(revol([[0.1195, 0.0041], [0.1195, 0.0125], [0.1235, 0.0125], [0.127, 0.0078], [0.127, 0.0041]], SEGMENT, { n: 14 }))).geometry, soupapes = ['admission', 'échappement'].map((k) => { const o = exemplaires(soupape, TOUT, V.length / 2); P(`Soupapes d'${k}`, o); return o; });
-  const LR = 0.0325, fil = Array.from({ length: 42 }, (_, i) => new THREE.Vector3(0.0098 * Math.cos((i / 9) * TAU), (i / 41) * LR, 0.0098 * Math.sin((i / 9) * TAU))), spirale = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fil), 40, 0.0019, 4);
+  const LR = 0.0325, fil = Array.from({ length: 42 }, (_, i) => new THREE.Vector3(0.0098 * Math.cos((i / 9) * TAU), (i / 41) * LR, 0.0098 * Math.sin((i / 9) * TAU))), spirale = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fil), 36, 0.0019, 4);
   const ressorts = exemplaires(spirale, M.ressort, V.length), ech = new THREE.Vector3(1, 1, 1); P('Ressorts de soupape', ressorts);
   return (a) => {
     cames.rotation.x = -a / 2; const deg = (a / TAU) * 360, rang = [0, 0];
@@ -502,8 +503,8 @@ function volantMoteur(P, e, xp) {
 }
 /** Cloche du volant, puis plaque d'adaptation où se visse la pompe. */
 function clocheVolant(P, xp, e, m) {
-  const corps = revol(arrondir([[0.0006, 0.12], [0.0006, 0.236], [0.013, 0.236], [0.013, 0.2135], [0.1105, 0.2135], [0.1105, 0.24], [0.126, 0.24], [0.126, 0.2035], [0.0125, 0.2035], [0.0125, 0.12]], 0.0025, 1), m, { ...COUPE, n: 64 });
-  const plaque_ = revol(arrondir([[0.1265, 0.0964 * e], [0.1265, 0.24], [0.1365, 0.24], [0.1395, 0.17], [xp - 0.0005, 0.165], [xp - 0.0005, 0.0964 * e]], 0.002, 1), M.sombre, { ...COUPE, n: 64 });
+  const corps = revol(arrondir([[0.0006, 0.12], [0.0006, 0.236], [0.013, 0.236], [0.013, 0.2135], [0.1105, 0.2135], [0.1105, 0.24], [0.126, 0.24], [0.126, 0.2035], [0.0125, 0.2035], [0.0125, 0.12]], 0.0025, 1), m, { ...COUPE, n: 54 });
+  const plaque_ = revol(arrondir([[0.1265, 0.0964 * e], [0.1265, 0.24], [0.1365, 0.24], [0.1395, 0.17], [xp - 0.0005, 0.165], [xp - 0.0005, 0.0964 * e]], 0.002, 1), M.sombre, { ...COUPE, n: 54 });
   P('Cloche du volant', coque(m, corps, ...couronneTetes(10, 0.225, 0.013, 1, 18, 0.0095), ...[0, 1, 2, 3, 4, 5].map((i) => { const q = maille(new THREE.BoxGeometry(0.098, 0.02, 0.006).translate(0.062, 0.221, 0), m); q.rotation.x = (150 + i * 36) * RAD; return q; }))); P("Plaque d'adaptation", fondre(plaque_, ...couronneTetes(12, 0.228, 0.1365, 1, 15, 0.0095)));
 }
 const souple_ = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), tube_ = (pts, r, m, seg = 16, pans = 10) => maille(new THREE.TubeGeometry(souple_(pts), seg, r, pans), m);
@@ -515,7 +516,7 @@ function collecteurs(P, X) {
   for (const x of X) E.push(tube_([[x + SOUP, 0.402, -0.0995], [x + SOUP, 0.405, -0.118], [x + SOUP - 0.006, 0.44, -0.132], [x + SOUP - 0.01, 0.478, -0.142]], 0.0205, ROUILLE, 10, 10), pave(x + SOUP - 0.03, x + SOUP + 0.03, 0.379, 0.428, -0.108, -0.1002, ROUILLE));
   E.push(foret('x', X[0] + SOUP - 0.035, x1 - 0.012, 0.0245, 0.49, -0.145, ROUILLE, 18), pave(xm + 0.018, xm + 0.072, 0.508, 0.522, -0.175, -0.121, ROUILLE), tube_([[xm + 0.045, 0.5, -0.147], [xm + 0.045, 0.535, -0.15], [xm + 0.045, 0.565, -0.155]], 0.021, ROUILLE, 6, 12));
   // turbo : volute de turbine (fonte), palier, volute de compresseur (aluminium)
-  const volute = (x, r, e, m) => { const g = new THREE.TorusGeometry(r, e, 10, 26); g.rotateY(Math.PI / 2); return en(maille(g, m), x, yT, zT); };
+  const volute = (x, r, e, m) => { const g = new THREE.TorusGeometry(r, e, 9, 24); g.rotateY(Math.PI / 2); return en(maille(g, m), x, yT, zT); };
   E.push(volute(xm + 0.045, 0.039, 0.02, ROUILLE), en(bague(xm + 0.03, xm + 0.062, 0.014, 0.041, ROUILLE, { n: 26 }), 0, yT, zT), foret('x', xm - 0.005, xm + 0.032, 0.026, yT, zT, M.sombre, 20), en(bague(xm + 0.06, xm + 0.085, 0.021, 0.032, ROUILLE, { n: 20 }), 0, yT, zT), tube_([[xm + 0.082, yT, zT], [xm + 0.115, yT + 0.006, zT], [xm + 0.135, yT + 0.03, zT], [xm + 0.138, yT + 0.1, zT]], 0.026, ROUILLE, 14, 14), debout_(bague(yT + 0.092, yT + 0.104, 0.022, 0.0315, M.zingue, { n: 18 }), xm + 0.138, 0, zT));
   A.push(volute(xm - 0.03, 0.041, 0.019, FONTEALU), en(bague(xm - 0.046, xm - 0.014, 0.018, 0.042, FONTEALU, { n: 26 }), 0, yT, zT), en(bague(xm - 0.078, xm - 0.044, 0.0245, 0.031, FONTEALU, { n: 22 }), 0, yT, zT));
   const ailes = []; for (let i = 0; i < 7; i++) { const q = groupe(maille(new THREE.BoxGeometry(0.014, 0.025, 0.0016).translate(0, 0.0125, 0).rotateY(0.6), M.acier)); q.rotation.x = (i / 7) * TAU; ailes.push(q); } const roue = en(fondre(...ailes, revol([[-0.0135, 0], [-0.0115, 0.0045], [0.008, 0.008], [0.008, 0]], M.acier, { n: 10 })), xm - 0.058, yT, zT);
@@ -530,7 +531,7 @@ function injection(P, X) {
 }
 /** Pale de ventilateur : large, creuse, moins inclinée au bout qu'au pied ; elle tire l'air à travers le radiateur et le pousse vers le moteur (vers +X). */
 const PALE = (() => {
-  const A = 6, B = 5, G = [], I = []; for (const s of [0.0016, -0.0016]) for (let a = 0; a <= A; a++) for (let b = 0; b <= B; b++) { const u = a / A, v = b / B - 0.5, r = 0.046 + 0.15 * u, l = 0.062 + 0.034 * Math.sin(u * 2.2), i = (52 - 26 * u) * RAD, c = -0.011 * (1 - 4 * v * v), w = (v * l) / r * Math.cos(i * 0.6) + 0.16 * u * u; G.push(-v * l * Math.sin(i) + c + s, r * Math.cos(w), r * Math.sin(w)); }
+  const A = 5, B = 4, G = [], I = []; for (const s of [0.0016, -0.0016]) for (let a = 0; a <= A; a++) for (let b = 0; b <= B; b++) { const u = a / A, v = b / B - 0.5, r = 0.046 + 0.15 * u, l = 0.062 + 0.034 * Math.sin(u * 2.2), i = (52 - 26 * u) * RAD, c = -0.011 * (1 - 4 * v * v), w = (v * l) / r * Math.cos(i * 0.6) + 0.16 * u * u; G.push(-v * l * Math.sin(i) + c + s, r * Math.cos(w), r * Math.sin(w)); }
   const k = (a, b, f) => (f ? (A + 1) * (B + 1) : 0) + a * (B + 1) + b; for (const f of [0, 1]) for (let a = 0; a < A; a++) for (let b = 0; b < B; b++) { const q = [k(a, b, f), k(a + 1, b, f), k(a + 1, b + 1, f), k(a, b + 1, f)]; I.push(...(f ? [q[0], q[2], q[1], q[0], q[3], q[2]] : [q[0], q[1], q[2], q[0], q[2], q[3]])); }
   const tour = [...Array.from({ length: A }, (_, a) => [a, 0]), ...Array.from({ length: B }, (_, b) => [A, b]), ...Array.from({ length: A }, (_, a) => [A - a, B]), ...Array.from({ length: B }, (_, b) => [0, B - b])]; tour.forEach(([a, b], i) => { const [c, d] = tour[(i + 1) % tour.length]; I.push(k(a, b, 0), k(a, b, 1), k(c, d, 1), k(a, b, 0), k(c, d, 1), k(c, d, 0)); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(G, 3)); g.setIndex(I); g.computeVertexNormals(); return g;
@@ -539,15 +540,15 @@ const PALE = (() => {
 const chemins = (X0) => [[[X0 - 0.2, 0.118, -0.205], [X0 - 0.125, 0.136, -0.21], [X0 - 0.078, 0.175, -0.19], [X0 - 0.05, 0.236, -0.135], [X0 - 0.032, 0.284, -0.082], [X0 - 0.022, 0.312, -0.04]], [[X0 - 0.022, 0.418, -0.06], [X0 - 0.046, 0.4185, -0.0605], [X0 - 0.068, 0.432, -0.076], [X0 - 0.083, 0.47, -0.112], [X0 - 0.092, 0.524, -0.152], [X0 - 0.128, 0.562, -0.175], [X0 - 0.2, 0.572, -0.18]]].map(souple_), RD = 0.0195;
 const CLAIRE = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, transparent: true, opacity: 0.5, depthWrite: false }), FROIDE = 0x35a7e8, CHAUDE = 0xf0813a; CLAIRE.userData.net = true;
 /** Collier serré sur un bout de durite : c, son chemin ; u, sa place de 0 à 1. */
-const collier = (c, u) => { const q = revol([[-0.005, RD], [-0.005, RD + 0.0035], [0.005, RD + 0.0035], [0.005, RD]], M.zingue, { n: 18 }); q.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), c.getTangentAt(u)); c.getPointAt(u, q.position); return q; };
+const collier = (c, u) => { const q = revol([[-0.005, RD], [-0.005, RD + 0.0035], [0.005, RD + 0.0035], [0.005, RD]], M.zingue, { n: 14 }); q.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), c.getTangentAt(u)); c.getPointAt(u, q.position); return q; };
 function durites(P, C) {
-  const g = fondre(...C.flatMap((c, i) => [maille(new THREE.TubeGeometry(c, 20, RD, 12), teinte(i ? CHAUDE : FROIDE)), ...[0, 1].map((k) => { const q = collier(c, i); q.material = teinte(0x1c1f23); q.scale.set(1 + k * 0.4, 1 - k * 0.14, 1 - k * 0.14); return q; })])); g.material = CLAIRE; g.castShadow = false; P('Durites du radiateur', horsTaille(g));
+  const g = fondre(...C.flatMap((c, i) => [maille(new THREE.TubeGeometry(c, 18, RD, 11), teinte(i ? CHAUDE : FROIDE)), ...[0, 1].map((k) => { const q = collier(c, i); q.material = teinte(0x1c1f23); q.scale.set(1 + k * 0.4, 1 - k * 0.14, 1 - k * 0.14); return q; })])); g.material = CLAIRE; g.castShadow = false; P('Durites du radiateur', horsTaille(g));
 }
 /** Devant : poulie du vilebrequin, courroie, pompe à eau et ventilateur ; souffle : le ventilateur est au bout du moteur. Rend la poulie du bas, qui tourne avec le vilebrequin, les chemins de l'eau dans les durites, et tourner(angle). */
 function avant(P, X0, m, { place, souffle }) {
   const clos = estFerme(), C = chemins(X0), x = X0 - 0.094, yV = 0.33, rP = 0.062, rV = (rP * 14) / 18, // dix-huit quatorzièmes : les sept pales retombent sur elles-mêmes tous les deux tours
      courroie = (e) => stade(rP + e, rV + e, [yV, 0], 16), poulie = (r) => revol([[x - 0.011, 0.012], [x - 0.011, r + 0.003], [x - 0.008, r - 0.0015], [x + 0.008, r - 0.0015], [x + 0.011, r + 0.003], [x + 0.011, 0.012]], M.sombre, { n: 32 });
-  const fixes = [plaque(courroie(0.0035), x - 0.0072, x + 0.0072, NOIR, [courroie(-0.0012)]), en(revol(arrondir([[X0 - 0.0005, 0], [X0 - 0.0005, 0.058], [X0 - 0.03, 0.055], [X0 - 0.042, 0.026], [x + 0.014, 0.022], [x + 0.014, 0]], 0.004, 1), FONTEALU, { n: 28 }), 0, yV), ...(clos ? [plaque(stade(0.078, 0.138, [YCAME, ZCAME]), X0 - 0.03, X0 - 0.0005, M.sombre)] : []), collier(C[0], 0.955),
+  const fixes = [lisser(plaque(courroie(0.0035), x - 0.0072, x + 0.0072, NOIR, [courroie(-0.0012)])), en(revol(arrondir([[X0 - 0.0005, 0], [X0 - 0.0005, 0.058], [X0 - 0.03, 0.055], [X0 - 0.042, 0.026], [x + 0.014, 0.022], [x + 0.014, 0]], 0.004, 1), FONTEALU, { n: 28 }), 0, yV), ...(clos ? [plaque(stade(0.078, 0.138, [YCAME, ZCAME]), X0 - 0.03, X0 - 0.0005, M.sombre)] : []), collier(C[0], 0.955),
     ...(clos && !place ? C.flatMap((c, i) => [maille(new THREE.TubeGeometry(c, 20, RD, 12), NOIR), collier(c, i)]) : [])];
   P("Sortie d'eau chaude", fondre(en(revol(arrondir([[X0 + 0.035, 0], [X0 + 0.035, 0.03], [X0 - 0.012, 0.03], [X0 - 0.016, 0.022], [X0 - 0.04, 0.0185], [X0 - 0.04, 0]], 0.004, 1), FONTEALU, { n: 18 }), 0, 0.418, -0.06), collier(C[1], 0.032)));
   const pales = Array.from({ length: 7 }, (_, i) => { const q = maille(PALE, NOIR); q.rotation.x = (i / 7) * TAU; q.position.x = x - 0.041; return q; });
@@ -562,11 +563,16 @@ function avant(P, X0, m, { place, souffle }) {
 const parExemplaire = (clair, plus) => { const m = new THREE.MeshStandardMaterial(plus); m.userData.net = true; m.customProgramCacheKey = () => `groupes-ton-${clair}`;
   m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec3 aTon; varying vec3 vTon;\nvoid main() {\n vTon = aTon;'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vTon;\nvoid main() {').replace('#include <color_fragment>', 'diffuseColor.rgb = vTon;').replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vTon * ${clair};`); }; return m; };
 const colorer = (o, i, c) => { const q = o.geometry.attributes.aTon; q.setXYZ(i, c.r, c.g, c.b); q.needsUpdate = true; }, avecTon = (g, n) => { g.setAttribute('aTon', new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)); return g; };
-const GAZ = parExemplaire('0.42', { roughness: 0.7, transparent: true, opacity: 0.8, depthWrite: false }), BILLE = parExemplaire('0.12', { roughness: 0.45 });
+const GAZ = parExemplaire('0.42', { roughness: 0.7, transparent: true, opacity: 0.8, depthWrite: false });
 const TEMPS = [[0, 0xff9a2e], [0.012, 0xffe27a], [0.05, 0xffc43a], [0.11, 0xf0812c], [0.19, 0xa9755a], [0.25, 0x85817f], [0.49, 0x85817f], [0.515, 0x6fc4ea], [0.75, 0x6fc4ea], [0.84, 0xb4dcea], [0.91, 0xf3e0b4], [0.965, 0xfab65c], [1, 0xff9a2e]].map(([p, c]) => [p, new THREE.Color(c)]);
 const couleurGaz = (p, c) => { let i = 1; while (TEMPS[i][0] < p) i++; const [a, A] = TEMPS[i - 1], [b, B] = TEMPS[i]; return c.lerpColors(A, B, (p - a) / (b - a)); };
 const BLEUAIR = new THREE.Color(0x3fb2e6), FUMEES = new THREE.Color(0x8f8a86), EAUVIVE = new THREE.Color(0x8fd4ff), EAUTIEDE = new THREE.Color(0xffa868);
-const ICO = (() => { const g = new THREE.IcosahedronGeometry(1, 0); g.setAttribute('normal', g.attributes.position.clone()); return g; })(); // vingt facettes, éclairées comme une bille
+/** Grain rond : un disque de dix triangles tourné vers l'œil, que la lumière traite comme une sphère. Rond de près, et deux fois plus léger qu'une bille à vingt facettes. */
+const ROND = (() => { const g = new THREE.BufferGeometry(), p = Array.from({ length: 12 }, (_, i) => [...polaire(1, (i * TAU) / 12), 0]).flat(), f = Array.from({ length: 10 }, (_, i) => [0, i + 1, i + 2]).flat(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Array.from({ length: 12 }, () => [0, 0, 1]).flat(), 3)); g.setIndex(f); return g; })();
+const BILLE = (() => { const m = parExemplaire('0.12', { roughness: 0.45, side: THREE.DoubleSide }), ton = m.onBeforeCompile; m.customProgramCacheKey = () => 'groupes-grain';
+  m.onBeforeCompile = (s) => { ton(s);
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec2 vRond;\nvoid main() {\n vRond = position.xy;').replace('#include <begin_vertex>', '#include <begin_vertex>\n { mat3 q = mat3(modelViewMatrix) * mat3(instanceMatrix); vec3 c = (modelViewMatrix * instanceMatrix * vec4(0., 0., 0., 1.)).xyz; transformed = transpose(q) * (vec3(position.xy, 0.) - normalize(c)) / length(q[0]); }');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vRond;\nvoid main() {').replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = vec3(vRond, sqrt(max(0., 1. - dot(vRond, vRond)))); nonPerturbedNormal = normal;'); }; return m; })();
 /** Gaz, gazole et grains qui passent aux soupapes ; E : embiellage, V : soupapes, suite : phase de chaque cylindre à l'angle a, eaux : chemins de l'eau dans les durites. Rend tourner(angle). */
 function cylindres(P, xb, E, V, suite, eaux) {
   const clos = estFerme(); if (clos) return () => {};
@@ -579,7 +585,7 @@ function cylindres(P, xb, E, V, suite, eaux) {
   // gazole : huit jets partent du nez de l'injecteur vers le bol du piston
   const jet = fondre(...Array.from({ length: 8 }, (_, i) => { const g = new THREE.ConeGeometry(0.0042, 0.034, 7, 1, true).translate(0, -0.017, 0).rotateZ(68 * RAD), q = maille(g, teinte(0xfff0b0, 0.5)); q.rotation.y = ((i + 0.25) * TAU) / 8; return q; })).geometry, jets = exemplaires(jet, new THREE.MeshStandardMaterial({ color: 0xffe9a0, emissive: 0xc07a10, roughness: 0.5, side: THREE.DoubleSide }), n); jets.castShadow = false; jets.userData.net = true; P('Gazole injecté', jets);
   // grains : neuf par soupape, puis l'eau qui monte entre les chemises et se réchauffe, puis celle des durites
-  const K = 9, W = 5, D = 8, nv = V.length * K, ne = nv + (n + 1) * W, N = ne + eaux.length * D, pistes = eaux.map((q) => Array.from({ length: 41 }, (_, i) => q.getPointAt(i / 40))), grains = exemplaires(avecTon(ICO, N), BILLE, N); grains.castShadow = false; grains.userData.flux = true;
+  const K = 9, W = 5, D = 8, nv = V.length * K, ne = nv + (n + 1) * W, N = ne + eaux.length * D, pistes = eaux.map((q) => Array.from({ length: 41 }, (_, i) => q.getPointAt(i / 40))), grains = exemplaires(avecTon(ROND, N), BILLE, N); grains.castShadow = false; grains.userData.flux = true;
   for (let i = 0; i < N; i++) colorer(grains, i, i < nv ? (V[Math.floor(i / K)].adm ? BLEUAIR : FUMEES) : i < ne + D ? EAUVIVE : EAUTIEDE); P('Air, gaz brûlés et eau qui passent', horsTaille(grains));
   const p3 = [0, 0, 0], chemin = (v, u, k, bas) => { // du collecteur au cylindre : le long du conduit, autour de la queue, puis entre la tête et son siège
     const s = (k % 2 ? 1 : -1) * (0.65 + 0.35 * Math.sin(k * 5.1)), w = Math.cos(k * 2.3); if (u < 0.45) { const q = u / 0.45; p3[0] = v.x + s * 0.008; p3[1] = 0.402 + w * 0.006; p3[2] = -0.115 + q * 0.119; } else if (u < 0.72) { const q = (u - 0.45) / 0.27; p3[0] = v.x + s * (0.008 + 0.016 * q * q); p3[1] = 0.402 + w * 0.006 * (1 - q) - q * (0.402 - DESSOUS + 0.002); p3[2] = 0.004; } else { const q = (u - 0.72) / 0.28; p3[0] = v.x + s * (0.024 + (Math.sign(s) === Math.sign(E.X[v.i] - v.x) ? 0.02 : 0.002) * q); p3[1] = DESSOUS - 0.002 - q * (DESSOUS - 0.006 - bas) * 0.85; p3[2] = 0.004; } };
@@ -602,8 +608,8 @@ function flanc(P, X0, m, X) {
   P("Rampe et tubes d'injection", fondre(foret('x', X[0] - 0.03, X.at(-1) + 0.045, 0.0095, 0.446, 0.1115, M.zingue, 14), ...X.flatMap((x) => [tube_([[x + 0.014, 0.448, 0.1115], [x + 0.014, 0.476, 0.114], [x + 0.008, 0.497, 0.108], [x, 0.502, 0.09]], 0.003, M.acier, 12, 6), foret('y', 0.45, 0.464, 0.0055, x + 0.014, 0.1115, M.zingue, 6), foret('z', 0.088, 0.1, 0.0068, x, 0.502, M.zingue, 6)])));
   P('Démarreur', fondre(en(barre(-0.17, -0.02, 0.04, M.sombre), 0, 0.1, 0.19), en(barre(-0.02, 0.0005, 0.034, FONTEALU), 0, 0.1, 0.19), en(barre(-0.13, -0.02, 0.021, M.sombre), 0, 0.157, 0.195), en(barre(-0.146, -0.13, 0.006, M.cuivre), 0, 0.157, 0.195)));
 }
-/** Moteur diesel en ligne et ses pompes en bout de vilebrequin. n : trois ou quatre cylindres ; pompes, fermees, tailles : comme sur la ligne électrique ; entieres : pompes qu'on ne coupe pas ; couleur : peinture du bloc ; tete : matière de la culasse ; ventilateur : au bout du moteur, ou ailleurs ; place : posé sur la foreuse, sans ses bouts de durite. */
-export function groupeDiesel({ P, T }, { n = 4, pompes = ['Pompe hydraulique'], fermees = null, tailles = null, couleur = 'jaune', tete = null, entieres = [], ventilateur = true, place = false }) {
+/** Moteur diesel en ligne et ses pompes en bout de vilebrequin. n : trois ou quatre cylindres ; pompes, fermees, tailles : comme sur la ligne électrique ; entieres : pompes qu'on ne coupe pas (la seconde) ; couleur : peinture du bloc ; tete : matière de la culasse (le trois cylindres est un Hatz, à culasse d'aluminium) ; ventilateur : au bout du moteur, ou ailleurs ; place : posé sur la foreuse, sans ses bouts de durite. */
+export function groupeDiesel({ P, T }, { n = 4, pompes = ['Pompe hydraulique'], fermees = null, tailles = null, couleur = n === 3 ? 'gris' : 'jaune', tete = n === 3 ? 'alu' : null, entieres = pompes.length > 1 ? [1] : [], ventilateur = true, place = false }) {
   const m = M[couleur], R = n === 3 ? 0.061 : 0.07, xb = Array.from({ length: n + 1 }, (_, j) => -0.034 - (n - j) * ENTRAXE), X0 = xb[0] - 0.034, xp = 0.145;
   // ordre d'allumage : 1-3-4-2 à quatre cylindres, 1-2-3 à trois ; un : le cylindre fait ses quatre temps un tour plus tard que son jumeau
   const dec = n === 4 ? [0, Math.PI, Math.PI, 0] : [0, TAU / 3, (2 * TAU) / 3], un = n === 4 ? [0, 0, 1, 1] : [0, 1, 0], suite = (i, a) => { const q = ((a + dec[i]) / TAU + un[i]) / 2; return q - Math.floor(q); };
