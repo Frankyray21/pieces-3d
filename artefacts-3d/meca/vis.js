@@ -78,12 +78,14 @@ function regime(t) {
   const u = (t < 1200 ? t : t - 1189.2) % 12; z.c = 4 * DENT * (course(u, 1.4, 5.3) - course(u, 7.5, 11.4)) - 2 * DENT; z.k = -1 + 2 * (part(u, 0.8, 1.4) - part(u, 6.9, 7.5)); z.p = borne((u - 0.3) / 0.2) - borne((u - 5.4) / 0.2) + borne((u - 6.3) / 0.2) - borne((u - 11.5) / 0.2); z.f = part(u, 0.4, 0.8) - part(u, 5.5, 5.9) + part(u, 6.4, 6.8) - part(u, 11.6, 12); return z;
 }
 
-/** Points de contact dans le plan de la vis, quand le filet pousse vers + : ils glissent sur la ligne d'action, inclinée de 20 degrés, tant que la dent et le filet s'atteignent. */
+/** Points de contact dans le plan de la vis, quand le filet pousse vers + : ils glissent sur la ligne d'action, inclinée de 20 degrés, tant que la dent et le filet s'atteignent. Deux exemplaires sans taille gardent la même boîte au gros plan, qu'il y ait un contact ou deux. */
 function toucher(o, c) {
   const co = Math.cos(20 * RAD), si = Math.sin(20 * RAD); let n = 0;
   for (let i = -3; i <= 3 && n < 3; i++) { const s = (RP * (((c % DENT) + DENT) % DENT) + (i - 0.2435) * PAS) * co; if (s > -15.3 && s < 17.4) o.placer(n++, 0.9 * K, (RP - s * si) * K, s * co * K, 0, UN); }
-  for (; n < 3; n++) o.placer(n, 0, RP * K, 0, 0, RIEN); o.fini();
+  for (; n < 3; n++) o.placer(n, 0, RP * K, 0, 0, RIEN);
+  for (const e of BORDS) o.placer(n++, 0, (RP + 9 * e) * K, 19 * e * K, 0, RIEN); o.fini();
 }
+const BORDS = [-1, 1];
 
 /* ---------- La couronne et ses deux lignes de vis ---------- */
 const NR = 61, RX = 60.2, RR = 183.2, RD = 7.95; // rouleaux : nombre par rang, centre (x, rayon) et rayon, supposés
@@ -163,7 +165,8 @@ export function visCouronne({ P, T }, { type = 'lp12', m = type === 'dr600' ? M.
   const vis4 = (o) => couronneVis({ n: 4, r: 49 * K, x: -202 * K, sens: -1, d: 9 * K, genre: 'chc', rondelle: false, m: M.sombre, o });
   const traits = ferme ? [] : [[-190.5, 44.2, 62], [205.8, 50.2, 67]].map(([x, r0, r1]) => disque(x, x + 1, r0, r1, M.sombre, { a0: Math.PI - 0.006, da: Math.PI + 0.012, n: 36, coupe: M.sombre })); // joint du couvercle et cales de réglage : des traits dans la coupe
   const piquer = (a) => groupe(...[-160, 10, 178].map((x, i) => { const [y, z] = polaire(1, a * RAD), g = groupe(i === 1 ? tour([[0, 0], [0, 6], [5, 6], [5, 3.4], [10, 3.4], [12, 2], [12, 0]], M.usine, { n: 6 }, 0) : tour([[-1, 0], [-1, 9], [1.6, 9], [1.6, 4.6], [-0.4, 4.6], [-0.4, 0]], M.sombre, { n: 20 }, 0)); g.quaternion.setFromUnitVectors(AXE, _v.set(0, y, z)); g.position.set(x * K, y * 68 * K, z * 68 * K); return g; }));
-  P('Carter de la couronne', souder(groupe(carter(type, m, ferme), ligne(1, vis4(ferme ? null : OH), ...traits, ...(ferme ? [piquer(40)] : [])), ligne(-1, vis4(null), piquer(140)))));
+  const plaqueS = (x, a) => [[x, x + 62, 67.4, 69, a, 27, M.usine], [x + 4, x + 58, 68.6, 69.4, a + 2.5, 22, M.sombre]].map(([x0, x1, r0, r1, b, da, q]) => disque(x0, x1, r0, r1, q, { a0: b * RAD, da: da * RAD, n: 96, coupe: q })); // plaque signalétique, pliée sur le tube
+  P('Carter de la couronne', souder(groupe(carter(type, m, ferme), ligne(1, vis4(ferme ? null : OH), ...traits, ...(ferme ? [piquer(40), ...plaqueS(-118, 52)] : [])), ligne(-1, vis4(null), piquer(140), ...(ferme ? [] : plaqueS(-184, 66))))));
   const levre = (s, o) => revol(mm([[73.5, 169.6], [73.5, 173.4], [81.8, 173.4], [81.8, 171], [77.5, 170.4], [79.6, 167.6]].map(([x, r]) => [s * x, r])), M.joint, { n: 72, ...o, coupe: M.joint });
   P('Joints à lèvre', souder(groupe(levre(-1), ...(ferme ? [levre(1)] : [levre(1, { a0: 113 * RAD, da: 196 * RAD }), levre(1, { a0: 51 * RAD, da: 16 * RAD })]))));
 
@@ -172,7 +175,7 @@ export function visCouronne({ P, T }, { type = 'lp12', m = type === 'dr600' ? M.
   const bagueI = groupe(corpsB), entieres = ferme ? null : dents(17, 172, M.usine), sciees = ferme ? null : dentsSciees(), secteur = { a0: -51 * RAD, da: 102 * RAD, n: 84 }; const couronneD = ferme ? null : groupe(entieres, sciees);
   const bagueS = ferme ? null : souder(groupe(tour(PB, M.acier, { a0: 51 * RAD, da: 258 * RAD, n: 84, coupe: SCIE }, 0), tour([[-80, 150], [-80, 167.5], [-64.6, 167.5], [-47.9, 184.2], [-40, 184.2], [-34, 174], [-0.6, 174], [-0.6, 132], [-70, 146]], M.acier, { ...secteur, coupe: SCIE }, 0), maille(new THREE.RingGeometry(132 * K, 174 * K, 60, 1, 39 * RAD, 102 * RAD).rotateY(Math.PI / 2).translate(0.15 * K, 0, 0), SCIE))); P('Bague intérieure', bagueI, ...(bagueS ? [bagueS] : [])); if (couronneD) P('Dents de la couronne', couronneD);
   const trait = maille(new THREE.BoxGeometry(1 * K, 34 * K, 4 * K).translate(92.6 * K, 147 * K, 0), JAUNE), marque = souder(groupe(trait, ...(sciees ? [sciees.userData.marque] : []))), peinture = marque.children[0].geometry; P('Trait de peinture', marque); // la dent marquée ne se voit que sciée, le trait de la face avant le reste du temps
-  const contact = ferme ? null : exemplaires(new THREE.SphereGeometry(2.3 * K, 9, 6), REPERE, 3); if (contact) { contact.castShadow = false; P('Contact', contact); }
+  const contact = ferme ? null : exemplaires(new THREE.SphereGeometry(2.3 * K, 9, 6), REPERE, 5); if (contact) { contact.castShadow = false; P('Contact', contact); }
 
   // Deux rangs de rouleaux inclinés à 45 degrés, entre la bague et le carter
   const roule = groupe(); if (!ferme) {
