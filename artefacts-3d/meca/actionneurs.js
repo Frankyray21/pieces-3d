@@ -1,8 +1,8 @@
 // Actionneurs rotatifs : à piston hélicoïdal (DU311, feuille P080) et à deux crémaillères (DU311, feuilles P172 et P174).
 // Chaque fonction reçoit P (pose une pièce nommée), T (enregistre un mouvement en fonction du temps, en secondes) et ses options.
 import * as THREE from 'three';
-import { M, RAD, TAU, arrondir, bague, cercle, estFerme, groupe, horsTaille, huileSuivie, maille, ouvert, part, phase, plaque, polaire, revol, stade, teinter, volume } from './outils.js';
-import { couronneVis, ecrou, plaquette, semis, souder, vis } from './quincaillerie.js';
+import { M, RAD, TAU, arrondir, bague, cercle, denture, estFerme, exemplaires, groupe, horsTaille, huileSuivie, maille, ouvert, part, phase, plaque, polaire, revol, stade, teinter, volume } from './outils.js';
+import { conique, couronneVis, ecrou, plaquette, semis, souder, vis } from './quincaillerie.js';
 import { bloc, foret, pave, quartier, soustraire, unir } from './solide.js';
 import { boyau, filetMobile, tailler } from './appoints.js';
 
@@ -140,8 +140,172 @@ function helice({ P, T }, { charge = 'Bras', place = false }) {
   });
 }
 
-/** Actionneur rotatif : 'helice' (piston hélicoïdal) ou 'cremaillere' (deux crémaillères sur un pignon). charge : nom de ce qu'il fait tourner. */
-export function actionneur(api, options = {}) { return helice(api, options); }
+/* ---------- Deux crémaillères ---------- */
+// Cotes en millimètres, relevées sur les coupes A-A et B-B de P172 et P174. L'échelle vient des chiffres de P174 : 25 000 pi·lb à 2 800 psi et 1 tr/min pour
+// 2,9 gal/min donnent 108 po³ par radian, soit un alésage de 5 po et un pignon de 22 dents (4 dents par pouce de diamètre), celui que la coupe A-A montre.
+// La même coupe laisse aux pistons 247 mm de chaque côté du milieu ; un tour complet, celui de la fiche Sandvik, en demande 219.
+// X : le long des crémaillères ; Y : de l'une à l'autre ; Z : l'arbre, la bride de sortie derrière (-Z) et le fond fermé devant (+Z).
+const C = 0.0016, mm = (v) => v * C, K = { ya: 88.9, rp: 69.85, mo: 6.35, z: 22 }, XS = [-63.5, 0, 63.5];
+// court : ce qu'on retire à chaque tube ; creux : rang du dernier creux de la crémaillère ; course : de chaque côté du milieu ; coudes : leur hauteur sur chaque fond.
+// La Cubex 5200 (F08, repère 15) a la même boîte, des tubes plus courts, deux tourillons, et aucune valve d'équilibrage sur son schéma (F19, repère 23) : proportions du dessin, dedans supposé.
+const FORMATS = { du311: { court: 0, creux: 14, course: 219.4, coudes: [96, 137], valves: true }, cubex: { court: 200, creux: 9, course: 109.7, coudes: [118.5], valves: false } };
+const rond = (c, m, o = {}, r = 1.2) => revol(arrondir(c.map(([x, y, a]) => [mm(x), mm(y), mm(a ?? r)]), 0, 2), m, { n: 60, ...o });
+const surZ = (...o) => { const g = groupe(...o); g.rotation.y = -Math.PI / 2; return g; }; // pièce d'axe X couchée sur l'arbre : son +X va vers l'œil
+const debout = (...o) => { const g = groupe(...o); g.rotation.z = Math.PI / 2; return g; }; // pièce d'axe X redressée : son +X va vers le haut
+const OX = ouvert(-180, 0), OZ = ouvert(0, 180); // moitié enlevée : du côté +X pour une pièce de l'arbre (coupe B-B), du côté de l'œil pour une pièce d'axe X (coupe A-A)
+/** Maille à partir de listes de points et de normales (en mm) et de triangles. */
+const toile = (P, N, I, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.map(mm), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I); return maille(g, m); };
+/** Peinture lisse : le grain de fonte de la matière grise, quatre fois plus serré, ne fait plus de carrés sur une plaque usinée vue de près. Après souder seulement. */
+const lisse = (o) => { o.traverse((c) => { if (c.isMesh && c.material === M.gris) { c.geometry.scale(4, 4, 4); c.scale.multiplyScalar(0.25); } }); return o; };
+/** Paroi brillante d'un tube, visible du dedans seulement : vu de dos, le tube en verre laisse voir son piston. */
+const alesage = (x0, x1, r, o) => { const n = o.da ? 30 : 60, P = [], N = [], I = []; for (let i = 0; i <= n; i++) { const [y, z] = polaire(1, (o.a0 || 0) + ((o.da || TAU) * i) / n); for (const x of [x0, x1]) { P.push(x, y * r, z * r); N.push(0, -y, -z); } if (i < n) I.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); } return toile(P, N, I, M.usine); };
+/** La même pièce aux quatre coins, en miroir, soudée en une seule. */
+const aux4 = (f) => souder(groupe(...[[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => { const g = f(); g.scale.set(a, b, 1); return g; })));
+/** La même pièce répétée k fois et mobile : un seul dessin. */
+const serie = (o, k) => { const q = souder(groupe(o)).children[0]; return exemplaires(q.geometry, q.material, k); };
+/** Foret d'axe 'y' ou 'z' tourné d'un demi-pan : aucune de ses arêtes ne tombe dans le plan x = 0. */
+const foretX = (axe, a, b, r, x = 0, n = 66) => { const o = foret(axe, mm(a), mm(b), mm(r), 0, 0, M.usine, n); o.rotation[axe] = TAU / (2 * n); o.position.x = mm(x); return o; };
+const devant = () => pave(mm(-790), mm(790), mm(-215), mm(215), 0, mm(260), M.coupe);
+
+/** Boîtier : un cube percé de deux tunnels pour les crémaillères et d'un grand alésage pour l'arbre et ses roulements. ou : '' (fermé), 'z' (coupe A-A) ou 'x' (coupe B-B) ; vis : trous des vis de réglage et leur rond de métal nu. */
+const boitier = (ou, vis) => tailler(['crémaillères : boîtier', ou, vis], () => {
+  const X = (a, b, r, s) => foret('x', mm(a), mm(b), mm(r), s * mm(K.ya), 0, M.usine, 66), cube = bloc(mm(-178), mm(178), mm(-171), mm(171), mm(-152), mm(152), mm(5), M.gris, mm(2));
+  return soustraire(vis ? unir(cube, foretX('y', 160, 177, 105), foretX('y', -177, -160, 105)) : cube, ...[1, -1].flatMap((s) => [X(-180, 180, 63.5, s), X(143, 180, 73.2, s), X(-180, -143, 73.2, s)]), foretX('z', -153, 153, 127),
+    ...(vis ? XS.map((x) => foretX('y', -180, 180, 9.7, x, 30)) : []), ...(ou === 'z' ? [devant()] : ou ? [pave(0, mm(260), mm(-215), mm(215), mm(-190), mm(190), M.coupe)] : []));
+});
+/** Un des quatre fonds et son petit passage vers le tube. valve : l'alésage et l'encoche de la valve d'équilibrage ; sans elle, le passage tourne vers le coude, derrière. */
+const fond = (ou, valve) => tailler(['crémaillères : fond', ou, valve], () => soustraire(bloc(mm(719.6), mm(769), mm(0.6), mm(177), mm(-102), mm(102), mm(5), M.gris, mm(1.5)), foret('x', mm(715), mm(729), mm(73.2), mm(K.ya), 0, M.usine, 66), foret('x', mm(715), mm(749), mm(3.4), mm(118.5), 0, M.usine, 30),
+  ...(valve ? [foret('y', mm(88), mm(180), mm(12), mm(749), 0, M.usine, 30), pave(mm(731), mm(780), mm(154), mm(190), mm(-18), mm(18), M.gris)] : [foret('z', mm(-104), mm(3), mm(4.4), mm(749), mm(118.5), M.usine, 18)]), ...(ou ? [devant()] : [])));
+/** Bride carrée d'un tube, percée au diamètre du tube. */
+const bride = (ou) => tailler(['crémaillères : bride', ou], () => soustraire(bloc(mm(178.7), mm(216), mm(0.6), mm(177), mm(-102), mm(102), mm(5), M.gris, mm(1.5)), foret('x', mm(170), mm(230), mm(73.3), mm(K.ya), 0, M.usine, 66), ...(ou ? [devant()] : [])));
+
+const RB = 62, large = (y) => Math.sqrt(RB * RB - y * y); // barre ronde : demi-largeur à la hauteur y au-dessus de son axe
+/** Crémaillère : une barre ronde de -l à +l, aplatie dans le dos (37,9 mm de son axe) et dentée de l'autre côté, du creux -n au creux +n ; le rond de la barre arrête chaque dent. */
+function barreDentee(l, n) {
+  const p = Math.PI * K.mo, t = Math.tan(20 * RAD), a = p / 4 + K.mo * t + 0.12, b = p / 4 - 7.35 * t + 0.12, bas = -25.4, creux = -11.7, dos = 37.9, L = [[-l, bas]], P = [], N = [], I = [];
+  for (let k = -n; k <= n; k++) { const m = [(a + b) / 2, (bas + creux) / 2]; L.push([k * p - a, bas], [k * p - m[0], m[1]], [k * p - b, creux], [k * p + b, creux], [k * p + m[0], m[1]], [k * p + a, bas]); } L.push([l, bas]);
+  const face = (Q, normale) => { // polygone convexe, tourné du côté de sa normale
+    const v = P.length / 3, [u, w] = [1, 2].map((i) => Q[i].map((c, j) => c - Q[0][j])), c = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], n0 = normale(Q[0]), sens = c[0] * n0[0] + c[1] * n0[1] + c[2] * n0[2] > 0;
+    for (const q of Q) { P.push(...q); N.push(...normale(q)); } for (let i = 1; i < Q.length - 1; i++) I.push(v, ...(sens ? [v + i, v + i + 1] : [v + i + 1, v + i]));
+  };
+  const rondeur = ([, y, z]) => [0, y / RB, z / RB], sous = creux + 0.5; // les joues des dents montent un peu sous la première bande du rond : aucune fente, et aucun triangle plus fin qu'un pixel
+  L.slice(1).forEach(([x1, y1], i) => {
+    const [x0, y0] = L[i], d = Math.hypot(x1 - x0, y1 - y0), plat = [(y1 - y0) / d, -(x1 - x0) / d, 0], e = y0 === y1 ? 0.04 : 0; face([[x0, y0, -large(y0) - e], [x1, y1, -large(y1) - e], [x1, y1, large(y1) + e], [x0, y0, large(y0) + e]], () => plat);
+    if (y0 < creux || y1 < creux) for (const s of [-1, 1]) face([[x0, y0, s * large(y0)], [x1, y1, s * large(y1)], ...[[x1, y1], [x0, y0]].filter(([, y]) => y < creux).map(([x]) => [x, sous, s * (large(sous) - 0.03)])], rondeur);
+  });
+  const Y = Array.from({ length: 11 }, (_, i) => creux + ((dos - creux) * i) / 10); for (const s of [-1, 1]) for (let i = 0; i < 10; i++) face([[-l, 1], [-l, 0], [l, 0], [l, 1]].map(([x, j]) => [x, Y[i + j], s * large(Y[i + j])]), rondeur);
+  face([[-l, dos, -large(dos)], [l, dos, -large(dos)], [l, dos, large(dos)], [-l, dos, large(dos)]], () => [0, 1, 0]);
+  for (const s of [-1, 1]) face([bas, ...Y].map((y) => [s * l, y, large(y)]).concat([...Y].reverse().concat(bas).map((y) => [s * l, y, -large(y)])), () => [s, 0, 0]);
+  return toile(P, N, I, M.acier).geometry;
+}
+/** Tronçons d'huile de deux boyaux qui vont ensemble, en un seul dessin. */
+function filetPaire(trajets, m, r) {
+  const L = trajets.map((a) => filetMobile({ a }, m, r)), o = exemplaires(L[0].geometry, m, L[0].count + L[1].count), v = new THREE.Matrix4(); o.castShadow = false; o.userData.flux = true;
+  o.avancer = (n) => { let k = 0; for (const f of L) { f.avancer(n); for (let i = 0; i < f.count; i++) { f.getMatrixAt(i, v); o.setMatrixAt(k++, v); } } o.instanceMatrix.needsUpdate = true; }; o.avancer(0); return o;
+}
+/** Coude de 3/8 po vissé au dos d'un fond, à la hauteur y, le nez vers le milieu de l'actionneur (P174, repère 35 : deux par fond). */
+function petitCoude(x, y) {
+  const c = new THREE.CatmullRomCurve3([[0, 0], [0, -17], [-3, -23], [-10, -25], [-24, -25]].map(([a, b]) => new THREE.Vector3(mm(a), 0, mm(b))), false, 'catmullrom', 0.3), tour = (r, l, n) => new THREE.CylinderGeometry(mm(r), mm(r), mm(l), n);
+  const g = groupe(maille(new THREE.TubeGeometry(c, 9, mm(6.5), 9), M.zingue), maille(tour(10.5, 9, 6).rotateX(Math.PI / 2).translate(0, 0, mm(-4.5)), M.zingue), maille(tour(7.6, 13, 10).rotateZ(Math.PI / 2).translate(mm(-26), 0, mm(-25)), M.zingue)); g.position.set(mm(x), mm(y), mm(-102)); return g;
+}
+
+function cremaillere({ P, T }, { charge = 'Support du mât', place = false, modele = 'du311' }) {
+  const F = FORMATS[modele], clos = estFerme(), G = groupe, scenes = [[], []], dans = (k, o) => { scenes[k].push(o); return o; }; // pièces de la coupe A-A seulement (0), de la coupe B-B seulement (1)
+  const peindre = (o) => { if (modele === 'cubex') o.traverse((c) => { if (c.isMesh && c.material === M.gris) c.material = M.rouge; }); return o; }; // rouge sur la feuille F08 ; la DU311 n'est dessinée qu'au trait
+  const yA = mm(K.ya), ox = clos ? {} : { a0: OX.a0, da: OX.da }, oz = clos ? {} : { a0: OZ.a0, da: OZ.da }, mur = 719.5 - F.court, butee = mur + 9.4, xv = 749 - F.court, xp = 434.7 - F.court / 2; // face du fond, bout du tube dans son lamage, milieu du fond, milieu d'un piston à mi-course
+  const recule = (o) => { o.position.x = mm(-F.court); return G(o); }, surValve = (...o) => { const g = debout(...o); g.position.x = mm(xv); return G(g); }; // pièce d'un fond ; pièce d'axe X redressée au milieu d'un fond
+
+  // Ce qui ne bouge pas : boîtier, fond fermé, tubes pris entre deux brides et leurs fonds
+  const fermeDevant = () => souder(surZ(peindre(rond([[146.5, 0], [146.5, 126, 0], [152.6, 126, 0], [152.6, 170], [170, 170, 2.5], [170, 0]], M.gris, ox)), couronneVis({ n: 12, r: mm(152), x: mm(170), a0: RAD * 15, d: mm(15.9), o: clos ? null : OX }), rond([[170, 0], [170, 5], [176, 5], [180, 3], [180, 0]], M.zingue, { n: 12 }, 0)));
+  const bouche = (s) => { const b = bague(mm(-177), mm(-175), 0, mm(63.4), M.usine, { n: 40 }); b.position.y = s * yA; return b; }; // le fond du tunnel, derrière la coupe B-B
+  const pastille = (x, y, z) => { const d = maille(new THREE.CylinderGeometry(mm(8.5), mm(8.5), mm(0.8), 16), M.joint); d.position.set(mm(x), mm(y), mm(z)); return d; }; // trou taraudé
+  const trous = () => souder(G(...[[134, 44], [57, 133]].flatMap(([x, z]) => [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [-171, 171].map((y) => pastille(a * x, y, b * z))))))); // ils fixent le boîtier au chariot de la DU311
+  P('Corps : boîtier', ...(clos ? [peindre(boitier('', F.valves)), fermeDevant(), ...(F.valves ? [trous()] : [])] : [dans(0, peindre(boitier('z', F.valves))), dans(1, souder(G(peindre(boitier('x', F.valves)), bouche(1), bouche(-1))))]));
+  if (!clos) P('Fond fermé', dans(1, retrancher(fermeDevant())));
+  const tetes = (x, s) => semis([[-72, 57.5], [-27.7, 89], [27.7, 89], [72, 57.5]].flatMap(([y, z]) => (clos ? [z, -z] : [-z]).map((z) => [mm(x), yA + mm(y), mm(z)])), [s, 0, 0], { d: mm(15.9), genre: 'chc', rondelle: false }); // huit vis de 5/8 po par bride
+  const clef = (a, b) => bague(mm(a), mm(b), mm(69), mm(78), M.zingue, { ...(clos ? {} : { a0: Math.PI - 0.008, da: Math.PI + 0.016 }), n: 48, coupe: M.zingue }); // clavette fendue qui retient la bride sur le tube
+  const tube = () => { const g = G(rond([[143.1, 63.6], [143.1, 72.8], [butee - 0.1, 72.8], [butee - 0.1, 63.6]], M.gris, oz, 0), alesage(142.9, butee, 63.45, oz), clef(179, 188.6), clef(mur - 10.1, mur - 0.5)); g.position.y = yA; return G(g); };
+  const duFond = () => { const g = bride(!clos); g.scale.x = -1; g.position.x = mm(mur + 177.9); return G(g); };
+  P('Corps : quatre tubes et leurs fonds', dans(0, peindre(lisse(aux4(() => G(tube(), bride(!clos), duFond(), recule(fond(!clos, F.valves)), tetes(216, 1), tetes(mur - 38.5, -1), ...F.coudes.map((y) => petitCoude(xv, y))))))));
+  if (!F.valves) P('Tourillons', souder(G(...[1, -1].map((s) => { const g = debout(rond([[171, 0], [171, 50, 0], [431, 50, 3], [431, 0]], M.acier, { n: 44 })); g.scale.x = s; return g; }))));
+
+  // Valve d'équilibrage de chaque fond : sa douille sciée, son clapet, qui se lève quand l'huile passe, et le ressort qui le referme
+  let clapet = null, rappel = null;
+  if (F.valves) {
+    const douille = () => surValve(rond([[100, 4], [100, 11.6], [112.6, 11.6], [112.6, 6.6], [108.2, 6.6], [108.2, 4]], M.zingue, { ...oz, n: 24 }, 0), rond([[124.4, 6.6], [124.4, 11.6], [153.9, 11.6], [153.9, 0], [150, 0], [150, 6.6]], M.zingue, { ...oz, n: 24 }, 0),
+      rond([[154.1, 0], [154.1, 15.2], [155.2, 16.4], [187, 16.4], [188.4, 15.2], [188.4, 10.8], [204.4, 10.8], [205.4, 9.8], [205.4, 0]], M.zingue, { n: 6 }, 0));
+    P("Valve d'équilibrage, en haut à droite", dans(0, souder(G(douille())))); P("Les trois autres valves d'équilibrage", dans(0, souder(G(...[[-1, 1], [1, -1], [-1, -1]].map(([u, v]) => { const g = douille(); g.scale.set(u, v, 1); return g; })))));
+    if (!clos) {
+      const spires = Array.from({ length: 49 }, (_, i) => new THREE.Vector3(mm(128 + (21 * i) / 48), ...polaire(mm(4.9), (i / 8) * TAU)));
+      clapet = serie(debout(rond([[105.5, 0], [105.5, 2.2], [108.2, 4], [110.6, 6.2], [127, 6.2], [127, 0]], M.laiton, { n: 18 }, 0)), 4); rappel = serie(debout(maille(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spires), 60, mm(0.95), 5), M.ressort)), 4);
+      P('Clapets des valves et leurs ressorts', dans(0, clapet), dans(0, rappel));
+    }
+  }
+
+  // Réglettes et vis de réglage : leur moitié droite disparaît avec la coupe B-B
+  const arc = Array.from({ length: 9 }, (_, i) => polaire(61, (-37 + (74 * i) / 8) * RAD)), dos = exemplaires(plaque([[37.9, -36.7], ...arc, [37.9, 36.7]].map(([y, z]) => [mm(K.ya + y), mm(z)]), mm(-41), mm(41), M.bronze).geometry, M.bronze, 4);
+  const reglage = F.valves ? serie(debout(rond([[140, 0], [140, 6], [147, 6], [148.5, 9.3], [200, 9.3], [200, 6.4], [208, 6.4], [208, 0]], M.zingue, { n: 16 }, 0), ecrou(mm(181), mm(195), mm(9.3), M.zingue, mm(16.5)), bague(mm(177.2), mm(181), mm(9.3), mm(15), M.zingue, { n: 20 })), 6) : null;
+  const deuxCotes = (o, l) => { l.forEach((x, i) => [0, Math.PI].forEach((r, j) => o.placer(2 * i + j, mm(x), 0, 0, r))); o.fini(); }; deuxCotes(dos, [-41, 41]); P('Réglettes de bronze', dos); if (reglage) { deuxCotes(reglage, XS); P('Vis de réglage', reglage); }
+
+  // Crémaillères et pistons : celle du haut va vers +X quand celle du bas va vers -X
+  const bord = (s) => Array.from({ length: 9 }, (_, i) => { const y = -11.7 + (49.6 * i) / 8; return [mm(y), mm(s * large(y))]; }), barres = dans(0, exemplaires(barreDentee(xp - 38.7, F.creux), M.acier, 2)), sciees = clos ? null : dans(1, exemplaires(plaque([...bord(1), ...bord(-1).reverse()], mm(-165), 0, M.coupe).geometry, M.coupe, 2));
+  P('Crémaillères', barres, ...(sciees ? [sciees] : []));
+  const corps = rond([[-38.2, 0], [-38.2, 62.8], [-35.5, 62.8, 0], [-35.5, 60.4, 0], [-15.5, 60.4, 0], [-15.5, 62.8, 0], [-8, 62.8, 0], [-8, 56.5, 0], [8, 56.5, 0], [8, 62.8, 0], [15.5, 62.8, 0], [15.5, 60.4, 0], [35.5, 60.4, 0], [35.5, 62.8, 0], [38.2, 62.8], [38.2, 0]], M.sombre, { n: 48 }), anneau = (a, b, m) => bague(mm(a), mm(b), mm(58), mm(63.2), m, { n: 48 });
+  const pistons = [corps, G(anneau(-35.2, -15.8, M.teflon), anneau(15.8, 35.2, M.teflon)), anneau(-7.7, 7.7, M.joint)].map((o) => dans(0, serie(o, 4))); P('Pistons', ...pistons);
+
+  // Pignon taillé dans l'arbre, roulements coniques, bride de sortie
+  const D = denture(K.z, mm(K.mo)), nd = D.length / K.z, dent = D.slice(0, nd), cy = dent.reduce((v, [y]) => v + y, 0) / nd, [cone, , roule] = conique(mm(-150), mm(-69), mm(63.5), mm(126.6), {}, 1).children, [rlx, ...cages] = roule.children, n = rlx.count;
+  const entretoise = (s) => bague(...[57.5, 68.8].map((x) => mm(s * x)).sort((a, b) => a - b), mm(62), mm(88), M.rectifie, { n: 48 }), face = (o) => { o.rotation.y = Math.PI; return o; }; // face : du roulement de derrière à celui de devant
+  const arbre = G(souder(G(plaque(D, mm(-57), mm(57), M.acier), plaque(dent.map(([y, z]) => [cy + (y - cy) * 1.05, z * 1.06]), mm(-57.5), mm(57.5), TOLE), rond([[-57, 0], [-57, 63], [-174, 63], [-350, 52.5], [-350, 0]], M.acier, {}, 0), entretoise(-1), cone.clone())));
+  if (!clos) arbre.add(dans(0, bague(mm(57.1), mm(57.9), 0, mm(61.5), M.coupe, { n: 60 })), dans(1, souder(G(rond([[57, 0], [57, 63], [151, 63, 2], [151, 0]], M.rectifie, { n: 48 }), entretoise(1), face(cone.clone())))));
+  P("Pignon taillé dans l'arbre", surZ(arbre));
+  const rouleaux = exemplaires(rlx.geometry, M.chrome, 2 * n), demi = new THREE.Matrix4().makeRotationY(Math.PI), m4 = new THREE.Matrix4(); for (let i = 0; i < n; i++) { m4.makeRotationX((i * TAU) / n); rouleaux.setMatrixAt(i, m4); m4.premultiply(demi); rouleaux.setMatrixAt(n + i, m4); } rouleaux.fini();
+  for (const c of cages) c.userData.vif = false; const cage = souder(G(...cages)), tourne = G(rouleaux, cage, ...(clos ? [] : [dans(1, face(cage.clone()))]));
+  const cuvette = (o) => rond([[-150, 126.6], [-150, 99], [-80.3, 109.2], [-80.3, 126.6]], M.rectifie, { ...o, coupe: M.rectifie }, 0);
+  P('Roulements coniques', surZ(tourne, dans(0, cuvette({}))), ...(clos ? [] : [dans(1, souder(surZ(cuvette(ox), face(cuvette({ a0: Math.PI, da: Math.PI })))))]));
+  const bouts = (a0, da) => Array.from({ length: 12 }, (_, i) => RAD * (15 + 30 * i)).filter((a) => a > a0 && a < a0 + da).map((a) => { const g = bague(mm(-383), mm(-355), 0, mm(9.5), M.zingue, { n: 10 }); g.position.set(0, ...polaire(mm(152), a)); return g; });
+  const moyeu = (o) => [rond([[-181, 63, 0], [-181, 101], [-266, 101, 0], [-266, 112, 0], [-280, 112, 0], [-280, 101, 0], [-318, 101, 0], [-323, 108, 0], [-323, 176], [-354, 176], [-354, 52.8, 0]], M.sombre, o), couronneVis({ n: 12, r: mm(152), x: mm(-323), a0: RAD * 15, d: mm(19), rondelle: false, o: clos ? null : o }), ...bouts(o.a0 || 0, o.da || TAU)];
+  const sortie = G(retrancher(souder(G(...moyeu(ox), rond([[-354.5, 0], [-354.5, 77], [-369, 77], [-369, 0]], M.sombre, { n: 48 }), couronneVis({ n: 3, r: mm(38), x: mm(-369), sens: -1, d: mm(25.4), genre: 'chc', rondelle: false }), maille(new THREE.BoxGeometry(mm(133), mm(31.7), mm(31.7)).translate(mm(-256), mm(66), 0), M.laiton)))));
+  if (!clos) sortie.add(dans(0, souder(G(...moyeu({ a0: Math.PI, da: Math.PI, coupe: M.sombre }))))); P('Bride de sortie et sa clavette', surZ(sortie));
+  const couvercle = (o) => souder(surZ(peindre(G(rond([[-152.6, 170], [-152.6, 126, 0], [-146.5, 126, 0], [-146.5, 104, 0], [-169, 104, 0], [-169, 170]], M.gris, o), rond([[-169.6, 170], [-169.6, 103.5, 0], [-262, 103.5, 0], [-262, 115, 0], [-284, 115, 0], [-284, 103.5, 0], [-296, 103.5], [-296, 176], [-257, 176], [-257, 130, 3], [-250, 126, 0], [-187, 126, 0], [-187, 170]], M.gris, o))),
+    couronneVis({ n: 12, r: mm(152), x: mm(-187), sens: -1, a0: RAD * 15, d: mm(15.9), o: o.da ? OX : null }), ...(o.da ? [bague(mm(-166), mm(-153), mm(88), mm(103.8), M.joint, { ...o, n: 48, coupe: M.joint })] : [])));
+  P('Couvercle ouvert et collier', ...(clos ? [couvercle({})] : [dans(0, couvercle({ n: 44 })), dans(1, couvercle(ox))]));
+  let br = null; if (!place) { br = plaque(stade(mm(176), mm(75), [mm(430), 0]), mm(-380.5), mm(-354.6), TOLE, [cercle(mm(82), 36), cercle(mm(36), 24, mm(430))]); P(charge, surZ(br)); }
+
+  // Huile : quatre tubes, deux par deux, chacun avec son fond ; les boyaux de démonstration arrivent derrière les fonds
+  const oh = { a0: Math.PI, da: Math.PI, coupe: M.huile }, H = [[-1, 1, 'en haut à gauche'], [1, -1, 'en bas à droite'], [1, 1, 'en haut à droite'], [-1, -1, 'en bas à gauche']].map(([sx, sy, ou]) => { const v = volume(0, mm(63), M.huile, { ...oz, n: 48, brut: true }); v.position.y = sy * yA; P(`Huile ${ou}`, dans(0, G(...pleins(v)))); return [sx, sy, v]; });
+  const passage = ([sx, sy]) => {
+    const g = rond([[butee - 0.1, 0], [butee - 0.1, 3.3], [xv - 11, 3.3], [xv - 11, 0]], M.huile, { ...oh, n: 16 }, 0); g.position.y = mm(118.5);
+    const k = G(g, F.valves ? surValve(rond([[88.5, 0], [88.5, 11.8], [99.6, 11.8], [99.6, 3.9], [108.4, 3.9], [108.4, 6.4], [113, 6.4], [113, 11.8], [124, 11.8], [124, 6.4], [126, 6.4], [126, 0]], M.huile, { ...oh, n: 20 }, 0))
+      : G(maille(new THREE.BoxGeometry(mm(8), mm(6.6), mm(4)).translate(mm(xv - 7.5), mm(118.5), mm(-2)), M.huile), maille(new THREE.CylinderGeometry(mm(4.3), mm(4.3), mm(100), 18).rotateX(Math.PI / 2).translate(mm(xv), mm(118.5), mm(-50)), M.huile))); k.scale.set(sx, sy, 1); return k;
+  };
+  const paires = [[0, 1], [2, 3]], veines = paires.map((l) => (clos ? G() : souder(G(...l.map((i) => passage(H[i])))))); P('Huile dans les fonds', dans(0, G(...pleins(...veines))));
+  const filets = [];
+  if (!place) {
+    const y0 = F.coudes[0], L = H.map(([sx, sy]) => [[xv - 29, y0, -127], [xv - 55, y0 + 1, -128], [xv - 85, y0 + 22, -131], [xv - 101, y0 + 69, -134], [xv - 105, 232, -136]].map(([x, y, z]) => [mm(sx * x), mm(sy * y), mm(z)])), cB = P('Boyaux de démonstration', dans(0, horsTaille(G(souder(G(...L.map((l) => boyau(l, mm(11), 16))))))));
+    if (huileSuivie() && !clos) for (const l of paires) { const f = filetPaire(l.map((i) => L[i]), M.huile, mm(7)); filets.push(f); cB.children[0].add(f); }
+  }
+
+  const serre = new THREE.Vector3(1, 1, 1);
+  T((t) => {
+    const b = t >= 1000, s = b ? t - 1000 : phase(t, 14) * 14, k = b && scenes[1].length ? 1 : 0; let q, av, re; // coupe B-B : un petit va-et-vient ; sinon, la course entière
+    if (b) { const p = phase(s, 7); q = -5.5 * Math.cos(p * TAU); av = p < 0.5; re = !av; } else { q = F.course * (2 * (part(s, 0.6, 5.6) - part(s, 7.4, 12.4)) - 1); av = s > 0.6 && s < 5.6; re = s > 7.4 && s < 12.4; }
+    for (const o of scenes[k]) o.visible = true; for (const o of scenes[1 - k]) o.visible = false; rouleaux.count = k ? 2 * n : n; dos.count = k ? 2 : 4; if (reglage) reglage.count = k ? 4 : 6;
+    const a = -q / K.rp, couleur = (i) => ((i ? re : av) ? M.pression : (i ? av : re) ? M.retour : M.huile);
+    for (const o of [barres, sciees]) if (o) { o.placer(0, mm(q), yA, 0); o.placer(1, mm(-q), -yA, 0, Math.PI); o.fini(); }
+    for (const o of pistons) { for (let i = 0; i < 4; i++) { const u = i < 2 ? 1 : -1; o.placer(i, mm((i % 2 ? xp : -xp) + u * q), u * yA, 0); } o.fini(); }
+    arbre.rotation.x = sortie.rotation.x = a; tourne.rotation.x = a * 0.44; if (br) br.rotation.x = a;
+    if (clapet) {
+      const leve = mm(4) * Math.max(part(s, 0.45, 0.6) - part(s, 5.6, 5.75), part(s, 7.25, 7.4) - part(s, 12.4, 12.55)); serre.y = 1 - leve / mm(21);
+      for (let i = 0; i < 4; i++) { const u = i < 2 ? 1 : -1, x = mm(i % 2 ? xv : -xv), r = i < 2 ? 0 : Math.PI; clapet.placer(i, x, u * leve, 0, r); rappel.placer(i, x, u * mm(149) * (1 - serre.y), 0, r, serre); } clapet.fini(); rappel.fini();
+    }
+    H.forEach(([sx, sy, v], i) => { const bout = mm(sx * (xp + 38.3) + sy * q), m = mm(sx * butee); v.regler(Math.min(bout, m), Math.max(bout, m), couleur(i >> 1)); }); veines.forEach((g, i) => teinter(g, couleur(i)));
+    filets.forEach((f, i) => { f.avancer(((i ? 1 : -1) * q) / 45); teinter(f, couleur(i)); });
+  });
+}
+
+/** Actionneur rotatif : 'helice' (piston hélicoïdal) ou 'cremaillere' (deux crémaillères sur un pignon ; modele : 'du311' ou 'cubex'). charge : nom de ce qu'il fait tourner. */
+export function actionneur(api, options = {}) { return (options.type === 'cremaillere' ? cremaillere : helice)(api, options); }
 actionneur.ecorche = true;
 actionneur.hors = /^(Bras|Support du mât|Boyaux de démonstration)/;
-actionneur.vue = [0.42, 0.5, 1];
+actionneur.vue = (o) => (o?.type !== 'cremaillere' ? [0.42, 0.5, 1] : estFerme() ? [0.55, 0.6, 1] : [0.24, 0.3, 1]);
