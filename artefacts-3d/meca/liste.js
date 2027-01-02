@@ -11,7 +11,8 @@ const treuil = (z1, z2, feuille, nom) => ['Treuil à câble', F.treuil, { z1, z2
 /** Treuils de la famille Wireline : moteur au bout du tambour, chaîne vers la vis du guide-câble seulement. */
 const treuilDirect = (z2, pas, feuille) => ['Treuil à câble', F.treuil, { direct: true, vis: { z1: 14, z2, pas, x: 0.27, au: [0.076, 0.228] } }, `Le moteur hydraulique est monté au bout du tambour et le tourne directement. À l'autre bout, une chaîne de 14 à ${z2} dents tourne lentement la vis à filets croisés : elle fait aller et venir le guide, qui range le câble spire contre spire.`, feuille];
 const chenille = (etages, feuille, mot = 'Moteur orbital') => ['Entraînement de chenille', E.reducteur, { etages, sortie: 'barbotin' }, `${mot}, frein à disques et ${etages === 3 ? 'trois trains' : 'trains'} épicycloïdaux : chaque étage tourne moins vite et plus fort. Le barbotin tire la chaîne et ses tuiles.`, feuille];
-const eau = (feuille, texte = '') => ['Pompe à eau à pistons', E.triplex, {}, `Le vilebrequin pousse trois plongeurs décalés d'un tiers de tour. À chaque course, le clapet du bas laisse entrer l'eau, puis celui du haut la laisse sortir sous pression.${texte}`, feuille];
+const eau = (feuille, texte = '') => ['Pompe à eau à pistons', E.triplex, {}, `Le vilebrequin pousse trois plongeurs décalés d'un tiers de tour. À chaque course, un clapet laisse entrer l'eau, puis l'autre la laisse sortir sous pression.${texte}`, feuille];
+const eauTirants = (feuille) => ['Pompe à eau à pistons', E.triplex, {}, "Le vilebrequin pousse trois pistons décalés d'un tiers de tour, chacun dans son cylindre tenu par quatre tirants. L'eau entre par un bout, traverse le piston par son clapet, puis sort sous pression par l'autre bout.", feuille];
 const marteau = ['Marteau fond de trou', F.marteau, {}, "L'air descend par les tiges, soulève le piston, puis le lance sur le taillant. L'air d'échappement sort par le taillant et remonte les déblais autour des tiges."];
 const booster = (feuille) => ["Surcompresseur d'air", E.surcompresseur, {}, "Trois cylindres en éventail sur le même maneton. Chaque piston aspire l'air de la mine par un clapet, puis le refoule à plus haute pression par l'autre."  , feuille];
 const orbital = (texte, feuille) => ['Moteur orbital', E.orbital, {}, texte, feuille];
@@ -36,36 +37,36 @@ const DR1500 = [
   pompes(['Pompe hydrostatique', 'Pompe de service'], 'P007'),
   hydro("La pompe et le moteur de la tête forment une boucle fermée. Quand le plateau de la pompe penche de l'autre côté, l'huile change de sens et la tête aussi, sans distributeur."),
   circuit({ distributeur: 'Distributeur M4-12-3' }),
-  ['Tête de rotation XBH', F.tete, { z1: 12, z2: 24, rangs: 3 }, "Moteur Rexroth à pistons, transmission Fairfield, puis chaîne triple de 12 à 24 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P012'],
+  ['Tête de rotation XBH', F.tete, { z1: 12, z2: 24, rangs: 3 }, "Moteur Rexroth à pistons, transmission Funk à quatre vitesses, puis chaîne triple de 12 à 24 dents jusqu'à la broche creuse. L'eau passe au centre, dans la tige.", 'P012'],
   mandrin('P018'), serre('P021'),
   ["Vérin d'avance de 61 po", F.avance, { type: 'corps', tete: 'Table et tête XBH' }, "La tige du vérin tient au pied du mât, du côté du trou, et le fût tire la table avec la tête.", 'P004'],
   treuilDirect(52, 0.0093, 'P014'), eau('P010'), patte("Vérin d'inclinaison et valve de retenue"),
   orbital("L'huile gonfle les chambres d'un côté du rotor et se vide de l'autre. Le rotor roule dans son anneau : un moteur lent et fort, comme celui du treuil."),
 ];
 const LP12 = [
-  ['Moteur diesel et pompe', E.groupeDiesel, { n: 4, pompes: ['Pompe à cylindrée variable'] }, "Le diesel à quatre cylindres CAT C4.4 déplace le porteur. En bout de vilebrequin, il entraîne la pompe à cylindrée variable, qui alimente les moteurs de roue.", 'P087'],
+  ['Moteur diesel et pompe', E.groupeDiesel, { n: 4, pompes: ['Pompe hydrostatique', 'Pompe à cylindrée variable'] }, "Le diesel à quatre cylindres CAT C4.4 déplace le porteur. En bout de vilebrequin, il entraîne la pompe hydrostatique, qui nourrit les moteurs de roue, puis la pompe à cylindrée variable, sur le même arbre.", 'P031'],
   pompes(['Pompe principale', 'Pompe de service'], null, " Ce groupe alimente le forage, moteur diesel arrêté."),
   hydro("La pompe et les moteurs de roue forment une boucle fermée. Quand le plateau de la pompe penche de l'autre côté, l'huile change de sens et le porteur recule. Le schéma montre un moteur à axe brisé ; les roues de la LP12 ont des moteurs à pistons radiaux."),
-  ['Moteur de roue à pistons radiaux', E.radial, { n: 10, lobes: 9 }, "Dix pistons poussent leurs galets contre une came à neuf lobes. L'huile entre dans les cylindres dont le galet descend une pente : la came et la roue tournent.", 'P123'],
+  ['Moteur de roue à pistons radiaux', E.radial, {}, "Dix pistons poussent leurs galets contre une came fixe à huit creux. La came ne bouge pas : c'est le bloc qui est poussé de côté, et la roue tourne avec lui.", 'P123'],
   ['Direction articulée', F.direction, {}, "Une soupape proportionnelle envoie l'huile à deux vérins, un de chaque côté de l'articulation : l'un pousse pendant que l'autre tire, et le porteur se plie en son milieu.", 'P189'],
-  ["Couronne d'orientation", E.visCouronne, { vis: 1 }, "Un moteur hydraulique tourne une vis sans fin qui fait pivoter la couronne et le bras. La vis ne peut pas être entraînée par la charge : la position tient toute seule."],
+  ["Couronne d'orientation", E.visCouronne, {}, "Deux moteurs hydrauliques tournent chacun une vis sans fin à deux filets, qui font pivoter la couronne et le mât. Cette couronne n'est pas autobloquante : ce sont le frein monté sur un des moteurs et les valves d'équilibrage qui tiennent la position.", 'P008'],
   circuit({ verin: 'Vérin du bras ou de la glissière' }),
-  ['Tête de rotation XHS', F.tete, { z1: 10, z2: 28, rangs: 2 }, "Moteur à pistons, transmission à deux vitesses, puis chaîne double de 10 à 28 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P024'],
+  ['Tête de rotation XHS', F.tete, { z1: 10, z2: 28, rangs: 2 }, "Moteur à pistons, transmission à deux vitesses, puis chaîne double de 10 à 28 dents (à confirmer) jusqu'à la broche creuse. L'eau passe au centre, dans la tige.", 'P024'],
   mandrin('P022'), serre('P023'),
   ["Vérin d'avance de 41 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient au pied de la glissière, du côté du trou, et le fût tire la table avec la tête.", 'P015'],
   treuilDirect(50, 0.0125, 'P012'), eau(null), patte('Vérin stabilisateur et valve de retenue'),
 ];
 const C5200 = [
   pompes(['Pompe A10VO71', 'Pompe A10VO28'], 'F10'), circuit({ distributeur: 'Banc de distributeurs' }), chenille(2, 'F05', 'Moteur orbital OMS'),
-  ['Tête de rotation', F.tete, { entr: 'engrenage', z1: 15, z2: 74, moteurs: 2, moteur: 'orbital', boite: false, fluide: 'air' }, "Deux moteurs orbitaux font tourner chacun un pignon contre la même grande roue. L'air du marteau passe dans la broche creuse. Les nombres de dents sont supposés.", 'F18'],
+  ['Tête de rotation', F.tete, { entr: 'engrenage', z1: 15, z2: 78, moteurs: 2, moteur: 'orbital', boite: false, fluide: 'air' }, "Deux moteurs orbitaux font tourner chacun un pignon contre la même grande roue. L'air du marteau passe dans la broche creuse. Les nombres de dents sont supposés.", 'F18'],
   ["Vérin d'avance à deux étages", F.avance, { type: 'tele', fut: 'rouge', bouts: 'brides', attache: 'tenons', tete: 'Table et tête de rotation' }, DEUX_ETAGES, 'F14'],
   marteau, emerillon('air'),
-  ['Pivotement du mât', F.actionneur, { type: 'helice', charge: 'Support du mât' }, "L'huile pousse un piston à dents en hélice. En glissant, il tourne contre la couronne fixe et fait tourner l'arbre encore plus."],
+  ['Pivotement du mât', F.actionneur, { type: 'cremaillere', modele: 'cubex', charge: 'Support du mât' }, "L'huile pousse deux crémaillères en sens contraires contre le même pignon. Leurs forces s'ajoutent, le mât pivote, et l'arbre n'est pas poussé de côté."],
   orbital("L'huile gonfle les chambres d'un côté du rotor et se vide de l'autre. Le rotor roule dans son anneau : un moteur lent et fort, monté sur la tête et sur les chenilles."),
 ];
-const C5200P = [...C5200.slice(0, 6), booster(null), eau('F12'), ...C5200.slice(6), patte("Vérin d'appui et valve d'équilibrage")];
-const C6200 = [...C5200, eau(null), patte('Vérin stabilisateur et valve de retenue')];
-const TOPDRIVE = (feuille) => ['Tête de rotation', F.tete, { entr: 'engrenage', z1: 15, z2: 74, moteurs: 2, moteur: 'orbital', boite: false, fluide: 'air' }, "Deux moteurs hydrauliques font tourner chacun un pignon de 15 dents contre la même roue de 74 dents. L'air du marteau passe dans la broche creuse.", feuille];
+const C5200P = [...C5200.slice(0, 6), booster(null), eauTirants('F12'), ...C5200.slice(6).map((m) => (m[0] === 'Pivotement du mât' ? [...m, 'F08'] : m)), patte("Vérin d'appui et valve d'équilibrage")];
+const C6200 = [...C5200, eauTirants(null), patte('Vérin stabilisateur et valve de retenue')];
+const TOPDRIVE = (feuille) => ['Tête de rotation', F.tete, { entr: 'engrenage', z1: 15, z2: 78, moteurs: 2, moteur: 'orbital', boite: false, fluide: 'air' }, "Deux moteurs hydrauliques font tourner chacun un pignon de 15 dents contre la même grande roue, d'environ 78 dents (à confirmer). L'air du marteau passe dans la broche creuse.", feuille];
 const TELE = (feuille) => ["Vérin d'avance télescopique", F.avance, { type: 'tele', tete: 'Table et tête de rotation' }, DEUX_ETAGES, feuille];
 
 export const MECANISMES = {
@@ -75,14 +76,14 @@ export const MECANISMES = {
     pompes(['Pompe hydrostatique', 'Pompe hydraulique'], 'P003', ' Moteur de 100 HP.'),
     hydro("La pompe et le moteur de la tête forment une boucle fermée. Quand le plateau de la pompe penche de l'autre côté, l'huile change de sens et la tête aussi."),
     circuit({}), ['Réducteur de roue', E.reducteur, { etages: 2, sortie: 'roue', satellites: [3, 4] }, "Réducteur Brevini à deux étages : trois satellites au premier, quatre au second. Chaque étage tourne moins vite et plus fort. Douze ressorts serrent les disques du frein, l'huile les relâche.", 'P006'],
-    ['Double vis sans fin de la table', E.visCouronne, { vis: 2 }, "Deux moteurs tournent chacun une vis sans fin. Elles font pivoter la table et la tiennent en place, sans jeu.", null],
-    ['Tête de rotation XHS', F.tete, { z1: 11, z2: 23, rangs: 2 }, "Moteur à pistons, transmission Fairfield, puis chaîne de 11 à 23 dents jusqu'à la broche creuse. L'eau passe au centre.", 'P018'],
+    ['Double vis sans fin du mât', E.visCouronne, { type: 'dr600' }, "Deux moteurs, dont un à frein, tournent chacun une vis sans fin. Ensemble, elles donnent l'angle du mât. Ne compte pas sur les vis pour le tenir : c'est le frein qui le fait.", 'P026'],
+    ['Tête de rotation XHS', F.tete, { z1: 10, z2: 28, rangs: 2 }, "Moteur à pistons, transmission Fairfield à deux vitesses, puis chaîne double de 10 à 28 dents (à confirmer) jusqu'à la broche creuse. L'eau passe au centre, dans la tige.", 'P018'],
     mandrin('P019'), serre('P020'), ["Vérin d'avance de 40 po", F.avance, { type: 'corps', tete: 'Table et tête XHS' }, "La tige du vérin tient au pied du mât, du côté du trou, et le fût tire la table avec la tête.", 'P016'],
     treuilDirect(60, 0.0125, 'P024'), eau('P004', ' Un moteur hydraulique entraîne la pompe Pratissoli.'), patte("Patte stabilisatrice et valve de retenue"),
   ],
   'epiroc-diamec-u6': [
     pompes(['Pompe principale', 'Pompe de service'], 'P04', ' Groupe PU6E.'), circuit({ distributeur: 'Bloc de vannes', verin: 'Vérin' }),
-    ['Rotation 80CC', F.tete, { entr: 'engrenage', z1: 17, z2: 44, moteurs: 1, moteur: 'brise', boite: false }, "Le moteur à pistons à cylindrée variable fait tourner la broche creuse par engrenages. Les nombres de dents sont supposés.", 'P02'],
+    ['Rotation 80CC', F.tete, { entr: 'engrenage', z1: 17, z2: 44, moteurs: 1, moteur: 'brise', boite: false }, "Un moteur hydraulique fait tourner la broche creuse par un pignon et une grande roue, dans un bain d'huile. Les nombres de dents sont supposés.", 'P02'],
     ['Porte-tige', F.porteTige, {}, "Un ressort à gaz pousse les coins et serre la tige, même sans huile. L'huile repousse les coins et ouvre les mors. La forme des coins est supposée."],
     ['Positionneur', F.positionneur, {}, "Deux vérins lèvent le bras, un troisième bascule la glissière pour choisir l'angle du trou."],
     ["Vérin d'avance à action directe", F.avance, { type: 'double', tete: 'Chariot et rotation' }, "Un vérin à action directe déplace le chariot de rotation le long de la glissière. Epiroc annonce la même force et la même vitesse dans les deux sens : c'est ce que donne une tige qui traverse le piston. Construction probable, à vérifier sur la machine."],
@@ -91,14 +92,14 @@ export const MECANISMES = {
   ],
   du311: [
     pompes(['Pompe de 100 cc', 'Pompe de 74 cc (avance)'], 'P208'), circuit({}), chenille(3, 'P336', 'Moteur hydraulique'), TELE('P132'), TOPDRIVE('P142'), marteau,
-    booster('P282'), ['Actionneur du bras de tiges', F.actionneur, { type: 'helice', charge: 'Bras de tiges' }, "L'huile pousse un piston à dents en hélice : en glissant, il tourne, et le bras amène la tige sur l'axe du trou.", 'P080'],
-    emerillon('air', 'P140'), eau(null), patte("Stabilisateur et valve d'équilibrage"),
+    booster('P282'), ['Actionneur du bras de tiges', F.actionneur, { type: 'helice', charge: 'Bras de tiges' }, "L'huile pousse un piston à dents en hélice : en glissant, il tourne, et le bras amène la tige sur l'axe du trou.", 'P080'], ['Actionneur à crémaillères', F.actionneur, { type: 'cremaillere' }, "Deux crémaillères poussées en sens contraires tournent le même pignon, donc le mât, sans pousser l'arbre de côté.", 'P172'],
+    emerillon('air', 'P140'), eauTirants('P326'), patte("Stabilisateur et valve d'équilibrage"),
   ],
   'du311-std': [
-    ['Moteur diesel et pompes', E.groupeDiesel, { n: 4, pompes: ['Pompe de 90 cc (translation)', 'Pompe de 60 cc'] }, "Le diesel à quatre cylindres déplace la foreuse. En bout de vilebrequin, il entraîne les pompes de translation et de service.", 'P246'],
+    ['Moteur diesel et pompes', E.groupeDiesel, { n: 4, pompes: ['Pompe de 90 cc (translation)', 'Pompe de 60 cc'], couleur: 'gris', ventilateur: false }, "Le diesel à quatre cylindres déplace la foreuse. En bout de vilebrequin, il entraîne les pompes de translation et de service.", 'P246'],
     pompes(['Pompe de 100 cc', 'Pompe de 74 cc (avance)'], 'P334', ' Ce groupe alimente le forage.'), circuit({}), TELE('P070'), TOPDRIVE('P054'), marteau, booster('P440'),
     ['Carrousel de tiges', F.carrousel, {}, "Le doigt du meneur entre dans une fente de la croix de Malte et fait avancer le carrousel d'un douzième de tour, puis le bloque. Les dix-sept tiges suivent une piste en spirale : à chaque cran, la première arrive devant le bras de tige.", 'P108'],
     ['Actionneur à crémaillères', F.actionneur, { type: 'cremaillere' }, "Deux crémaillères poussées en sens contraires tournent le même pignon, donc le mât, sans pousser l'arbre de côté.", 'P174'],
-    emerillon('air', 'P052'), eau('P340'), patte("Stabilisateur et valve d'équilibrage", 'P316'),
+    emerillon('air', 'P052'), eauTirants('P340'), patte("Stabilisateur et valve d'équilibrage", 'P316'),
   ],
 };

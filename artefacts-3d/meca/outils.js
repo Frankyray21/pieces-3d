@@ -34,9 +34,11 @@ float bG(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hG(i), hG(i + vec3(1, 0, 0)), f.x), mix(hG(i + vec3(0, 1, 0)), hG(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hG(i + vec3(0, 0, 1)), hG(i + vec3(1, 0, 1)), f.x), mix(hG(i + vec3(0, 1, 1)), hG(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 `;
 const FINI = {
-  fonte: ['float g = bG(vPiece * 34.0), n = bG(vPiece * 420.0), v = 1.0 - smoothstep(0.3, 1.1, length(fwidth(vPiece)) * 420.0); diffuseColor.rgb *= 0.86 + 0.2 * g + (n - 0.5) * 0.16 * v; roughnessFactor = clamp(roughnessFactor + (g - 0.5) * 0.3, 0.05, 1.0);',
-    '{ float v = 1.0 - smoothstep(0.3, 1.1, length(fwidth(vPiece)) * 420.0); float n = bG(vPiece * 420.0) * 0.0011 * v; vec3 X = dFdx(vViewPosition), Y = dFdy(vViewPosition), a = cross(Y, normal), b = cross(normal, X); float d = dot(X, a); normal = normalize(abs(d) * normal - sign(d) * (dFdx(n) * a + dFdy(n) * b)); }'],
-  tourne: ['float g = bG(vPiece * 26.0), n = bG(vec3(vPiece.x * 900.0, 1.5, 2.5)), v = 1.0 - smoothstep(0.35, 1.2, fwidth(vPiece.x) * 900.0); float m = bG(vec3(vPiece.x * 150.0, 4.5, 0.5)); diffuseColor.rgb *= 0.9 + 0.12 * g + (n - 0.5) * 0.2 * v + (m - 0.5) * 0.1; roughnessFactor = clamp(roughnessFactor + (n - 0.5) * 0.18 * v + (g - 0.5) * 0.16, 0.05, 1.0);', ''],
+  // Fonte peinte : ondulation douce, puis un grain de sable qui s'efface dès qu'un grain fait moins de deux pixels (sinon il neige des points blancs et noirs).
+  fonte: ['float w = length(fwidth(vPiece)), g = bG(vPiece * 7.0), k = bG(vPiece * 160.0), n = bG(vPiece * 420.0), vk = 1.0 - smoothstep(0.2, 0.6, w * 160.0), v = 1.0 - smoothstep(0.2, 0.6, w * 420.0); diffuseColor.rgb *= 0.95 + 0.07 * g + (k - 0.5) * 0.07 * vk + (n - 0.5) * 0.12 * v; roughnessFactor = clamp(roughnessFactor + (g - 0.5) * 0.14 + (k - 0.5) * 0.12 * vk, 0.05, 1.0);',
+    '{ float v = 1.0 - smoothstep(0.15, 0.5, length(fwidth(vPiece)) * 420.0); float n = bG(vPiece * 420.0) * 0.0008 * v; vec3 X = dFdx(vViewPosition), Y = dFdy(vViewPosition), a = cross(Y, normal), b = cross(normal, X); float d = dot(X, a); normal = normalize(abs(d) * normal - sign(d) * (dFdx(n) * a + dFdy(n) * b)); }'],
+  // Acier tourné : des stries autour de l'axe X, jamais de taches.
+  tourne: ['float g = bG(vec3(vPiece.x * 34.0, 0.5, 6.5)), n = bG(vec3(vPiece.x * 900.0, 1.5, 2.5)), v = 1.0 - smoothstep(0.35, 1.2, fwidth(vPiece.x) * 900.0); float m = bG(vec3(vPiece.x * 150.0, 4.5, 0.5)); diffuseColor.rgb *= 0.92 + 0.08 * g + (n - 0.5) * 0.2 * v + (m - 0.5) * 0.1; roughnessFactor = clamp(roughnessFactor + (n - 0.5) * 0.18 * v + (g - 0.5) * 0.08, 0.05, 1.0);', ''],
   scie: ['float t = dot(vPiece, vec3(1.0, 0.8, 0.8)) * 110.0, v = 1.0 - smoothstep(0.25, 0.7, fwidth(t)); diffuseColor.rgb *= 1.0 - 0.3 * v * smoothstep(0.62, 0.8, abs(fract(t) * 2.0 - 1.0)); diffuseColor.rgb *= 0.93 + 0.14 * bG(vPiece * 60.0);', ''],
 };
 function surface(m, genre) {
@@ -284,12 +286,14 @@ const FLUIDES = new Set([M.pression, M.retour, M.huile, M.air, M.airChaud, M.eau
 export function huiler(racine) {
   racine.traverse((o) => { if (o.isMesh && !o.userData.flux && !o.userData.net && !o.userData.pale && !o.userData.clair && FLUIDES.has(o.material)) { o.userData.clair = true; o.material = clair(o.material, o.userData.dense); } });
 }
+/** Un alésage suit le corps où il est percé : resté clair et opaque dans un carter de verre, il se lirait comme un trou blanc. */
+const perce = (o, partiel) => !!o.parent?.children.some((q) => { const m = q.isMesh && (q.userData.opaque || q.userData.baseMaterial || q.material); return CORPS.has(m) && !(partiel && m === M.sombre); });
 /** Carters en verre (oui) ou de nouveau dans leur vraie matière (non). partiel : engrenages, chaînes et arbres restent pleins. */
 export function voiler(racine, oui = true, partiel = false) {
   racine.traverse((o) => {
     if (!o.isMesh || o.userData.flux || o.userData.net || o.userData.clair) return;
     const u = o.userData, m = u.opaque || u.baseMaterial || o.material; let q = m;
-    if (oui) { if (u.pale) q = VITRE.acier; else if (CORPS.has(m) && !(partiel && m === M.sombre)) q = vitre(m); else if (m === M.acier && !partiel) q = VITRE.acier; }
+    if (oui) { if (u.pale) q = VITRE.acier; else if ((CORPS.has(m) && !(partiel && m === M.sombre)) || (m === M.usine && perce(o, partiel))) q = vitre(m); else if (m === M.acier && !partiel) q = VITRE.acier; }
     if (q !== m) u.opaque = m; else delete u.opaque;
     if (u.baseMaterial) u.baseMaterial = q; o.material = q; o.castShadow = !oui;
   });

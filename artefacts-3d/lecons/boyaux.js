@@ -26,8 +26,8 @@ const RELIES = {
   'banc-ls': { 'lp12-4845': /Distributeur 1007088/, 'dr1500-u': /orifice de travail/, 'du311-std': /P402\./, du311: /P190\./ },
   distributeur: { 'cubex-mri-6200': /Banc de forage/, 'cubex-mri-5200': /\|[^|]*Banc 16/ },
   decharge: { 'cubex-mri-5200': /Valve de séquence 8/, du311: /P204\./ },
-  helice: { 'cubex-mri-5200': /\|Pivotement/, du311: /^tiges\||\|(c2[0-3]|m2[0-3]|u\d|coudeT|P126\.\w+) >/, 'epiroc-diamec-u6': /^tiges\|/ },
-  cremaillere: { 'du311-std': /P168\.(act_|pcG[12](av|ar)\b)/ }, carrousel: { '*': /^tiges\|/ }, positionneur: { '*': /^positionnement\|/ },
+  helice: { du311: /^tiges\||\|(c2[0-3]|m2[0-3]|u\d|coudeT|P126\.\w+) >/, 'epiroc-diamec-u6': /^tiges\|/ },
+  cremaillere: { 'cubex-mri-5200': /\|Pivotement/, du311: /P168\.act_/, 'du311-std': /P168\.(act_|pcG[12](av|ar)\b)/ }, carrousel: { '*': /^tiges\|/ }, positionneur: { '*': /^positionnement\|/ },
   surcompresseur: { '*': COMPRESSEUR },
 };
 // Mandrin et serre-tiges partagent la même leçon : le bout du boyau dit lequel.

@@ -4,81 +4,12 @@ import * as THREE from 'three';
 import { M, RAD, TAU, arrondir, bague, cercle, denture, estFerme, exemplaires, groupe, horsTaille, huileSuivie, maille, ouvert, part, phase, plaque, polaire, revol, stade, teinter, volume } from './outils.js';
 import { conique, couronneVis, ecrou, plaquette, semis, souder, vis } from './quincaillerie.js';
 import { bloc, foret, pave, quartier, soustraire, unir } from './solide.js';
-import { boyau, filetMobile, tailler as tailleBrute } from './appoints.js';
+import { boyau, filetMobile, tailler } from './appoints.js';
 
 const TOLE = new THREE.MeshStandardMaterial({ color: 0xd9a514, roughness: 0.48, metalness: 0.1 }); // tôle peinte, sans le grain de fonte de M.jaune
 /** Tranche hachurée comme M.coupe, d'une autre teinte : deux pièces coupées l'une contre l'autre se distinguent. */
 const TRANCHE = Object.assign(M.coupe.clone(), { onBeforeCompile: M.coupe.onBeforeCompile, customProgramCacheKey: M.coupe.customProgramCacheKey }); TRANCHE.color.set(0x7f93a8);
 const retrancher = (o) => { o.traverse((c) => { if (c.isMesh && c.material === M.coupe) c.material = TRANCHE; }); return o; };
-
-/* ---------- Solides taillés, sans fente ---------- */
-const moins = (a, c) => [a[0] - c[0], a[1] - c[1], a[2] - c[2]], scal = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2], lon = (a) => Math.sqrt(scal(a, a));
-const vect = (a, c) => [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]], unite = (a) => { const l = lon(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const arete = (i, j) => (i < j ? i * 1e6 + j : j * 1e6 + i), ajouter = (m, k, v) => { if (m.has(k)) m.get(k).push(v); else m.set(k, [v]); };
-/**
- * Recoud un solide taillé. La taille laisse des sommets au milieu d'arêtes voisines : le fond passe au travers en points clairs d'un pixel, et les faces plates sont hachées menu.
- * Les sommets à moins de e l'un de l'autre n'en font plus qu'un, chaque arête est coupée là où un sommet la touche, puis alleger() retire les sommets inutiles.
- */
-function coudre(b, e) {
-  const G = b.geometry, P = G.attributes.position, R = G.attributes.normal, I = G.index, lots = G.groups.length ? G.groups : [{ start: 0, count: I ? I.count : P.count, materialIndex: 0 }];
-  const S = [], C = 0.02, fin = new Map(), gros = new Map(), rangs = new Map(), coupes = new Map(), F = [], brut = [];
-  const ranger = (i) => { // numéro du sommet, le même que celui d'un voisin confondu
-    if (rangs.has(i)) return rangs.get(i); const v = [P.getX(i), P.getY(i), P.getZ(i)], c = v.map((x) => Math.floor(x / e)); let n = -1;
-    for (let k = 0; k < 27 && n < 0; k++) n = (fin.get(`${c[0] + (k % 3) - 1},${c[1] + (((k / 3) | 0) % 3) - 1},${c[2] + ((k / 9) | 0) - 1}`) || []).find((j) => lon(moins(v, S[j])) < e) ?? -1;
-    if (n < 0) { n = S.push(v) - 1; ajouter(fin, c.join(), n); ajouter(gros, v.map((x) => Math.floor(x / C)).join(), n); } rangs.set(i, n); return n;
-  };
-  const milieu = (p, q) => { // sommet posé sur l'arête p q, le plus près de son milieu ; -1 si elle est libre. Même réponse pour ses deux faces.
-    const cle = arete(p, q); if (coupes.has(cle)) return coupes.get(cle);
-    const A = S[Math.min(p, q)], B = S[Math.max(p, q)], d = moins(B, A), l2 = scal(d, d), [lo, hi] = [[Math.min, -e], [Math.max, e]].map(([f, j]) => A.map((x, a) => Math.floor((f(x, B[a]) + j) / C))); let bon = -1, ecart = 0.5;
-    for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) for (const k of gros.get(`${x},${y},${z}`) || []) {
-      if (k === p || k === q) continue; const w = moins(S[k], A), t = scal(w, d) / l2, u = Math.abs(t - 0.5); if (u < ecart && lon(moins(w, d.map((v) => v * t))) < e) { bon = k; ecart = u; }
-    }
-    coupes.set(cle, bon); return bon;
-  };
-  const poser = (k, n, m, fond) => {
-    if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) return;
-    if (fond < 60) for (const [a] of [0, 1, 2].map((a) => [a, lon(moins(S[k[a]], S[k[(a + 1) % 3]]))]).sort((x, y) => y[1] - x[1])) { // la plus longue arête d'abord
-      const c = (a + 1) % 3, d = (a + 2) % 3, v = milieu(k[a], k[c]); if (v < 0) continue;
-      const da = lon(moins(S[v], S[k[a]])), dc = lon(moins(S[v], S[k[c]])), nv = unite(n[a].map((x, q) => x * dc + n[c][q] * da));
-      poser([k[a], v, k[d]], [n[a], nv, n[d]], m, fond + 1); poser([v, k[c], k[d]], [nv, n[c], n[d]], m, fond + 1); return;
-    }
-    F.push({ k, n, m });
-  };
-  lots.forEach(({ start, count }, m) => { for (let i = start; i < start + count; i += 3) { const v = [0, 1, 2].map((q) => (I ? I.getX(i + q) : i + q)); brut.push([v.map(ranger), v.map((q) => unite([R.getX(q), R.getY(q), R.getZ(q)])), m]); } });
-  for (const f of brut) poser(...f, 0); // tous les sommets ont maintenant leur numéro
-  alleger(S, F);
-  const pos = [], nor = [], g = new THREE.BufferGeometry();
-  lots.forEach(({ materialIndex }, m) => { const de = pos.length / 3; for (const f of F) if (f?.m === m) f.k.forEach((k, q) => { pos.push(...S[k]); nor.push(...f.n[q]); }); g.addGroup(de, pos.length / 3 - de, materialIndex); });
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex([...Array(pos.length / 3).keys()]); b.geometry = g; return b;
-}
-/** Retire les sommets inutiles : chacun glisse sur un voisin si toutes ses faces restent dans leur plan, sans se retourner. S : sommets ; F : faces { k : sommets, n : normales, m : matière }. */
-function alleger(S, F) {
-  const aire = (k) => vect(moins(S[k[1]], S[k[0]]), moins(S[k[2]], S[k[0]])), haut = (k) => lon(aire(k)) / Math.max(...k.map((a, q) => lon(moins(S[a], S[k[(q + 1) % 3]])))), dans = (k, p, o) => Math.abs(scal(moins(S[k], S[o]), p)) < 8e-5;
-  const faces = S.map(() => new Set()), aretes = new Map(), fixe = new Set(); F.forEach((f, i) => f.k.forEach((a, q) => { faces[a].add(i); ajouter(aretes, arete(a, f.k[(q + 1) % 3]), i); }));
-  for (const f of F) f.p = scal(f.n[0], f.n[1]) > 0.99999 && scal(f.n[1], f.n[2]) > 0.99999 ? f.n[0] : haut(f.k) > 3e-4 ? unite(aire(f.k)) : null; // plan : la normale d'une face plate, sinon la géométrie
-  for (let encore = true; encore;) { encore = false; for (const L of aretes.values()) for (const i of L) for (const j of L) { // une aiguille prend le plan d'une voisine
-    const f = F[i], g = F[j]; if (f.p || !g.p || f.m !== g.m) continue; const o = f.k.find((k) => !g.k.includes(k));
-    if (o != null && dans(o, g.p, g.k[0]) && f.k.every((k, q) => k === o || scal(f.n[q], g.n[g.k.indexOf(k)]) > 0.9995)) { f.p = g.p; encore = true; }
-  } }
-  for (const [c, L] of aretes) if (L.length !== 2) { fixe.add(Math.floor(c / 1e6)); fixe.add(c % 1e6); } for (const f of F) if (!f.p) for (const k of f.k) fixe.add(k);
-  const voisins = (v) => { const s = new Set(); for (const i of faces[v]) for (const k of F[i].k) if (k !== v) s.add(k); return s; };
-  const glisser = (v) => {
-    const V = [...voisins(v)].map((u) => [u, lon(moins(S[u], S[v]))]).sort((a, b) => a[1] - b[1]), T = [...faces[v]];
-    for (const [u] of V) {
-      const D = T.filter((i) => F[i].k.includes(u)), autour = voisins(u), neuf = []; if (D.length !== 2 || V.filter(([w]) => autour.has(w)).length !== 2) continue; // sinon la peau se pincerait
-      if (T.every((i) => {
-        if (D.includes(i)) return true; const f = F[i], q = f.k.indexOf(v), d = D.find((j) => F[j].m === f.m && scal(F[j].p, f.p) > 0.99999 && scal(F[j].n[F[j].k.indexOf(v)], f.n[q]) > 0.9995); if (d == null) return false;
-        const k = f.k.slice(), n = f.n.slice(); k[q] = u; n[q] = F[d].n[F[d].k.indexOf(u)]; neuf.push([i, k, n]);
-        return dans(u, f.p, f.k[(q + 1) % 3]) && scal(aire(k), f.p) > 0 && haut(k) >= Math.min(2e-4, haut(f.k));
-      })) { for (const i of D) { for (const k of F[i].k) faces[k].delete(i); F[i] = null; } for (const [i, k, n] of neuf) { Object.assign(F[i], { k, n }); faces[u].add(i); } faces[v].clear(); return true; }
-    }
-    return false;
-  };
-  for (let tour = 0, n = 1; n && tour < 8; tour++) { n = 0; S.forEach((_, v) => { if (!fixe.has(v) && faces[v].size && glisser(v)) n++; }); }
-}
-/** Trois tours, de la tolérance la plus fine à la plus large : les plus petits éclats partent avant qu'on réunisse ce qui est un peu plus loin. */
-const recoudre = (b) => [2e-6, 1.2e-5, 4e-5].reduce(coudre, b);
-const tailler = (cle, f) => tailleBrute(cle, () => recoudre(f()));
 
 /* ---------- Dents ---------- */
 /** Contour de z dents à flancs droits, la première centrée sur l'angle 0 : rayons au pied et à la tête, demi-largeurs (longueurs d'arc) au pied et à la tête, jeu j laissé tout autour. */

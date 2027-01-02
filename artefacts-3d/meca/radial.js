@@ -89,7 +89,7 @@ const penteDuHaut = () => plaque([...Array.from({ length: 13 }, (_, i) => came((
 /* ---------- Bloc-cylindres ---------- */
 /** Enlève les parois enfouies dans l'épaisseur d'une pièce (cache(x, y, z) vrai aux trois sommets ; une face en travers de l'axe reste) : vues par la tranche, elles piqueraient de points la face qui les couvre. */
 function oter(o, cache) {
-  o.traverse((q) => { if (!q.isMesh) return; const g = q.geometry, P = g.attributes.position, I = g.index ? [...g.index.array] : Array.from({ length: P.count }, (_, i) => i), X = (i) => P.getX(I[i]), r = []; for (let i = 0; i < I.length; i += 3) if ((X(i) === X(i + 1) && X(i) === X(i + 2)) || ![0, 1, 2].every((k) => cache(X(i + k), P.getY(I[i + k]), P.getZ(I[i + k])))) r.push(I[i], I[i + 1], I[i + 2]); g.setIndex(r); });
+  o.traverse((q) => { if (!q.isMesh) return; const g = (q.geometry = q.geometry.clone()), P = g.attributes.position, I = g.index ? [...g.index.array] : Array.from({ length: P.count }, (_, i) => i), X = (i) => P.getX(I[i]), r = []; for (let i = 0; i < I.length; i += 3) if ((X(i) === X(i + 1) && X(i) === X(i + 2)) || ![0, 1, 2].every((k) => cache(X(i + k), P.getY(I[i + k]), P.getZ(I[i + k])))) r.push(I[i], I[i + 1], I[i + 2]); g.setIndex(r); });
   return o;
 }
 /** Un dixième du bloc (3005) : un alésage, et le petit canal qui va de son fond à la face arrière. Les dix parts se placent côte à côte. cote : -1 la moitié arrière, 1 la moitié avant. */

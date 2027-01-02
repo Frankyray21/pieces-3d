@@ -1,9 +1,11 @@
 // Solides taillés : un corps de fonderie se fait plein, puis on le perce et on l'ouvre comme un vrai écorché.
 // Chaque face garde la matière de l'outil qui l'a faite : M.usine pour un alésage, M.coupe pour la tranche ouverte.
-// Le calcul est long (10 à 30 ms par outil) : tout passe par cuire(), qui garde le résultat et que la page reçoit déjà calculé.
+// Chaque solide est recousu (recoudre.js) : sans cela, des points blancs percent ses faces.
+// Le calcul est long (10 à 30 ms par outil, puis 0,1 à 1 s de couture) : tout passe par cuire(), qui garde le résultat et que la page reçoit déjà calculé.
 import * as THREE from 'three';
 import { ADDITION, Brush, Evaluator, INTERSECTION, SUBTRACTION } from 'three-bvh-csg';
 import { M, TAU, groupe, maille, nomMatiere } from './outils.js';
+import { recoudre } from './recoudre.js';
 
 const calcul = new Evaluator(); calcul.useGroups = true; calcul.attributes = ['position', 'normal'];
 /** Pièce fermée (maille, groupe ou géométrie) prête à tailler. Les groupes sont réunis un par un. */
@@ -58,9 +60,9 @@ export function cuire(nom, tailler) {
 }
 /** Solides calculés jusqu'ici, emballés pour la page (octets) : scripts/cuire-solides.mjs s'en sert ; la page les compresse et les rend par globalThis.__SOLIDES__. */
 export const cuits = () => emballer([...faits]);
-/** Une géométrie par matière, sommets communs réunis. */
+/** Une géométrie par matière, sommets communs réunis, fentes de la taille recousues. */
 function separer(r) {
-  const b = brosse(r), G = b.geometry, P = G.attributes.position, R = G.attributes.normal, I = G.index, mats = [].concat(b.material), n = I ? I.count : P.count, par = new Map();
+  const b = recoudre(brosse(r)), G = b.geometry, P = G.attributes.position, R = G.attributes.normal, I = G.index, mats = [].concat(b.material), n = I ? I.count : P.count, par = new Map();
   for (const { start, count, materialIndex } of G.groups.length ? G.groups : [{ start: 0, count: n, materialIndex: 0 }]) {
     const nom = nomMatiere(mats[materialIndex]); if (!nom) throw new Error('solide.js : les pièces à tailler prennent une matière de M');
     if (!par.has(nom)) par.set(nom, { pos: [], nor: [], idx: [], vus: new Map() }); const q = par.get(nom);
@@ -79,16 +81,16 @@ function ecrire(vals, large) { const n = vals.length, u = new Uint8Array(n * lar
 function relire(u, de, n, large) { const r = new Uint32Array(n); for (let k = 0; k < large; k++) for (let i = 0, j = de + k * n; i < n; i++) r[i] |= u[j + i] << (8 * k); return r; }
 function emballer(liste) {
   const entete = [], morceaux = [];
-  for (const [nom, L] of liste) entete.push([nom, L.map(([g, m]) => {
+  for (const [nom, L] of liste) { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (const [g] of L) { const P = g.attributes.position.array; for (let i = 0; i < P.length; i++) { const k = i % 3; mn[k] = Math.min(mn[k], P[i]); mx[k] = Math.max(mx[k], P[i]); } } // une seule boîte pour tout le solide : deux matières voisines gardent le même bord
+  entete.push([nom, L.map(([g, m]) => {
     const P0 = g.attributes.position.array, N0 = g.attributes.normal.array, rang = new Map(), I = [...g.index.array].map((i) => { if (!rang.has(i)) rang.set(i, rang.size); return rang.get(i); }); // sommets dans l'ordre où ils servent
-    const ordre = [...rang.keys()], nv = ordre.length, P = ordre.flatMap((i) => [P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2]]), N = ordre.flatMap((i) => [N0[i * 3], N0[i * 3 + 1], N0[i * 3 + 2]]), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
-    for (let i = 0; i < P.length; i++) { const k = i % 3; mn[k] = Math.min(mn[k], P[i]); mx[k] = Math.max(mx[k], P[i]); }
+    const ordre = [...rang.keys()], nv = ordre.length, P = ordre.flatMap((i) => [P0[i * 3], P0[i * 3 + 1], P0[i * 3 + 2]]), N = ordre.flatMap((i) => [N0[i * 3], N0[i * 3 + 1], N0[i * 3 + 2]]);
     const e = mx.map((v, k) => Math.max(1e-6, v - mn[k]) / PAS), dp = [], dn = [], di = []; let haut = 0;
     for (let k = 0; k < 3; k++) for (let v = 0, avant = 0; v < nv; v++) { const q = Math.round((P[v * 3 + k] - mn[k]) / e[k]); dp.push(zig(q - avant)); avant = q; }
     for (let k = 0; k < 3; k++) for (let v = 0, avant = 0; v < nv; v++) { const q = Math.round(N[v * 3 + k] * 127); dn.push((q - avant) & 255); avant = q; }
     for (const i of I) { di.push(haut - i); if (i === haut) haut++; }
     morceaux.push(ecrire(dp, 2), ecrire(dn, 1), ecrire(di, 3)); return [m, nv, I.length, mn.map((v) => +v.toFixed(6)), e.map((v) => +v.toPrecision(7))];
-  })]);
+  })]); }
   const tete = new TextEncoder().encode(JSON.stringify(entete)), r = new Uint8Array(4 + tete.length + morceaux.reduce((n, q) => n + q.length, 0)); new DataView(r.buffer).setUint32(0, tete.length); r.set(tete, 4);
   let au = 4 + tete.length; for (const q of morceaux) { r.set(q, au); au += q.length; } return r;
 }

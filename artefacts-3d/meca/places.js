@@ -19,7 +19,7 @@ const circuit = (cuve, ...p) => ({ reseau: cuve || '-', p: [cuve, ...p].filter(B
 const MOTEUR = /^(Carcasse|Flasques|Capot)/, CORPS = /carter|corps/i, EAU = /^(Carter|Culasse|Bloc)/; // EAU : la pompe à eau sans son moteur ni son volant
 /** Moteur électrique sur le vrai moteur, chaque pompe sur la sienne, le long du même arbre. */
 const ligne = (moteur, pompes, nom) => ({ p: moteur, x: [moteur, pompes.at(-1)], axe: pompes[0], rond: true, cle: MOTEUR, arbre: true, nom, morceaux: pompes.map((p, i) => ({ pompe: i, p })) });
-const diesel = (moteur, pompes, nom, x) => ({ p: moteur, x, cle: /^(Cylindres|Bloc|Culasse|Pistons)/, nom, morceaux: pompes.map((p, i) => ({ pompe: i, p })) });
+const diesel = (moteur, pompes, nom, x, plus) => ({ p: moteur, x, ...plus, cle: /^(Cylindres|Bloc|Culasse|Pistons)/, nom, morceaux: pompes.map((p, i) => ({ pompe: i, p })) });
 /** Boucle fermée : la pompe et le moteur sur les vrais ; boitier : la transmission que le moteur entraîne. */
 const boucle = (pompe, sens, moteur, boitier) => ({ p: pompe, x: [sens, pompe], rond: true, cle: CORPS, dedans: true, morceaux: moteur ? [{ de: /^Moteur/, p: moteur, x: [boitier, moteur] }] : [] });
 /** Tête à chaîne : broche, moteur et transmission sur leurs vrais axes. */
@@ -43,7 +43,7 @@ const C5200 = {
   'Entraînement de chenille': { ...roue('F05>6'), cle: /^Barbotin/ }, 'Moteur orbital': { p: 'F05>30>2', x: '-z', rond: true, un: true, dedans: true },
   'Tête de rotation': jumeaux('F14>1', 'F14>1>1', 'F14>1>4', 'F14>1>3'), "Vérin d'avance à deux étages": { p: 'F14>3', x: 'f', nom: "Vérin d'avance du mât" },
   'Marteau fond de trou': { libre: "dans l'axe du trou", p: 'F14>5', x: 'f', L: 1.1, axe: 'F14>1>1', dec: [0.75, 0, 0] }, "Joint tournant d'air": { p: 'F14>2', x: 'f', axe: 'F14>1>1', nom: 'Émerillon de la tête' },
-  'Pivotement du mât': { p: '5>15', x: 'x', nom: 'Actionneur rotatif' }, "Surcompresseur d'air": { p: '4>21', x: '-z', nom: 'Surcompresseur' }, 'Pompe à eau à pistons': { p: '3>35', x: '-z', cle: EAU },
+  'Pivotement du mât': { p: '5>15', axes: [[0, 1, 0], [0, 0, -1]], nom: 'Actionneur rotatif' }, "Surcompresseur d'air": { p: '4>21', x: '-z', nom: 'Surcompresseur' }, 'Pompe à eau à pistons': { p: '3>35', x: '-z', cle: EAU },
   "Vérin d'appui et valve d'équilibrage": { ...patte('F14>6'), oeils: true, nom: "Vérin d'extension du mât" },
 };
 
@@ -57,7 +57,7 @@ export const PLACES = {
     'Moteur orbital': { p: '3>3>7', x: 'x', dedans: true, nom: 'Moteur Rexroth de la pompe à eau' }, "Vérin d'inclinaison et valve de retenue": { ...patte('1>12'), oeils: true },
   },
   'lp12-4845': {
-    'Moteur diesel et pompe': diesel('1>2>1>1', ['1>7>3>1'], 'Moteur CAT C4.4 et sa pompe', 'x'), 'Moteur électrique et pompes': { ...ligne('6', ['6', '6']), x: 'z', axe: null, tranche: [0, 0.52], morceaux: [{ pompe: 0, p: '6', tranche: [0.6, 0.79] }, { pompe: 1, p: '6', tranche: [0.79, 0.97] }] },
+    'Moteur diesel et pompe': diesel('1>2>1>1', ['1>7>4>1', '1>7>3>1'], 'Moteur CAT C4.4 et ses deux pompes', 'x', { axe: '1>7>4>1' }), 'Moteur électrique et pompes': { ...ligne('6', ['6', '6']), x: 'z', axe: null, tranche: [0, 0.52], morceaux: [{ pompe: 0, p: '6', tranche: [0.6, 0.79] }, { pompe: 1, p: '6', tranche: [0.79, 0.97] }] },
     'Transmission hydrostatique': { ...boucle('1>7>4>1', '1>7>3>1'), x: 'x', hors: /^(Conduite|Moteur)/ }, 'Moteur de roue à pistons radiaux': roue(['1>13>13', '1>14>2']),
     'Direction articulée': { p: '1>17>1', ensemble: true, x: 'x' },
     "Couronne d'orientation": { p: ['2>3>6', '2>7>4'], x: 'z', nom: 'Couronne IMO du bras' }, "Circuit d'huile et distributeur": circuit('10', '8', '11'),
@@ -75,23 +75,23 @@ export const PLACES = {
     'Vérin stabilisateur et valve de retenue': patte('10'),
   },
   'dr600-mu': {
-    'Moteur diesel': diesel('A>2', ['A>38'], 'Moteur diesel Hatz et sa pompe', '-z'), 'Moteur électrique et pompes': ligne('A>3', ['A>36', 'A>37'], 'Moteur électrique et ses pompes'),
-    'Transmission hydrostatique': boucle('A>36', 'A>3', 'F>4>20', 'F>4>22'), 'Réducteur de roue': roue('B>9'), 'Double vis sans fin de la table': { p: 'J>2', x: 'y', nom: 'Entraînement à double vis sans fin' },
+    'Moteur diesel': diesel('A>2', ['A>38'], 'Moteur diesel Hatz et sa pompe', '-z', { axe: 'A>38' }), 'Moteur électrique et pompes': ligne('A>3', ['A>36', 'A>37'], 'Moteur électrique et ses pompes'),
+    'Transmission hydrostatique': boucle('A>36', 'A>3', 'F>4>20', 'F>4>22'), 'Réducteur de roue': roue('B>9'), 'Double vis sans fin du mât': { p: 'J>2', x: 'y', nom: 'Entraînement à double vis sans fin' },
     'Tête de rotation XHS': chaine('F>4', 'F>4>37', 'F>4>20', 'F>4>22', 'F>4>12'), 'Mandrin Boyles': { p: 'F>4>44', x: 'f', axe: 'F>4>37' }, 'Serre-tiges Boyles': { p: 'F>5', x: 'f', axe: 'F>4>37' },
-    "Vérin d'avance de 40 po": { p: 'F>3', x: 'f', nom: "Vérin d'avance" }, 'Treuil à câble': { p: 'F>10>21', x: ['F>10>25', 'F>10>21'], ech: ['F>10>21', 'F>10>16'], plan: 'F>10>16', nom: 'Tambour du treuil', morceaux: [{ de: /^Moteur/, p: 'F>10>25', x: 'vers' }] }, 'Pompe à eau à pistons': { p: 'A>24', x: 'z' },
+    "Vérin d'avance de 40 po": { p: 'F>3', x: 'f', nom: "Vérin d'avance" }, 'Treuil à câble': { p: 'F>10>21', x: ['F>10>25', 'F>10>21'], ech: ['F>10>21', 'F>10>16'], plan: 'F>10>16', nom: 'Tambour du treuil', morceaux: [{ de: /^Moteur/, p: 'F>10>25', x: 'vers' }] }, 'Pompe à eau à pistons': { p: 'A>24', x: '-z' },
     'Patte stabilisatrice et valve de retenue': { ...patte('B>7'), nom: 'Pattes de coin' }, "Circuit d'huile et distributeur": circuit(null, 'A>6', 'F>4>36'),
   },
   du311: {
     'Moteur électrique et pompes': ligne('4>9>4', ['4>9>1', '4>9>2'], 'Moteur électrique et ses deux pompes'), "Circuit d'huile et distributeur": circuit('4>30>38>5>1', '4>30>27>2', '4>16>1', '4>7'), 'Entraînement de chenille': { ...roue('4>30>7>13'), cle: /^Barbotin/, nom: 'Réducteur de chenille' },
     "Vérin d'avance télescopique": { p: '2>32>2', x: 'f' }, 'Tête de rotation': jumeaux('2>33>10', '2>33>4', '2>33>6', '2>33>10'), "Joint tournant d'air": { p: '2>33>4', x: 'f' },
     'Marteau fond de trou': { libre: "dans l'axe du trou", p: '2>34', x: 'f', L: 1.1, axe: '2>33>4', dec: [0.05, 0, 0] }, "Surcompresseur d'air": { p: '4>25>10>6>11', x: '-x' },
-    'Actionneur du bras de tiges': { p: '2>18>1', x: 'y' }, 'Pompe à eau à pistons': { p: '4>29', x: 'x' }, "Stabilisateur et valve d'équilibrage": patte('4>30>2'),
+    'Actionneur du bras de tiges': { p: '2>18>1', axes: [[0, -1, 0], [1, 0, 0]], un: true }, 'Actionneur à crémaillères': { p: '3>2>9', axes: [[0, 1, 0], [0, 0, -1]], nom: 'Actionneur du mât' }, 'Pompe à eau à pistons': { p: '4>29', x: 'x' }, "Stabilisateur et valve d'équilibrage": patte('4>30>2'),
   },
   'du311-std': {
     'Moteur diesel et pompes': diesel('11>7>5>2', ['11>7>5>3', '11>7>5>5'], 'Moteur diesel et ses deux pompes', '-z'), 'Moteur électrique et pompes': ligne('11>9>4', ['11>9>1', '11>9>2'], 'Moteur électrique et ses deux pompes'), "Circuit d'huile et distributeur": circuit('11>7>12>1', '11>7>5>28', '11>7>5>33>3', '11>30'),
     "Vérin d'avance télescopique": { p: '8>9', x: 'f' }, 'Tête de rotation': jumeaux('8>4>9', '8>4>4', '8>4>6', '8>4>9'), "Joint tournant d'air": { p: '8>4>4', x: 'f' },
     'Marteau fond de trou': { libre: "dans l'axe du trou", p: '8>3', x: 'f', L: 1.1, axe: '8>4>4', dec: [0.05, 0, 0] }, "Surcompresseur d'air": { p: '9>7>3>10>4>11', x: '-z' },
-    'Carrousel de tiges': { p: '8>22', x: '-f' }, 'Actionneur à crémaillères': { p: '10>1>2>9', x: 'y' }, 'Pompe à eau à pistons': { p: '11>11>6', x: '-x', cle: EAU },
+    'Carrousel de tiges': { p: '8>22', x: '-f' }, 'Actionneur à crémaillères': { p: '10>1>2>9', axes: [[0, 1, 0], [0, 0, -1]] }, 'Pompe à eau à pistons': { p: '11>11>6', x: '-x', cle: EAU },
     "Stabilisateur et valve d'équilibrage": patte(['10>5>5', '11>7>7>69']),
   },
 };
@@ -105,13 +105,13 @@ export const COMPOSANTS = {
   'dr1500-u': { pompe: pompe('2>13', ['2>10', '2>13']), engrenages: { p: '1>2>44', x: ['1>2>41', '1>2>44'] }, 'banc-ls': banc('2>5'), decharge: { p: '2>5', x: 'grand', dedans: true }, filtre: debout('2>7'), 'axe-brise': couple('1>2>p11>2', '1>2>p11>1') },
   'lp12-4845': { pompe: pompe('1>7>3>1', ['1>7>4>1', '1>7>3>1']), engrenages: { p: '3>18', x: '-f' }, filtre: debout('1>7>3>3'), 'axe-brise': brise('3>1', { x: 'f', L: 0.3, dec: [-0.2, 0.15, 0] }), frein: { ...frein(['1>13>13>3', '1>14>2>3']), dedans: false } },
   'epiroc-diamec-u6': { pompe: pompe('3>B', 'x', { L: 0.26, dec: [0.27, 0, 0] }), 'axe-brise': brise('1>2', { x: 'f', L: 0.3, dec: [-0.15, 0.25, 0] }) },
-  'cubex-mri-5200': { pompe: pompe('4>F10>16', ['4>F10>5', '4>F10>23']), distributeur: { p: '4>16', x: 'grand' }, decharge: { p: '4>13', x: 'grand', k: 1.3 }, frein: frein('F05>30') },
-  'cubex-mri-6200': { pompe: pompe('F10>16', ['F10>5', 'F10>23']), distributeur: { p: 'F09.16', x: 'grand' }, filtre: { p: 'F11.29', x: 'x' }, frein: frein('F05>30') },
+  'cubex-mri-5200': { pompe: pompe('4>F10>16', ['4>F10>5', '4>F10>23']), distributeur: { p: '4>16', x: 'grand' }, decharge: { p: '4>13', x: 'grand', k: 1.3 }, frein: frein('F05>28') },
+  'cubex-mri-6200': { pompe: pompe('F10>16', ['F10>5', 'F10>23']), distributeur: { p: 'F09.16', x: 'grand' }, filtre: { p: 'F11.29', x: 'x' }, frein: frein('F05>28') },
   'cubex5200-2500': { distributeur: { p: '13' } }, // banc de forage refait d'après les photos
   'cubex6200-2819': { pompe: { p: 'F10', x: 'z', tranche: [0.6, 0.8] }, distributeur: { x: 'x', L: 0.45, ensemble: true }, filtre: { p: '26', y: 'long', max: 0.7 } }, // écarts avec la 6200
-  'dr600-mu': { pompe: pompe('A>37', ['A>3', 'A>37']), engrenages: { p: 'F>4>31', x: ['F>4>28', 'F>4>31'] }, 'axe-brise': couple('F>4>22', 'F>4>20'), frein: frein('B>9') },
+  'dr600-mu': { pompe: pompe('A>37', ['A>3', 'A>37']), engrenages: { p: 'F>4>31', x: ['F>4>28', 'F>4>31'] }, 'axe-brise': couple('F>4>22', 'F>4>20'), frein: { ...frein('B>9'), etire: 1, tranche: [0, 0.75] } },
   du311: { pompe: pompe('4>9>1', ['4>9>4', '4>9>2']), 'banc-ls': banc('4>3', { axes: [[0, 1, 0], [1, 0, 0]] }), decharge: { p: '4>7>1', x: 'grand', k: 0.6 }, filtre: debout('4>25>10>6>35'), frein: frein('4>30>7>10>2') },
-  'du311-std': { pompe: pompe('11>9>1', ['11>9>4', '11>9>2']) },
+  'du311-std': { pompe: pompe('11>9>1', ['11>9>4', '11>9>2']), frein: { ...frein('11>7>7>43>1'), x: 'x' } },
 };
 
 // Machine réelle dont le mât a été refait d'après ses photos : ses pièces y portent un nom (« @tete »), pas de repère.
@@ -132,7 +132,7 @@ export const FORAGE = {
 const absent = (p, ou, L = 0.7, haut = 0.7) => ({ p, x: 'x', L, haut, libre: `${ou}. Sa vraie pièce n'est pas dessinée sur ce modèle` });
 PLACES['stm-1500']['Pompe à eau à pistons'] = absent('1>9', "au-dessus de la tête, qu'elle alimente en eau");
 PLACES['lp12-4845']['Treuil à câble'] = absent('3>1', 'posé sur le bout du mât', 0.7, 0.2);
-const pivot = { ...absent('5', "posé sur le cadre avant, qui porte le mât", 0.6, 0.11) };
+const pivot = { ...absent('5', "posé sur le cadre avant, qui porte le mât", 1.1, 0.11), axes: [[0, 1, 0], [0, 0, -1]] };
 PLACES['cubex-mri-6200']['Pivotement du mât'] = PLACES['cubex6200-2819']['Pivotement du mât'] = pivot;
 PLACES['cubex6200-2819']['Pompe à eau à pistons'] = absent('2', 'au-dessus de la plaque principale', 0.6, 0.9);
 for (const id of ['stm1500-2873', 'stm1500-2877', 'stm1500-2884']) {

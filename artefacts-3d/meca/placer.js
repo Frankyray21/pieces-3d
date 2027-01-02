@@ -163,7 +163,7 @@ function situer(root, id, pose, nom, objets, meca) {
   }
   /** Arbre du mécanisme sur l'arbre de la vraie pièce : longueur et diamètre suivent les siens, sans trop l'étirer. */
   function tourner() {
-    const p0 = pieces[0].children[0].position, r = Math.max(B.max.y - p0.y, p0.y - B.min.y, B.max.z - p0.z, p0.z - B.min.z), sx = t[0] / dim.x, sr = Math.min(t[1], t[2]) / (2 * r), k = Math.min(sx, sr) * (pose.etire || 1.5);
+    const p0 = (pieces[0] || meca.userData.parts[0])?.children[0]?.position || V(), r = Math.max(B.max.y - p0.y, p0.y - B.min.y, B.max.z - p0.z, p0.z - B.min.z), sx = t[0] / dim.x, sr = Math.min(t[1], t[2]) / (2 * r), k = Math.min(sx, sr) * (pose.etire || 1.5);
     return rendre(E.map(([a, b], i) => (axe.length && i ? centreAxe.dot(axes[i]) : (a + b) / 2)), V(mil.x, p0.y, p0.z), Math.min(sx, k), Math.min(sr, k));
   }
   /** Broche sur la vraie broche, pignon sur l'axe du vrai moteur ; plan : le vrai plan de la chaîne donne l'échelle en long. */
@@ -241,7 +241,11 @@ export function placerMecanismes(model, id, liste, monter, ancres = null) {
         const bas = new THREE.Box3().setFromObject(r).min.y, H = Math.max(0.02, bas - s.sommet), t = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, H, 8), TRAIT);
         t.position.set(s.centre.x, s.sommet + H / 2, s.centre.z); traits.push(t); places.push(t);
       }
-      r.userData.regard = V(...(m.model.view.dir || [0.45, 0.5, 1])).normalize().applyQuaternion(s.regard || s.quaternion); r.userData.axes = (s.regard || s.quaternion).clone(); r.userData.centre = new THREE.Box3().setFromObject(r).getCenter(V()); // d'où sa coupe se voit
+      r.userData.regard = V(...(m.model.view.dir || [0.45, 0.5, 1])).normalize().applyQuaternion(s.regard || s.quaternion); r.userData.axes = (s.regard || s.quaternion).clone(); // d'où sa coupe se voit
+      { // centre des seules pièces posées ici : le moteur d'une boucle fermée, posé plus loin, le décalerait et la pompe passerait en verre
+        const ici = r.userData.parts.filter((q) => !pose.morceaux?.some((k) => k.de?.test(q.userData.partRef))), b = new THREE.Box3();
+        for (const q of ici.length ? ici : [r]) b.expandByObject(q); r.userData.centre = b.getCenter(V());
+      }
       regard ||= r.userData.regard.clone(); seul ||= r;
       racines.push(r); suite.push(...m.suite); places.push(r);
     }

@@ -7,7 +7,7 @@ import { cannelures, couronneVis, rouleaux } from './quincaillerie.js';
 import { cuire, foret, pave, quartier, soustraire, unir } from './solide.js';
 import { moteurOrbital } from './moteurs.js';
 import { contreHachure } from './appoints.js';
-import { COUPE_MOBILE as SCIE, JAUNE, lisse, recoudre } from './frein.js';
+import { COUPE_MOBILE as SCIE, JAUNE, lisse } from './frein.js';
 
 const K = 1 / 600; // un millimètre : le module 6 vaut 0,01
 const mm = (c) => c.map((p) => p.map((v) => v * K));
@@ -109,8 +109,8 @@ function carter(type, m, ferme) {
   const corps = () => unir(tour(avant([[-82.5, 0], [-82.5, 226], [-80.5, 228], [-67, 228], [-65.5, 225], [60, 225], [64, 220], [80, 220], [82.5, 217.5], [82.5, 0]]), m, { n: 76 }, 0), tube(1), tube(-1));
   const dedans = () => tour([[-100, 0], [-100, 173.5], [-72.5, 173.5], [-72.5, 182.2], [-59.2, 195.5], [-57, 198], [57, 198], [59.2, 195.5], [72.5, 182.2], [72.5, 173.5], [100, 173.5], [100, 0]], M.usine, { n: 76 }, 0);
   const forure = (s) => ligne(s, tour(s > 0 ? [[-184, 0], [-184, 44], [-172, 44], [-172, 27.5], [-118, 27.5], [-118, 38], [109, 38], [109, 50], [222, 50], [222, 41.6], [270, 41.6], [270, 0]] : [[-184, 0], [-184, 38], [235, 38], [235, 0]], M.usine, { n: s > 0 ? 38 : 24, a0: 0.05 }, 0)); // la ligne du bas reste fermée : un alésage simple suffit
-  return cuire(`couronne-carter|${type}|${nomMatiere(m)}|${ferme ? 'ferme' : 'ouvert'}`, () => recoudre( (ferme ? soustraire(corps(), foret('x', -100 * K, 100 * K, 173.5 * K, 0, 0, M.usine, 76), trous)
-    : soustraire(corps(), dedans(), forure(1), forure(-1), trous, quartier(-51, 51, 0, 100 * K), pave(0, 100 * K, 141 * K, 300 * K, -300 * K, 300 * K, M.coupe), quartier(67, 113, -73 * K, 100 * K)))));
+  return cuire(`couronne-carter|${type}|${nomMatiere(m)}|${ferme ? 'ferme' : 'ouvert'}`, () => (ferme ? soustraire(corps(), foret('x', -100 * K, 100 * K, 173.5 * K, 0, 0, M.usine, 76), trous)
+    : soustraire(corps(), dedans(), forure(1), forure(-1), trous, quartier(-51, 51, 0, 100 * K), pave(0, 100 * K, 141 * K, 300 * K, -300 * K, 300 * K, M.coupe), quartier(67, 113, -73 * K, 100 * K))));
 }
 /** Bride ovale à deux oreilles : disque de rayon r, oreilles de rayon l à la distance e de l'axe. */
 const ovale = (r, l, e, n = 9) => { const g = Math.acos((r - l) / e), arc = (c, q, a, b) => Array.from({ length: n + 1 }, (_, i) => { const t = a + ((b - a) * i) / n; return [(c + q * Math.cos(t)) * K, q * Math.sin(t) * K]; }); return [...arc(e, l, -g, g), ...arc(0, r, g, Math.PI - g), ...arc(-e, l, Math.PI - g, Math.PI + g), ...arc(0, r, Math.PI + g, TAU - g)]; };
@@ -132,8 +132,8 @@ function demiFilets(m) {
 
 /** Frein multidisque placé entre un moteur et sa vis (LP12 : White 930 SB, repère 10) : des ressorts le serrent, l'huile le lâche. Dehors : la feuille P008 ; dedans : schéma. x de 252 à 386. */
 function freinDeLigne(m, ferme, O) {
-  const corps = cuire(`couronne-frein|${nomMatiere(m)}|${ferme ? 'ferme' : 'ouvert'}`, () => recoudre(soustraire(unir(tourner(plaque(ovale(50, 14, 53.2), 252.2 * K, 264 * K, m), -45), tour([[262, 0], [262, 48], [272, 48], [283, 66], [366, 66], [366, 64], [369, 64], [369, 66], [384, 66], [386, 63], [386, 0]], m, { n: 44, a0: 0.05 }, 0), tourner(plaque(ovale(52, 15, 53.2), 385 * K, 398 * K, m), -45), foret('x', 241 * K, 256 * K, 41.2 * K, 0, 0, M.usine, 42)),
-    ...(ferme ? [] : [tour([[230, 0], [230, 24], [268, 24], [268, 20], [278, 20], [278, 52.5], [329.5, 52.5], [329.5, 58.5], [374, 58.5], [374, 21], [410, 21], [410, 0]], M.usine, { n: 44, a0: 0.05 }, 0), pave(200 * K, 420 * K, -100 * K, 100 * K, 0, 100 * K, M.coupe)]))));
+  const corps = cuire(`couronne-frein|${nomMatiere(m)}|${ferme ? 'ferme' : 'ouvert'}`, () => soustraire(unir(tourner(plaque(ovale(50, 14, 53.2), 252.2 * K, 264 * K, m), -45), tour([[262, 0], [262, 48], [272, 48], [283, 66], [366, 66], [366, 64], [369, 64], [369, 66], [384, 66], [386, 63], [386, 0]], m, { n: 44, a0: 0.05 }, 0), tourner(plaque(ovale(52, 15, 53.2), 385 * K, 398 * K, m), -45), foret('x', 241 * K, 256 * K, 41.2 * K, 0, 0, M.usine, 42)),
+    ...(ferme ? [] : [tour([[230, 0], [230, 24], [268, 24], [268, 20], [278, 20], [278, 52.5], [329.5, 52.5], [329.5, 58.5], [374, 58.5], [374, 21], [410, 21], [410, 0]], M.usine, { n: 44, a0: 0.05 }, 0), pave(200 * K, 420 * K, -100 * K, 100 * K, 0, 100 * K, M.coupe)])));
   if (ferme) return { corps, regler() {} }; contreHachure(corps);
   const N = 9, E = 4.2, acier = exemplaires(bague(0, E * K, 25 * K, 51.5 * K, M.acier, { n: 32 }).geometry, M.acier, 5), bronze = exemplaires(bague(0, E * K, 29 * K, 52.3 * K, M.bronze, { n: 32 }).geometry, M.bronze, 4);
   const piston = souder(groupe(tour([[317, 27], [317, 52.2], [331, 52.2], [331, 58.3], [350, 58.3], [350, 50.2], [343, 50.2], [343, 33.8], [350, 33.8], [350, 27]], M.acier, { ...O, n: 36, coupe: SCIE }), ...[[321, 49.2, 52.5], [338, 55.2, 58.5]].map(([x, r0, r1]) => disque(x, x + 3.4, r0, r1, M.joint, { a0: Math.PI - 0.008, da: Math.PI + 0.016, n: 30, coupe: M.joint })))), ressorts = ressortDroit([0, 180, 225, 270, 315], 42), chambre = volume(52.6 * K, 58.2 * K, M.pression, { ...O, brut: true, n: 44 }); chambre.userData.net = true;

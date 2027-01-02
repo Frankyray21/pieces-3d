@@ -24,7 +24,7 @@ function peler(o, test, m = M.usine) {
     let x = 0, r = 0, nx = 0, nr = 0; for (let k = 0; k < 3; k++) { const v = I[i + k], y = P.getY(v), z = P.getZ(v), h = Math.hypot(y, z) || 1; x += P.getX(v) / 3; r += h / 3; nx += N.getX(v) / 3; nr += (N.getY(v) * y + N.getZ(v) * z) / h / 3; }
     (test(x / K, r / K, nx, nr) ? b : a).push(I[i], I[i + 1], I[i + 2]);
   }
-  q.setIndex(a); const d = q.clone(); d.setIndex(b); const p = maille(d, m); return o.isMesh ? groupe(o, p) : (o.add(p), o);
+  const faces = (l) => { const d = q.clone(); d.setIndex(l); return d; }, p = maille(faces(b), m); c.geometry = faces(a); if (o.isMesh) return groupe(o, p); o.add(p); return o; // des copies : un solide cuit sert à tous les montages
 }
 /** Bord d'un anneau plat, de l'angle a0 sur da : un rayon, ou des dents droites { n, r0 (creux), r1 (tête), k (part de dent), d (décalage) }. */
 function bord(f, a0, da, n) {

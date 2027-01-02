@@ -63,8 +63,8 @@ const voiles = new Map();
 export function percevoir(o, m) {
   let j = o.userData.jumelle;
   if (!m) { if (j) j.visible = false; return; }
-  if (!voiles.has(m)) voiles.set(m, Object.assign(new m.constructor().copy(m), { transparent: true, opacity: 0.42, depthFunc: THREE.GreaterDepth, depthWrite: false }));
-  if (!j) { j = o.userData.jumelle = new THREE.Mesh(o.geometry, voiles.get(m)); j.raycast = () => {}; j.userData.garde = true; j.renderOrder = 3; o.add(j); }
+  if (!voiles.has(m)) voiles.set(m, Object.assign(new m.constructor().copy(m), { transparent: false, blending: THREE.CustomBlending, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, opacity: 0.42, depthFunc: THREE.GreaterDepth, depthWrite: false }));
+  if (!j) { j = o.userData.jumelle = new THREE.Mesh(o.geometry, voiles.get(m)); j.raycast = () => {}; j.userData.garde = true; j.renderOrder = 1.5; o.add(j); } // après la foreuse, avant les mécanismes : le voile ne passe plus par-dessus eux
   j.material = voiles.get(m); j.userData.baseMaterial = undefined; j.visible = true;
 }
 
