@@ -7,14 +7,14 @@ import { cannelures, couronneVis, rouleaux } from './quincaillerie.js';
 import { cuire, foret, pave, quartier, soustraire, unir } from './solide.js';
 import { moteurOrbital } from './moteurs.js';
 import { contreHachure } from './appoints.js';
-import { COUPE_MOBILE as SCIE } from './frein.js';
+import { COUPE_MOBILE as SCIE, JAUNE, recoudre } from './frein.js';
 
 const K = 1 / 600; // un millimètre : le module 6 vaut 0,01
 const mm = (c) => c.map((p) => p.map((v) => v * K));
 const tour = (c, m, o, r = 0.8) => revol(r ? arrondir(mm(c), r * K, 1) : mm(c), m, { n: 64, ...o });
 const disque = (x0, x1, r0, r1, m, o) => bague(x0 * K, x1 * K, r0 * K, r1 * K, m, { n: 48, ...o });
 const SCIE_VIS = Object.assign(SCIE.clone(), { onBeforeCompile: SCIE.onBeforeCompile, customProgramCacheKey: SCIE.customProgramCacheKey }); SCIE_VIS.color.setHex(0xc3d3df); // tranche de la vis, plus claire que celle de la couronne
-const JAUNE = new THREE.MeshStandardMaterial({ color: 0xe3b011, roughness: 0.6 }), REPERE = new THREE.MeshStandardMaterial({ color: 0xe5401f, roughness: 0.45, emissive: 0x3a0a02 }); // traits de peinture et point de contact
+const REPERE = new THREE.MeshStandardMaterial({ color: 0xe5401f, roughness: 0.45, emissive: 0x3a0a02 }); // point de contact
 const UN = new THREE.Vector3(1, 1, 1), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6), AXE = new THREE.Vector3(1, 0, 0), ZED = new THREE.Vector3(0, 0, 1), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _v = new THREE.Vector3();
 
 /* ---------- Denture ---------- */
@@ -83,27 +83,6 @@ function toucher(o, c) {
   const co = Math.cos(20 * RAD), si = Math.sin(20 * RAD); let n = 0;
   for (let i = -3; i <= 3 && n < 3; i++) { const s = (RP * (((c % DENT) + DENT) % DENT) + (i - 0.2435) * PAS) * co; if (s > -15.3 && s < 17.4) o.placer(n++, 0.9 * K, (RP - s * si) * K, s * co * K, 0, UN); }
   for (; n < 3; n++) o.placer(n, 0, RP * K, 0, 0, RIEN); o.fini();
-}
-
-/** Recoud un solide taillé. La taille laisse des sommets au milieu du côté d'un triangle voisin : la lumière passe par ces fentes, en points blancs. On ôte les éclats, puis on fend chaque triangle aux sommets posés sur ses bords. */
-function recoudre(b) {
-  const G = b.geometry, P = G.attributes.position, N = G.attributes.normal, I = G.index, nb = I ? I.count : P.count, tol = 3.5e-5, ids = new Map(), V = [], F = [], vus = new Map();
-  const id = (p) => { const k = p.map((x) => Math.round(x * 1e5)).join(); if (!ids.has(k)) { ids.set(k, V.length); V.push(new THREE.Vector3(...p)); } return ids.get(k); }, seg = new THREE.Line3(), q = new THREE.Vector3();
-  for (const { start, count, materialIndex } of G.groups.length ? G.groups : [{ start: 0, count: nb, materialIndex: 0 }]) for (let i = start; i < Math.min(nb, start + count); i += 3) {
-    const t = [0, 1, 2].map((k) => { const v = I ? I.getX(i + k) : i + k; return { i: id([P.getX(v), P.getY(v), P.getZ(v)]), n: new THREE.Vector3().fromBufferAttribute(N, v) }; }); F.push([materialIndex, t]);
-  }
-  const eclat = (t) => { const [A, B, C] = t.map((o) => V[o.i]); return q.subVectors(B, A).cross(_v.subVectors(C, A)).length() < tol * Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)); }; // moins haut que la tolérance : ses voisins se touchent sans lui
-  const rang = V.map((_, i) => i).sort((a, c) => V[a].x - V[c].x), xs = rang.map((i) => V[i].x), depuis = (x) => { let a = 0, c = xs.length; while (a < c) { const k = (a + c) >> 1; if (xs[k] < x) a = k + 1; else c = k; } return a; };
-  /** Sommets posés sur le côté a-c, rangés de a vers c : [part du trajet, numéro]. */
-  const sur = (a, c) => { const [u, w] = a < c ? [a, c] : [c, a], k = u * V.length + w; if (!vus.has(k)) { const A = V[u], B = V[w], m = tol / A.distanceTo(B), l = []; seg.set(A, B); for (let i = depuis(Math.min(A.x, B.x) - tol); i < xs.length && xs[i] <= Math.max(A.x, B.x) + tol; i++) { const e = seg.closestPointToPointParameter(V[rang[i]], false); if (e > m && e < 1 - m && seg.at(e, q).distanceTo(V[rang[i]]) < tol) l.push([e, rang[i]]); } vus.set(k, l.sort((x, y) => x[0] - y[0])); } const l = vus.get(k); return a < c ? l : l.map(([e, i]) => [1 - e, i]).reverse(); };
-  const lots = new Map(), fendre = (m, t, L) => {
-    const k = L.findIndex((l) => l.length); if (k < 0) { if (!eclat(t)) { if (!lots.has(m)) lots.set(m, []); lots.get(m).push(...t); } return; }
-    const a = t[k], c = t[(k + 1) % 3], d = t[(k + 2) % 3], h = L[k].length >> 1, [u, i] = L[k][h], e = { i, n: a.n.clone().lerp(c.n, u).normalize() };
-    fendre(m, [a, e, d], [L[k].slice(0, h).map(([v, j]) => [v / u, j]), [], L[(k + 2) % 3]]); fendre(m, [e, c, d], [L[k].slice(h + 1).map(([v, j]) => [(v - u) / (1 - u), j]), L[(k + 1) % 3], []]);
-  };
-  for (const [m, t] of F) if (!eclat(t)) fendre(m, t, [0, 1, 2].map((k) => sur(t[k].i, t[(k + 1) % 3].i).filter(([, i]) => i !== t[(k + 2) % 3].i)));
-  const g = new THREE.BufferGeometry(), S = [...lots.values()].flat(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.flatMap((o) => V[o.i].toArray()), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.flatMap((o) => o.n.toArray()), 3));
-  let de = 0; for (const [m, l] of lots) { g.addGroup(de, l.length, m); de += l.length; } b.geometry = g; return b;
 }
 
 /* ---------- La couronne et ses deux lignes de vis ---------- */
@@ -190,10 +169,10 @@ export function visCouronne({ P, T }, { type = 'lp12', m = type === 'dr600' ? M.
 
   // Bague intérieure : elle tourne, avec les dents au milieu et un chemin de rouleaux à 45 degrés de chaque côté
   const NT = dr ? 28 : 24, PB = [[-80, 150], [-80, 167.5], [-64.6, 167.5], [-47.9, 184.2], [-40, 184.2], [-34, 174], [34, 174], [40, 184.2], [47.9, 184.2], [64.6, 167.5], [92.5, 167.5, 1.2], [92.5, 125, 1.2], [36, 125], [20, 128], [-70, 146]], corpsB = souder(groupe(bagueNue(PB), facePercee(92.5, 126.2, 166.3, 150, 7.5, NT, 60)));
-  const bagueI = groupe(corpsB), entieres = ferme ? null : dents(17, 172, M.usine), demi = !ferme && !place, sciees = demi ? dentsSciees() : null, secteur = { a0: -51 * RAD, da: 102 * RAD, n: 84 }; if (entieres) bagueI.add(entieres); if (sciees) bagueI.add(sciees);
-  const bagueS = demi ? souder(groupe(tour(PB, M.acier, { a0: 51 * RAD, da: 258 * RAD, n: 84, coupe: SCIE }, 0), tour([[-80, 150], [-80, 167.5], [-64.6, 167.5], [-47.9, 184.2], [-40, 184.2], [-34, 174], [-0.6, 174], [-0.6, 132], [-70, 146]], M.acier, { ...secteur, coupe: SCIE }, 0), maille(new THREE.RingGeometry(132 * K, 174 * K, 60, 1, 39 * RAD, 102 * RAD).rotateY(Math.PI / 2).translate(0.15 * K, 0, 0), SCIE))) : null; P('Bague intérieure dentée', bagueI, ...(bagueS ? [bagueS] : []));
+  const bagueI = groupe(corpsB), entieres = ferme ? null : dents(17, 172, M.usine), sciees = ferme ? null : dentsSciees(), secteur = { a0: -51 * RAD, da: 102 * RAD, n: 84 }; const couronneD = ferme ? null : groupe(entieres, sciees);
+  const bagueS = ferme ? null : souder(groupe(tour(PB, M.acier, { a0: 51 * RAD, da: 258 * RAD, n: 84, coupe: SCIE }, 0), tour([[-80, 150], [-80, 167.5], [-64.6, 167.5], [-47.9, 184.2], [-40, 184.2], [-34, 174], [-0.6, 174], [-0.6, 132], [-70, 146]], M.acier, { ...secteur, coupe: SCIE }, 0), maille(new THREE.RingGeometry(132 * K, 174 * K, 60, 1, 39 * RAD, 102 * RAD).rotateY(Math.PI / 2).translate(0.15 * K, 0, 0), SCIE))); P('Bague intérieure', bagueI, ...(bagueS ? [bagueS] : [])); if (couronneD) P('Dents de la couronne', couronneD);
   const trait = maille(new THREE.BoxGeometry(1 * K, 34 * K, 4 * K).translate(92.6 * K, 147 * K, 0), JAUNE), marque = souder(groupe(trait, ...(sciees ? [sciees.userData.marque] : []))), peinture = marque.children[0].geometry; P('Trait de peinture', marque); // la dent marquée ne se voit que sciée, le trait de la face avant le reste du temps
-  const contact = demi ? exemplaires(new THREE.SphereGeometry(2.3 * K, 9, 6), REPERE, 3) : null; if (contact) { contact.castShadow = false; P('Contact', contact); }
+  const contact = ferme ? null : exemplaires(new THREE.SphereGeometry(2.3 * K, 9, 6), REPERE, 3); if (contact) { contact.castShadow = false; P('Contact', contact); }
 
   // Deux rangs de rouleaux inclinés à 45 degrés, entre la bague et le carter
   const roule = groupe(); if (!ferme) {
@@ -204,7 +183,7 @@ export function visCouronne({ P, T }, { type = 'lp12', m = type === 'dr600' ? M.
   // Les deux vis ; celle du haut montre ses roulements, celle du bas est dans son carter
   const [int1, ext1] = gorges(...B1, ...BR, RB), [int2, ext2] = gorges(...B2, ...BR, RB), ecrou = [[157.2, 21], [157.2, 30], [166, 30], [166, 21]];
   const arbreVis = (haut) => souder(groupe(filets(-84, 84, M.rectifie, haut ? 30 : 14), tour(haut ? ARBRE : [[-170, 0], [-170, 17.5], [-112, 17.5], [-112, 19.5], [113, 19.5], [113, 22.5], [188, 22.5], [188, 0]], haut ? M.acier : M.rectifie, { n: haut ? 32 : 16 }, 0), ...(haut ? [int1, int2].map((c) => tour(c, M.rectifie, { n: 30 }, 0)) : []), ...(haut ? [tour(ecrou, M.acier, { n: 20 }, 0.8)] : [])));
-  const vh = ferme ? null : groupe(arbreVis(true)), vb = ferme ? null : groupe(arbreVis(false)), sciee = ferme || place ? null : groupe(demiFilets(112, M.rectifie)), moitie = sciee && groupe(sciee, souder(groupe(tour([...ARBRE.slice(0, 7), [-90, 0]], M.acier, { ...OH, n: 32, coupe: SCIE_VIS }, 0), tour([[90, 0], ...ARBRE.slice(7)], M.acier, { ...OH, n: 32, coupe: SCIE_VIS }, 0), ...[int1, int2].map((c) => tour(c, M.acier, { ...OH, n: 30, coupe: SCIE_VIS }, 0)))));
+  const vh = ferme ? null : groupe(arbreVis(true)), vb = ferme ? null : groupe(arbreVis(false)), sciee = ferme ? null : groupe(demiFilets(112, M.rectifie)), moitie = sciee && groupe(sciee, souder(groupe(tour([...ARBRE.slice(0, 7), [-90, 0]], M.acier, { ...OH, n: 32, coupe: SCIE_VIS }, 0), tour([[90, 0], ...ARBRE.slice(7)], M.acier, { ...OH, n: 32, coupe: SCIE_VIS }, 0), ...[int1, int2].map((c) => tour(c, M.acier, { ...OH, n: 30, coupe: SCIE_VIS }, 0)))));
   if (vh) { cache('Vis sans fin du haut', ligne(1, vh, ...(moitie ? [moitie] : []))); cache('Vis sans fin du bas', ligne(-1, vb)); }
   let billes = null, aiguilles = null; if (!ferme) {
     const fourreau = contreHachure(souder(groupe(tour([[113.5, 37], [113.5, 49.8], [207.4, 49.8], [207.4, 43], [157.2, 43], [157.2, 42.6], [118.8, 42.6], [118.8, 37]], M.usine, { ...OH, n: 40 }), tour([[157.4, 33], [157.4, 42.8], [167, 42.8], [167, 33]], M.usine, { ...OH, n: 36 }), ...[ext1, ext2].map((c) => tour(c, M.usine, { ...OH, n: 36 }, 0)), tour([[-168, 21.6], [-168, 27.3], [-122, 27.3], [-122, 21.6]], M.usine, { ...OH, n: 32 }, 0))));
@@ -227,11 +206,11 @@ export function visCouronne({ P, T }, { type = 'lp12', m = type === 'dr600' ? M.
     const g = Math.acos((165 - 40) / 400), bord = [...Array.from({ length: 30 }, (_, i) => { const a = Math.PI / 2 + g + ((TAU - 2 * g) * i) / 29; return polaire(165 * K, a); }), ...Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 - g + (2 * g * i) / 9; return [40 * K * Math.cos(a), (400 + 40 * Math.sin(a)) * K]; })];
     levier = souder(groupe(plaque(bord, 93 * K, 113 * K, M.jaune, [cercle(66 * K, 40), cercle(14 * K, 16, 0, 400 * K)]), couronneVis({ n: NT, r: 150 * K, x: 113 * K, a0: (180 / NT) * RAD, d: 15 * K, rondelle: false })));
     poids = souder(groupe(foret('x', 88 * K, 150 * K, 13 * K, 0, 0, M.fonte, 16), foret('y', -66 * K, -8 * K, 7 * K, 138 * K, 0, M.fonte, 12), ...[0].map(() => { const c = tour([[-196, 0], [-196, 68], [-190, 74], [-72, 74], [-64, 64], [-64, 0]], M.fonte, { n: 28 }, 0); c.rotation.z = Math.PI / 2; c.position.x = 138 * K; return c; })));
-    P('Levier et poids, à la place du mât', horsTaille(levier), horsTaille(poids));
+    P('Levier et poids, à la place du mât', levier, poids);
   }
 
   T((t) => {
-    const r = regime(t), w = (r.c + (r.k * JEU) / 2 / RP) * RAPPORT, coupe = t >= 1000 && t < 1100; bagueI.rotation.x = marque.rotation.x = r.c; roule.rotation.x = r.c / 2; if (levier) { for (const o of levier.children) o.visible = r.mat; for (const o of poids.children) o.visible = r.mat; levier.rotation.x = r.c; poids.position.set(0, -400 * K * Math.sin(r.c), 400 * K * Math.cos(r.c)); }
+    const r = regime(t), w = (r.c + (r.k * JEU) / 2 / RP) * RAPPORT, coupe = t >= 1000 && t < 1100; bagueI.rotation.x = marque.rotation.x = r.c; if (couronneD) couronneD.rotation.x = r.c; roule.rotation.x = r.c / 2; if (levier) { for (const o of levier.children) o.visible = r.mat; for (const o of poids.children) o.visible = r.mat; levier.rotation.x = r.c; poids.position.set(0, -400 * K * Math.sin(r.c), 400 * K * Math.cos(r.c)); }
     if (ferme) return; manchon.placer(0, 0, 0, 0, w, UN); manchon.placer(1, t >= 1200 ? -521 * K : 188 * K, 0, 0, 0, t >= 1200 ? LONG : RIEN); manchon.fini(); vh.rotation.x = w; vb.rotation.x = -w + Math.PI / 2; billes.rotation.x = 0.42 * w; aiguilles.tourner(w); fr.regler(r.f, r.p, w); mo.tourner(w);
     if (sciees) { entieres.visible = vh.visible = !coupe; corpsB.visible = !coupe; sciees.visible = moitie.visible = bagueS.visible = contact.visible = coupe; peinture.setDrawRange(coupe ? 36 : 0, coupe ? Infinity : 36); roule.children[0].count = coupe ? roule.userData.scie : 2 * NR; toucher(contact, r.c); const q = (-AVANCE * w) / TAU / PAS; sciee.position.x = (q - Math.round(q)) * PAS * K; }
   });

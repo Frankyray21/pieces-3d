@@ -67,22 +67,22 @@ function freinDeFusee({ P, T }, { dehors = false, place = false }) {
   if (!place) { P('Moteur hydraulique', miroir(mo.corps, mo.fond), horsTaille(souder(tour([[-9, 44], [-9, 84], [-0.2, 84], [-0.2, 44]], M.noir, OF, 1), couronneVis({ n: 6, r: 75 * K, x: -9 * K, sens: -1, a0: 10 * RAD, d: 10 * K, genre: 'chc', o: si(OF), m: M.zingue })))); P('Moteur : stator, rotor et huile', miroir(mo.anneau, mo.rotor, mo.cases, mo.arbre)); }
 
   // Carter : la fusée de la roue, percée pour l'huile de desserrage dans le plan de coupe, cannelée au fond pour tenir les disques de bronze
-  const corps = cuire(`frein-fusee${f}`, () => soustraire(tour([[0, 0], [0, 143], [20, 143], [20, 118], [30, 118], [34, 113], [34, 86], [66, 84], [68, 80], [68, 70], [170, 70], [172, 68], [172, 0]], M.gris, { n: 60 }, 1.4),
+  const corps = cuire(`frein-fusee${f}`, () => recoudre(soustraire(tour([[0, 0], [0, 143], [20, 143], [20, 118], [30, 118], [34, 113], [34, 86], [66, 84], [68, 80], [68, 70], [170, 70], [172, 68], [172, 0]], M.gris, { n: 60 }, 1.4),
     ...gradins(mm([[-6, 17.2, 63.5], [9, 12, 66], [17, 95, 60.5], [94.9, 114.5, 51], [114, 180, 50.2], [148.8, 151.8, 52]]), M.usine, 46),
     ...Array.from({ length: 12 }, (_, i) => { const o = foret('x', -5 * K, 30 * K, 7 * K, 130 * K, 0, M.usine, 14); o.rotation.x = (25 + 30 * i) * RAD; return o; }),
-    percer(foret('y', 130 * K, 160 * K, 6 * K, 12 * K, 0, M.usine, 14)), percer(foret('y', 65.3 * K, 150 * K, 2.4 * K, 12 * K, 0, M.usine, 14)), percer(foret('x', -5 * K, 94.5 * K, 2.4 * K, 65.3 * K, 0, M.usine, 14)), percer(foret('y', 56 * K, 65.3 * K, 2.2 * K, 92.6 * K, 0, M.usine, 14)), ferme ? null : quartier(A, B)));
+    percer(foret('y', 130 * K, 160 * K, 6 * K, 12 * K, 0, M.usine, 14)), percer(foret('y', 65.3 * K, 150 * K, 2.4 * K, 12 * K, 0, M.usine, 14)), percer(foret('x', -5 * K, 94.5 * K, 2.4 * K, 65.3 * K, 0, M.usine, 14)), percer(foret('y', 56 * K, 65.3 * K, 2.2 * K, 92.6 * K, 0, M.usine, 14)), ferme ? null : quartier(A, B))));
   peler(corps.children[0], (x, r, nx) => x < 1 || (x > 60 && r < 83) || (x > 19 && x < 21 && r < 119)).children.slice().forEach((c) => corps.add(c));
   const cran = { a0: OF.a0 + 0.004, da: OF.da - 0.008 }, rainures = anneau(114.5, 171.5, { n: DENTS, r0: 50.2, r1: 45.5, k: 0.5, d: Math.PI / DENTS }, 50.6, M.usine, si(cran), 48), pastille = percer(foret('x', 1.5 * K, 7 * K, 2.5 * K, 65.3 * K, 0, M.laiton, 12));
   P('Carter du frein : la fusée', souder(groupe(corps, rainures, disque(149, 151.6, 43.5, 51.8, M.sombre, { ...OF, n: 44 }), pastille)));
 
   // Support des deux roulements, retenu par un circlip ; anneau de centrage du moteur et ses joints
-  const sup = cuire(`frein-support${f}`, () => soustraire(tour([[12, 47.6], [12, 63.3], [17, 63.3], [17, 60.3], [57, 60.3], [57, 36.5], [47, 36.5], [47, 47.6]], M.fonte, { n: 54 }, 0.8), ...(ferme ? [] : [A, B].map((a) => { const o = foret('x', 54.5 * K, 60 * K, 5.9 * K, 47 * K, 0, M.usine, 14); o.rotation.x = a * RAD; return o; })), ferme ? null : quartier(A, B)));
+  const sup = cuire(`frein-support${f}`, () => recoudre(soustraire(tour([[12, 47.6], [12, 63.3], [17, 63.3], [17, 60.3], [57, 60.3], [57, 36.5], [47, 36.5], [47, 47.6]], M.fonte, { n: 54 }, 0.8), ...(ferme ? [] : [A, B].map((a) => { const o = foret('x', 54.5 * K, 60 * K, 5.9 * K, 47 * K, 0, M.usine, 14); o.rotation.x = a * RAD; return o; })), ferme ? null : quartier(A, B))));
   const RL = [16, 36], rl = (x, r0, r1, o) => disque(x + 0.2, x + 10.8, r0, r1, M.rectifie, { n: 40, ...o });
   cache('Support et ses deux roulements', contreHachure(souder(groupe(sup, ...RL.map((x) => rl(x, 42.4, 47.5, OF)), disque(13.4, 15.8, 42, 48.5, M.sombre, { ...OF, n: 40 }), disque(9.3, 11.7, 57, 65.6, M.sombre, { ...OF, n: 44 }), tour([[0.3, 45], [0.3, 63.3], [3, 63.3], [3, 60], [7, 60], [7, 63.3], [8.8, 63.3], [8.8, 45]], M.zingue, { ...OF, n: 48 }, 0.5), torique(5 * K, 61.7 * K, 3.6 * K, OF)))));
   const bl = exemplaires(new THREE.SphereGeometry(4.7 * K, 12, 8), M.chrome, 28), tournerBilles = (a) => { for (let i = 0; i < 28; i++) bl.placer(i, (RL[i < 14 ? 0 : 1] + 5.5) * K, ...polaire(38.7 * K, ((i % 14) * TAU) / 14 + a * (3 / 7))); bl.fini(); }; cache('Billes des roulements', bl);
 
   // Piston étagé : douze logements, deux joints, chacun adossé à sa bague anti-extrusion
-  const corpsP = cuire(`frein-piston${f}`, () => soustraire(tour([[69, 31], [69, 60.2], [77.6, 60.2], [77.6, 56], [84.4, 56], [84.4, 60.2], [91, 60.2], [91, 50.7], [105, 50.7], [105, 46.6], [110.6, 46.6], [110.6, 50.7], [112.6, 50.7], [112.6, 44.8], [116.5, 44.8], [116.5, 31]], M.acier, { n: 54 }, 0.6), ...(ferme ? [] : [A, B].map((a) => { const o = foret('x', 60 * K, 87 * K, 5.9 * K, 47 * K, 0, M.acier, 14); o.rotation.x = a * RAD; return o; })), ferme ? null : quartier(A, B)));
+  const corpsP = cuire(`frein-piston${f}`, () => recoudre(soustraire(tour([[69, 31], [69, 60.2], [77.6, 60.2], [77.6, 56], [84.4, 56], [84.4, 60.2], [91, 60.2], [91, 50.7], [105, 50.7], [105, 46.6], [110.6, 46.6], [110.6, 50.7], [112.6, 50.7], [112.6, 44.8], [116.5, 44.8], [116.5, 31]], M.acier, { n: 54 }, 0.6), ...(ferme ? [] : [A, B].map((a) => { const o = foret('x', 60 * K, 87 * K, 5.9 * K, 47 * K, 0, M.acier, 14); o.rotation.x = a * RAD; return o; })), ferme ? null : quartier(A, B))));
   const piston = teindre(souder(groupe(corpsP, torique(82.2 * K, 58.3 * K, 4.2 * K, OF), disque(77.8, 79.9, 56.2, 60.4, M.teflon, { ...OF, coupe: M.teflon }), torique(107.2 * K, 48.8 * K, 4.2 * K, OF), disque(109.4, 110.5, 46.8, 50.9, M.teflon, { ...OF, coupe: M.teflon })))); cache('Piston étagé', piston);
   const places = Array.from({ length: 12 }, (_, i) => A + 30 * i).filter((a) => ferme || a <= A || a >= B).map((a) => polaire(47 * K, a * RAD)), ress = ressortVif(4.3 * K, 1.25 * K, 6, { places: places.slice(1), seg: 9 }), haut = ressortVif(4.3 * K, 1.25 * K, 6, { places: places.slice(0, 1), seg: 14 }); cache('Douze ressorts', ress); cache('Un des douze ressorts, coupé avec son logement', haut);
 
@@ -90,8 +90,8 @@ function freinDeFusee({ P, T }, { dehors = false, place = false }) {
   const OB = ouvert(42, B), acier = exemplaires(lisser(anneau(0, 2.5, { n: CANN, r0: 30.2, r1: 27.1, k: 0.46, d: Math.PI / CANN }, 44.6, M.acier, null, 60), 44.6), M.acier, 7), bronze = exemplaires(anneau(0, 2.5, 32, { n: DENTS, r0: 45, r1: 49.7, k: 0.46 }, M.bronze, si(OB), 48).geometry, M.bronze, 6), entier = exemplaires(anneau(0, 2.5, 32, { n: DENTS, r0: 45, r1: 49.7, k: 0.46 }, M.bronze, null, 48).geometry, M.bronze, 1); entier.visible = false;
   P("Disques d'acier, sur l'arbre", acier); P('Disques de bronze, dans le carter', bronze, ...(ferme ? [] : [entier]));
   const arb = groupe(arbre(mm([[5, 27, 30], [27, 36, 34.5], [36, 50, 30], [50, 112, 26.4], [112, 151, 26.6]]), M.acier, { creux: 14 * K, n: 36 }), cannelures(113 * K, 150.5 * K, 26.6 * K, CANN, 3.2 * K, M.acier), ...RL.flatMap((x) => [rl(x, 30, 35), ...[2.2, 8].map((d) => disque(x + d, x + d + 0.8, 36.6, 41, M.laiton, { n: 36 }))]), arbre(mm([[126, 154, 11.5], [154, 192, 9.6]]), M.acier, { n: 24 }), cannelures(126 * K, 155 * K, 11.5 * K, 14, 2 * K),
-    maille(new THREE.BoxGeometry(50 * K, 1.4 * K, 4 * K).translate(82 * K, 26.1 * K, 0), M.jaune), maille(new THREE.BoxGeometry(34 * K, 1.2 * K, 3 * K).translate(174 * K, 9.4 * K, 0), M.jaune)); souder(arb); P('Arbre de frein', arb);
-  const traits = exemplaires(new THREE.BoxGeometry(3.3 * K, 13.7 * K, 3.4 * K).translate(1.25 * K, 38 * K, 0), M.jaune, 7); cache('Trait de peinture', traits);
+    maille(new THREE.BoxGeometry(50 * K, 1.4 * K, 4 * K).translate(82 * K, 26.1 * K, 0), JAUNE), maille(new THREE.BoxGeometry(34 * K, 1.2 * K, 3 * K).translate(174 * K, 9.4 * K, 0), JAUNE)); souder(arb); P('Arbre de frein', arb);
+  const traits = exemplaires(new THREE.BoxGeometry(3.3 * K, 13.7 * K, 3.4 * K).translate(1.25 * K, 38 * K, 0), JAUNE, 7); cache('Trait de peinture', traits);
 
   // Huile de desserrage : raccord sur la bride, conduit, chambre fermée par l'épaulement du piston et ses deux joints
   const chambre = volume(51 * K, 60.3 * K, M.pression, { ...OF, brut: true, n: 52 }), trajet = [pt(12, 142), pt(12, 65.3), pt(92.6, 65.3), pt(92.6, 57)], conduit = maille(new THREE.TubeGeometry(coude(trajet), 30, 2 * K, 8), M.pression), filet = huileSuivie() ? flux([pt(12, 142), pt(12, 100), pt(12, 68), pt(15, 65.3), pt(50, 65.3), pt(89, 65.3), pt(92.6, 62), pt(92.6, 56)], M.pression, { n: 15, r: 1.5 * K }) : null; chambre.userData.net = true; cache('Huile de desserrage', chambre, filet || conduit);
@@ -124,9 +124,9 @@ function freinDeMoteurDeRoue({ P, T }, { place = false }) {
   if (!place) P('Couvercle du moteur de roue', horsTaille(contreHachure(bout)));
 
   // Carter : tambour cannelé en dedans, orifice de desserrage percé dans le plan de coupe, purge en haut ; dix vis par l'arrière, têtes noyées
-  const corps = cuire(`frein-tambour${f}`, () => soustraire(tour([[0, 0], [0, 112], [5, 117], [82, 117], [87, 112], [87, 0]], M.gris, { n: 66 }, 2),
+  const corps = cuire(`frein-tambour${f}`, () => recoudre(soustraire(tour([[0, 0], [0, 112], [5, 117], [82, 117], [87, 112], [87, 0]], M.gris, { n: 66 }, 2),
     ...gradins(mm([[-5, 45, 70], [44, 95, 96.4], [75.8, 79.4, 99.6]]), M.usine, 50), ...dix(6).flatMap((a) => [tourner(foret('x', -5 * K, 50 * K, 5.5 * K, 83.5 * K, 0, M.usine, 14), a), tourner(foret('x', 33 * K, 50 * K, 9 * K, 83.5 * K, 0, M.usine, 18), a)]),
-    tourner(foret('y', 60 * K, 130 * K, 3.4 * K, 38.5 * K, 0, M.usine, 14), A), tourner(foret('y', 111 * K, 130 * K, 11 * K, 38.5 * K, 0, M.usine, 22), A), ferme ? null : quartier(A, B)));
+    tourner(foret('y', 60 * K, 130 * K, 3.4 * K, 38.5 * K, 0, M.usine, 14), A), tourner(foret('y', 111 * K, 130 * K, 11 * K, 38.5 * K, 0, M.usine, 22), A), ferme ? null : quartier(A, B))));
   const cran = { a0: OF.a0 + 0.004, da: OF.da - 0.008 }, rainures = anneau(0.5, 43.6, { n: DENTS, r0: 70, r1: 65.4, k: 0.5, d: Math.PI / DENTS }, 70.4, M.usine, si(cran), 48), vis = groupe(); for (const a of dix(6)) { const [y, z] = polaire(83.5, a * RAD), c = couronneVis({ n: 1, r: 0, d: 10 * K, genre: 'chc', rondelle: false, L: 30 * K, m: M.zingue }); c.position.set(33 * K, y * K, z * K); vis.add(c); }
   const purge = tourner(groupe(tour([[0, 0], [0, 11], [13, 11], [13, 0]], M.gris, { n: 6 }, 1), tour([[13, 0], [13, 7], [20, 7], [20, 3.4], [26, 3.4], [26, 0]], M.zingue, { n: 6 }, 0.6)), 0); purge.rotation.set(0, 0, Math.PI / 2); purge.position.set(18 * K, 114 * K, 0); const purges = groupe(purge); purges.rotation.x = -32 * RAD;
   P('Carter du frein : le tambour', souder(groupe(corps, rainures, purges, ...(ferme ? [] : [vis]))));
@@ -142,8 +142,8 @@ function freinDeMoteurDeRoue({ P, T }, { place = false }) {
   const fond = souder(groupe(disque(76, 79.2, 87, 99.2, M.sombre, { ...OF, n: 52 }), tour([[80, 10], [80, 24], [83, 30], [83, 66], [80, 72], [80, 96], [83.4, 96], [83.4, 74], [86.4, 68], [86.4, 28], [84, 22], [84, 10]], M.zingue, { ...OF, n: 56 }, 0.6), tour([[79, 0], [79, 9.8], [84, 9.8], [84, 13], [87.5, 13], [87.5, 6], [82, 6], [82, 0]], M.sombre, { n: 24 }, 0.5))); P('Couvercle, jonc et bouchon', fond);
 
   // Arbre de frein : petites cannelures dans le bloc du moteur, grandes cannelures dans les disques
-  const arb = souder(groupe(arbre(mm([[-98, -72, 31], [-72, -2, 30], [-2, 4, 38], [4, 40, 43]]), M.acier, { n: 40 }), cannelures(-97 * K, -73 * K, 31.6 * K, 22, 4.4 * K, M.acier), cannelures(4.5 * K, 39.5 * K, 43 * K, CANN, 4.6 * K, M.acier), maille(new THREE.BoxGeometry(38 * K, 1.2 * K, 4 * K).translate(-24 * K, 29.8 * K, 0), M.jaune), maille(new THREE.BoxGeometry(22 * K, 1.2 * K, 4 * K).translate(-59 * K, 29.8 * K, 0), M.jaune))); cache('Arbre de frein', arb);
-  const traits = exemplaires(new THREE.BoxGeometry(3.3 * K, 16.2 * K, 4 * K).translate(1.25 * K, 56.2 * K, 0), M.jaune, 5); cache('Trait de peinture', traits);
+  const arb = souder(groupe(arbre(mm([[-98, -72, 31], [-72, -2, 30], [-2, 4, 38], [4, 40, 43]]), M.acier, { n: 40 }), cannelures(-97 * K, -73 * K, 31.6 * K, 22, 4.4 * K, M.acier), cannelures(4.5 * K, 39.5 * K, 43 * K, CANN, 4.6 * K, M.acier), maille(new THREE.BoxGeometry(38 * K, 1.2 * K, 4 * K).translate(-24 * K, 29.8 * K, 0), JAUNE), maille(new THREE.BoxGeometry(22 * K, 1.2 * K, 4 * K).translate(-59 * K, 29.8 * K, 0), JAUNE))); cache('Arbre de frein', arb);
+  const traits = exemplaires(new THREE.BoxGeometry(3.3 * K, 16.2 * K, 4 * K).translate(1.25 * K, 56.2 * K, 0), JAUNE, 5); cache('Trait de peinture', traits);
 
   // Huile : elle entre par l'orifice, remplit la chambre des disques et pousse toute la face du piston
   const H1 = volume(63.2 * K, 69.9 * K, M.pression, { ...OF, brut: true, n: 52 }), H2 = volume(63.2 * K, 96.3 * K, M.pression, { ...OF, brut: true, n: 52 }), trajet = [pt(38.5, 124), pt(38.5, 66)], conduit = maille(new THREE.TubeGeometry(coude(trajet), 12, 2.9 * K, 8), M.pression), filet = huileSuivie() ? flux([pt(38.5, 134), pt(38.5, 110), pt(38.5, 88), pt(38.5, 67)], M.pression, { n: 8, r: 2.1 * K }) : null;
@@ -176,8 +176,29 @@ function perdre(o, t, g, p) {
   const n = 14, T0 = 0.75; for (let i = 0; i < n; i++) { const u = ((((t / T0 + i / n) % 1) + 1) % 1) * T0, a = i * 2.4, v = g > 0.02 ? 1 : 0; if (!v || i >= Math.ceil(g * n)) { o.placer(i, p[0], p[1], p[2], 0, RIEN); continue; } o.placer(i, p[0] + 0.05 * Math.sin(a) * u, p[1] + 0.02 * u - 0.55 * u * u, p[2] + (0.14 + 0.05 * Math.cos(a)) * u, 0, UN); }
   o.fini();
 }
+/** Recoud un solide taillé. La taille laisse des sommets au milieu du côté d'un triangle voisin : la lumière passe par ces fentes, en points blancs. On ôte les éclats, puis on fend chaque triangle aux sommets posés sur ses bords. */
+export function recoudre(b) {
+  const G = b.geometry, P = G.attributes.position, N = G.attributes.normal, I = G.index, nb = I ? I.count : P.count, tol = 3.5e-5, ids = new Map(), V = [], F = [], vus = new Map();
+  const id = (p) => { const k = p.map((x) => Math.round(x * 1e5)).join(); if (!ids.has(k)) { ids.set(k, V.length); V.push(new THREE.Vector3(...p)); } return ids.get(k); }, seg = new THREE.Line3(), q = new THREE.Vector3(), h = new THREE.Vector3();
+  for (const { start, count, materialIndex } of G.groups.length ? G.groups : [{ start: 0, count: nb, materialIndex: 0 }]) for (let i = start; i < Math.min(nb, start + count); i += 3) {
+    const t = [0, 1, 2].map((k) => { const v = I ? I.getX(i + k) : i + k; return { i: id([P.getX(v), P.getY(v), P.getZ(v)]), n: new THREE.Vector3().fromBufferAttribute(N, v) }; }); F.push([materialIndex, t]);
+  }
+  const eclat = (t) => { const [A, B, C] = t.map((o) => V[o.i]); return q.subVectors(B, A).cross(h.subVectors(C, A)).length() < tol * Math.max(A.distanceTo(B), B.distanceTo(C), C.distanceTo(A)); }; // moins haut que la tolérance : ses voisins se touchent sans lui
+  const rang = V.map((_, i) => i).sort((a, c) => V[a].x - V[c].x), xs = rang.map((i) => V[i].x), depuis = (x) => { let a = 0, c = xs.length; while (a < c) { const k = (a + c) >> 1; if (xs[k] < x) a = k + 1; else c = k; } return a; };
+  /** Sommets posés sur le côté a-c, rangés de a vers c : [part du trajet, numéro]. */
+  const sur = (a, c) => { const [u, w] = a < c ? [a, c] : [c, a], k = u * V.length + w; if (!vus.has(k)) { const A = V[u], B = V[w], m = tol / A.distanceTo(B), l = []; seg.set(A, B); for (let i = depuis(Math.min(A.x, B.x) - tol); i < xs.length && xs[i] <= Math.max(A.x, B.x) + tol; i++) { const e = seg.closestPointToPointParameter(V[rang[i]], false); if (e > m && e < 1 - m && seg.at(e, q).distanceTo(V[rang[i]]) < tol) l.push([e, rang[i]]); } vus.set(k, l.sort((x, y) => x[0] - y[0])); } const l = vus.get(k); return a < c ? l : l.map(([e, i]) => [1 - e, i]).reverse(); };
+  const lots = new Map(), fendre = (m, t, L) => {
+    const k = L.findIndex((l) => l.length); if (k < 0) { if (!eclat(t)) { if (!lots.has(m)) lots.set(m, []); lots.get(m).push(...t); } return; }
+    const a = t[k], c = t[(k + 1) % 3], d = t[(k + 2) % 3], h = L[k].length >> 1, [u, i] = L[k][h], e = { i, n: a.n.clone().lerp(c.n, u).normalize() };
+    fendre(m, [a, e, d], [L[k].slice(0, h).map(([v, j]) => [v / u, j]), [], L[(k + 2) % 3]]); fendre(m, [e, c, d], [L[k].slice(h + 1).map(([v, j]) => [(v - u) / (1 - u), j]), L[(k + 1) % 3], []]);
+  };
+  for (const [m, t] of F) if (!eclat(t)) fendre(m, t, [0, 1, 2].map((k) => sur(t[k].i, t[(k + 1) % 3].i).filter(([, i]) => i !== t[(k + 2) % 3].i)));
+  const g = new THREE.BufferGeometry(), S = [...lots.values()].flat(); g.setAttribute('position', new THREE.Float32BufferAttribute(S.flatMap((o) => V[o.i].toArray()), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(S.flatMap((o) => o.n.toArray()), 3));
+  let de = 0; for (const [m, l] of lots) { g.addGroup(de, l.length, m); de += l.length; } b.geometry = g; return b;
+}
 /** Coupe d'une pièce mobile : un acier plus bleu que les coupes des pièces fixes, avec les mêmes traits de scie. Sert aussi à la couronne (vis.js). */
 export const COUPE_MOBILE = Object.assign(M.coupe.clone(), { onBeforeCompile: M.coupe.onBeforeCompile, customProgramCacheKey: M.coupe.customProgramCacheKey }); COUPE_MOBILE.color.setHex(0x8fa9bf);
+export const JAUNE = new THREE.MeshStandardMaterial({ color: 0xe3b011, roughness: 0.6 }); // traits de peinture, unis même de très près
 function teindre(o) { o.traverse((q) => { if (q.isMesh && q.material === M.coupe) q.material = COUPE_MOBILE; }); return o; }
 const UN = new THREE.Vector3(1, 1, 1), RIEN = new THREE.Vector3(1e-6, 1e-6, 1e-6);
 
