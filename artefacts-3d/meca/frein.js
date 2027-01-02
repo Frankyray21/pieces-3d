@@ -58,7 +58,7 @@ function regime(t) {
 
 /* ---------- Frein logé dans la fusée d'un réducteur de roue (DR600) ---------- */
 const JEU = 10; // course du piston, en mm du dessin : sur la vraie pièce, quelques millimètres
-function freinDeFusee({ P: poser, T }, { dehors = false, place = false }) {
+function freinDeFusee({ P: poser, T }, { place = false }) {
   const ferme = estFerme(), f = ferme ? '-ferme' : '', A = -20, B = 100, OF = ouvert(A, B), aH = A * RAD, si = (o) => (ferme ? null : o), DENTS = 36, CANN = 20, P = (nom, ...q) => poser(nom, ...q.map((o) => lisse(o)));
   const cache = (nom, ...q) => { if (ferme) for (const o of q) o.visible = false; P(nom, ...q); }, percer = (o) => { o.rotation.x = aH; return o; }, pt = (x, r) => [x * K, r * K * Math.cos(aH), r * K * Math.sin(aH)];
 
@@ -97,8 +97,8 @@ function freinDeFusee({ P: poser, T }, { dehors = false, place = false }) {
   const chambre = volume(51 * K, 60.3 * K, M.pression, { ...OF, brut: true, n: 52 }), trajet = [pt(12, 142), pt(12, 65.3), pt(92.6, 65.3), pt(92.6, 57)], conduit = maille(new THREE.TubeGeometry(coude(trajet), 30, 2 * K, 8), M.pression), filet = huileSuivie() ? flux([pt(12, 142), pt(12, 100), pt(12, 68), pt(15, 65.3), pt(50, 65.3), pt(89, 65.3), pt(92.6, 62), pt(92.6, 56)], M.pression, { n: 15, r: 1.5 * K }) : null; chambre.userData.net = true; cache('Huile de desserrage', chambre, filet || conduit);
   const chemin = [[pt(2, 161)[0], ...pt(0, 161).slice(1)], pt(-20, 163), pt(-50, 161), pt(-84, 154), pt(-116, 143)];
   const prise = percer(souder(groupe(foret('y', 138 * K, 147 * K, 6.5 * K, 12 * K, 0, M.zingue, 14), foret('y', 145 * K, 151 * K, 10.5 * K, 12 * K, 0, M.zingue, 6), foret('y', 151 * K, 169 * K, 7.5 * K, 12 * K, 0, M.zingue, 14), foret('x', 2 * K, 19.5 * K, 7.5 * K, 161 * K, 0, M.zingue, 14))));
-  const tuyau = place ? null : boyau(chemin, 6 * K, 26), veine = huileSuivie() && !place ? flux(chemin, M.pression, { n: 15, r: 3 * K }) : null; P('Boyau de desserrage', horsTaille(groupe(prise, ...(tuyau ? [souder(tuyau)] : []), ...(veine ? [veine] : []))));
-  const gouttes = place ? null : exemplaires(new THREE.SphereGeometry(2.2 * K, 7, 5).scale(1, 1.5, 1), M.retour, 14); if (gouttes) { gouttes.castShadow = false; gouttes.userData.flux = true; gouttes.userData.net = true; cache('Huile perdue', horsTaille(gouttes)); }
+  const veine = huileSuivie() ? flux(chemin, M.pression, { n: 15, r: 3 * K }) : null, fendu = groupe(souder(boyau(chemin, 6 * K, 26)), ...(veine ? [veine] : [])); P('Boyau de desserrage', horsTaille(groupe(prise, fendu)));
+  const gouttes = exemplaires(new THREE.SphereGeometry(2.2 * K, 7, 5).scale(1, 1.5, 1), M.retour, 14); gouttes.castShadow = false; gouttes.userData.flux = gouttes.userData.net = true; cache('Huile perdue', horsTaille(gouttes));
 
   let coule = 0, avant = null; const fente = pt(-50, 155);
   T((t) => {
@@ -108,7 +108,7 @@ function freinDeFusee({ P: poser, T }, { dehors = false, place = false }) {
     if (!ferme) { bronze.visible = !r.seuls; entier.visible = r.seuls; if (r.seuls) { entier.placer(0, 121 * K, 0, 0); entier.fini(); } }
     acier.fini(); bronze.fini(); traits.fini();
     if (avant != null) coule += avant - s; avant = s; if (filet) { filet.avancer(-coule * 0.06); teinter(filet, q); } if (veine) { veine.avancer(-coule * 0.04 - r.v); teinter(veine, q); }
-    if (gouttes) perdre(gouttes, t, r.g, fente, 96);
+    fendu.visible = !place || t >= 1200; gouttes.visible = fendu.visible && !ferme; perdre(gouttes, t, r.g, fente, 96); // sur la foreuse, le boyau ne se dessine que pour montrer la fuite
   });
 }
 
@@ -149,8 +149,8 @@ function freinDeMoteurDeRoue({ P: poser, T }, { place = false }) {
   const H1 = volume(63.2 * K, 69.9 * K, M.pression, { ...OF, brut: true, n: 52 }), H2 = volume(63.2 * K, 96.3 * K, M.pression, { ...OF, brut: true, n: 52 }), trajet = [pt(38.5, 124), pt(38.5, 66)], conduit = maille(new THREE.TubeGeometry(coude(trajet), 12, 2.9 * K, 8), M.pression), filet = huileSuivie() ? flux([pt(38.5, 134), pt(38.5, 110), pt(38.5, 88), pt(38.5, 67)], M.pression, { n: 8, r: 2.1 * K }) : null;
   H1.userData.net = H2.userData.net = true; cache('Huile de desserrage', H1, H2, filet || conduit);
   const chemin = [pt(28, 140), pt(2, 143), pt(-28, 141), pt(-62, 134), pt(-94, 122)].map(([x, y, z]) => [x, y, z]), prise = tourner(souder(groupe(foret('y', 110 * K, 119 * K, 10.5 * K, 38.5 * K, 0, M.zingue, 20), foret('y', 118 * K, 126 * K, 12.5 * K, 38.5 * K, 0, M.zingue, 6), foret('y', 126 * K, 148 * K, 7.5 * K, 38.5 * K, 0, M.zingue, 14), foret('x', 28 * K, 46 * K, 7.5 * K, 140 * K, 0, M.zingue, 14))), A);
-  const tuyau = place ? null : boyau(chemin, 6 * K, 26), veine = huileSuivie() && !place ? flux(chemin, M.pression, { n: 15, r: 3 * K }) : null; P('Boyau de desserrage', horsTaille(groupe(prise, ...(tuyau ? [souder(tuyau)] : []), ...(veine ? [veine] : []))));
-  const gouttes = place ? null : exemplaires(new THREE.SphereGeometry(2.2 * K, 7, 5).scale(1, 1.5, 1), M.retour, 14); if (gouttes) { gouttes.castShadow = false; gouttes.userData.flux = true; gouttes.userData.net = true; cache('Huile perdue', horsTaille(gouttes)); }
+  const veine = huileSuivie() ? flux(chemin, M.pression, { n: 15, r: 3 * K }) : null, fendu = groupe(souder(boyau(chemin, 6 * K, 26)), ...(veine ? [veine] : [])); P('Boyau de desserrage', horsTaille(groupe(prise, fendu)));
+  const gouttes = exemplaires(new THREE.SphereGeometry(2.2 * K, 7, 5).scale(1, 1.5, 1), M.retour, 14); gouttes.castShadow = false; gouttes.userData.flux = gouttes.userData.net = true; cache('Huile perdue', horsTaille(gouttes));
 
   let coule = 0, avant = null; const fente = pt(-28, 135), mobiles = [piston, rondelle, fond, cales, H1, H2];
   T((t) => {
@@ -159,7 +159,7 @@ function freinDeMoteurDeRoue({ P: poser, T }, { place = false }) {
     for (let j = 0; j < N; j++) { const i = j >> 1, x = (r.seuls ? 30 : G.x0 + j * 2.5 + (s * (j + 1)) / (N + 2)) * K, h = !r.seuls || j === 0 ? UN : RIEN; if (j % 2) bronze.placer(i, x, 0, 0, 0, UN); else { acier.placer(i, x, 0, 0, a, h); traits.placer(i, x, 0, 0, a, h); } }
     if (!ferme) { bronze.visible = !r.seuls; entier.visible = r.seuls; if (r.seuls) { entier.placer(0, 14 * K, 0, 0); entier.fini(); } } cales.position.x = (G.x0 + N * 2.5 + 0.2 + (s * (N + 1)) / (N + 2)) * K;
     acier.fini(); bronze.fini(); traits.fini();
-    if (avant != null) coule += avant - s; avant = s; if (filet) { filet.avancer(-coule * 0.06); teinter(filet, q); } if (veine) { veine.avancer(-coule * 0.04); teinter(veine, q); } if (gouttes) perdre(gouttes, t, r.g, fente, 31);
+    if (avant != null) coule += avant - s; avant = s; if (filet) { filet.avancer(-coule * 0.06); teinter(filet, q); } if (veine) { veine.avancer(-coule * 0.04); teinter(veine, q); } fendu.visible = !place || t >= 1200; gouttes.visible = fendu.visible && !ferme; perdre(gouttes, t, r.g, fente, 31);
   });
 }
 /** Rondelle conique de rayons r0 et r1 (mm), épaisse de e : regler(x du bord intérieur, x de l'appui extérieur) change sa hauteur sans changer son épaisseur. */
